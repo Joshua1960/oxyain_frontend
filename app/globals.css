@@ -1,26 +1,346 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ios-bg: #000000;
+  --ios-bg-secondary: #0b141e;
+  --ios-bg-app: #0c1621;
+  --ios-bg-sidebar: #09131d;
+  --ios-elevated: #14202c;
+  --ios-elevated-secondary: #1c2b3a;
+  --ios-elevated-card: #1c1c1e;
+  --ios-elevated-card-hover: #2c2c2e;
+  --ios-surface-pill: rgba(28, 28, 30, 0.84);
+  --ios-glass-bg: rgba(20, 24, 30, 0.74);
+  --ios-glass-border: rgba(255, 255, 255, 0.1);
+  --ios-glass-highlight: rgba(255, 255, 255, 0.06);
+  --ios-label: #ffffff;
+  --ios-label-secondary: rgba(235, 235, 245, 0.7);
+  --ios-label-tertiary: rgba(235, 235, 245, 0.48);
+  --ios-separator: rgba(255, 255, 255, 0.1);
+  --ios-accent: #0a84ff;
+  --ios-accent-hover: #2e96ff;
+  --ios-accent-tint: rgba(10, 132, 255, 0.14);
+  --ios-tag-bg: rgba(255, 255, 255, 0.08);
+  --ios-tag-text: rgba(235, 235, 245, 0.82);
+  --ios-green: #30d158;
+  --ios-orange: #ff9f0a;
+  --ios-red: #ff453a;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --ios-bg: #f2f2f7;
+  --ios-bg-secondary: #ffffff;
+  --ios-bg-app: #f2f2f7;
+  --ios-bg-sidebar: #ffffff;
+  --ios-elevated: #ffffff;
+  --ios-elevated-secondary: #e5e5ea;
+  --ios-elevated-card: #ffffff;
+  --ios-elevated-card-hover: #f5f5f7;
+  --ios-surface-pill: rgba(255, 255, 255, 0.88);
+  --ios-glass-bg: rgba(255, 255, 255, 0.82);
+  --ios-glass-border: rgba(60, 60, 67, 0.12);
+  --ios-glass-highlight: rgba(0, 0, 0, 0.04);
+  --ios-label: #1c1c1e;
+  --ios-label-secondary: rgba(60, 60, 67, 0.72);
+  --ios-label-tertiary: rgba(60, 60, 67, 0.5);
+  --ios-separator: rgba(60, 60, 67, 0.14);
+  --ios-accent: #007aff;
+  --ios-accent-hover: #0066d6;
+  --ios-accent-tint: rgba(0, 122, 255, 0.12);
+  --ios-tag-bg: rgba(60, 60, 67, 0.08);
+  --ios-tag-text: rgba(28, 28, 30, 0.8);
+  --ios-green: #248a3d;
+  --ios-orange: #c96a00;
+  --ios-red: #d70015;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --breakpoint-xxs: 20rem;
+  --breakpoint-xs: 22rem;
+  --breakpoint-smx: 25rem;
+  --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont,
+    "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-jakarta), -apple-system, BlinkMacSystemFont,
+    "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background-color: var(--ios-bg);
+  color: var(--ios-label);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Native Apple Vibrancy & Glass */
+.ios-glass {
+  background: var(--ios-glass-bg);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border: 1px solid var(--ios-glass-border);
+}
+
+.ios-tab-bar {
+  background: rgba(12, 16, 22, 0.86);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+[data-theme="light"] .ios-tab-bar {
+  background: rgba(249, 249, 251, 0.9);
+  border-top: 1px solid rgba(60, 60, 67, 0.14);
+}
+
+.ios-touch {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.pb-safe {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Apple Spring & Reduced Motion Support */
+.ios-spring {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes oxyain-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.animate-oxyain-float {
+  animation: oxyain-float 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-oxyain-float,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Ultra-narrow viewport margins (<320px, <350px, <400px) */
+@media (max-width: 319px) {
+  .ios-px-responsive {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
+
+@media (min-width: 320px) and (max-width: 349px) {
+  .ios-px-responsive {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+@media (min-width: 350px) and (max-width: 399px) {
+  .ios-px-responsive {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+
+@media (min-width: 400px) {
+  .ios-px-responsive {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+
+/* Native mobile game viewport feel & zero bounce/double-tap zoom delay */
+.ios-game-stage {
+  touch-action: manipulation;
+  overscroll-behavior: contain;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ==================== OXYAIN THUNDERBOLT LOGO ANIMATION ==================== */
+@keyframes oxyain-branch-discharge {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0.14;
+    stroke: var(--oxyain-branch-base);
+    filter: none;
+  }
+  28% {
+    stroke-dashoffset: 0;
+    opacity: 0.82;
+    stroke: var(--oxyain-branch-base);
+    filter: none;
+  }
+  48% {
+    stroke-dashoffset: 0;
+    opacity: 0.92;
+    stroke: var(--oxyain-branch-flash);
+    filter: drop-shadow(0 0 5px rgba(62, 145, 255, 0.82));
+  }
+  56% {
+    opacity: 0.28;
+    stroke: var(--oxyain-branch-base);
+    filter: none;
+  }
+  64% {
+    opacity: 0.78;
+    stroke: var(--oxyain-branch-flash);
+    filter: drop-shadow(0 0 4px rgba(62, 145, 255, 0.65));
+  }
+  80%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.32;
+    stroke: var(--oxyain-branch-base);
+    filter: none;
+  }
+}
+
+@keyframes oxyain-bolt-discharge {
+  0%,
+  18% {
+    stroke-dashoffset: 1;
+    opacity: 0.22;
+    stroke: var(--oxyain-bolt-base);
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.2));
+  }
+  34% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    stroke: var(--oxyain-bolt-base);
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.55));
+  }
+  44% {
+    stroke-dashoffset: 0;
+    opacity: 0.42;
+    stroke: var(--oxyain-bolt-flash);
+    filter: drop-shadow(0 0 8px rgba(73, 157, 255, 0.92));
+  }
+  54% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    stroke: var(--oxyain-bolt-peak);
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9))
+      drop-shadow(0 0 14px rgba(73, 157, 255, 0.85));
+  }
+  78%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.96;
+    stroke: var(--oxyain-bolt-base);
+    filter: drop-shadow(0 0 3px rgba(73, 157, 255, 0.35));
+  }
+}
+
+@keyframes oxyain-splash-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.oxyain-splash-progress {
+  animation: oxyain-splash-bar 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.oxyain-thunder-svg {
+  --oxyain-bolt-base: #f4f8ff;
+  --oxyain-bolt-flash: #75baff;
+  --oxyain-bolt-peak: #ffffff;
+  --oxyain-branch-base: #dce7f8;
+  --oxyain-branch-flash: #a9d4ff;
+}
+
+[data-theme="light"] .oxyain-thunder-svg {
+  --oxyain-bolt-base: #007aff;
+  --oxyain-bolt-flash: #0051d5;
+  --oxyain-bolt-peak: #0a84ff;
+  --oxyain-branch-base: #3b82f6;
+  --oxyain-branch-flash: #007aff;
+}
+
+.oxyain-thunder-svg path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.oxyain-thunder-svg .oxyain-branch {
+  stroke: var(--oxyain-branch-base);
+  stroke-width: 1.2px;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.24;
+  animation: oxyain-branch-discharge 2.15s cubic-bezier(0.22, 1, 0.36, 1) 3
+    forwards;
+}
+
+.oxyain-thunder-svg .oxyain-bolt {
+  stroke: var(--oxyain-bolt-base);
+  stroke-width: 1.75px;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.36;
+  animation: oxyain-bolt-discharge 2.15s cubic-bezier(0.22, 1, 0.36, 1) 3
+    forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oxyain-thunder-svg .oxyain-branch {
+    animation: none !important;
+    stroke-dashoffset: 0;
+    opacity: 0.36;
+  }
+  .oxyain-thunder-svg .oxyain-bolt {
+    animation: none !important;
+    stroke-dashoffset: 0;
+    opacity: 0.96;
+  }
+  .oxyain-splash-progress {
+    animation: none !important;
+    transform: translateX(0);
+    width: 100%;
+  }
 }
