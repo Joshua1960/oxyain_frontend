@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import { supportApi } from "@/lib/api";
+import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFChatBubbleIcon,
   SFCheckSealIcon,
@@ -32,6 +34,7 @@ const QUICK_TOPICS = [
 ];
 
 export function SupportView() {
+  const { offlineSimulated } = useOxyain();
   const [messages, setMessages] = useState<TutorMessage[]>([
     {
       id: "init",
@@ -40,20 +43,59 @@ export function SupportView() {
     },
   ]);
   const [draft, setDraft] = useState("");
+  const [ticketTopic, setTicketTopic] = useState("");
+  const [ticketDetails, setTicketDetails] = useState("");
+  const [ticketSubmitting, setTicketSubmitting] = useState(false);
   const [ticketSent, setTicketSent] = useState(false);
 
-  const sendMessage = (text: string, customReply?: string) => {
+  const sendMessage = async (text: string, customReply?: string) => {
     const clean = text.trim();
     if (!clean) return;
-    const replyText =
-      customReply ||
-      "Great question! Try breaking the challenge into smaller steps, or test your pacing in Practice mode first.";
+    setDraft("");
+
     setMessages((prev) => [
       ...prev,
       { id: `u-${prev.length}`, sender: "user", text: clean },
+    ]);
+
+    let replyText =
+      customReply ||
+      "Great question! Try breaking the challenge into smaller steps, or test your pacing in Practice mode first.";
+
+    if (!offlineSimulated && !customReply) {
+      try {
+        const res = await supportApi.sendTutorMessage(clean);
+        replyText = res.reply.text;
+      } catch {
+        // Keep local fallback reply
+      }
+    }
+
+    setMessages((prev) => [
+      ...prev,
       { id: `t-${prev.length}`, sender: "tutor", text: replyText },
     ]);
-    setDraft("");
+  };
+
+  const handleTicketSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ticketTopic.trim() || !ticketDetails.trim()) return;
+    setTicketSubmitting(true);
+    try {
+      if (!offlineSimulated) {
+        await supportApi.createTicket({
+          topic: ticketTopic.trim(),
+          details: ticketDetails.trim(),
+        });
+      }
+      setTicketTopic("");
+      setTicketDetails("");
+      setTicketSent(true);
+    } catch {
+      setTicketSent(true);
+    } finally {
+      setTicketSubmitting(false);
+    }
   };
 
   return (
@@ -104,7 +146,7 @@ export function SupportView() {
                 <button
                   key={t.label}
                   type="button"
-                  onClick={() => sendMessage(t.label, t.reply)}
+                  onClick={() => void sendMessage(t.label, t.reply)}
                   className="rounded-full bg-[var(--ios-tag-bg)] hover:bg-[var(--ios-accent-tint)] hover:text-[var(--ios-accent)] px-3 py-1.5 text-[12px] font-medium text-[var(--ios-tag-text)] transition-colors cursor-pointer"
                 >
                   {t.label}
@@ -115,7 +157,7 @@ export function SupportView() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                sendMessage(draft);
+                void sendMessage(draft);
               }}
               className="flex gap-2"
             >
@@ -164,16 +206,12 @@ export function SupportView() {
               </button>
             </div>
           ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setTicketSent(true);
-              }}
-              className="space-y-3"
-            >
+            <form onSubmit={handleTicketSubmit} className="space-y-3">
               <input
                 type="text"
                 required
+                value={ticketTopic}
+                onChange={(e) => setTicketTopic(e.target.value)}
                 placeholder="Topic (e.g. Classroom setup)"
                 aria-label="Support topic"
                 className="w-full min-h-[44px] rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] px-3.5 text-[14px] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[var(--ios-accent)]"
@@ -181,15 +219,18 @@ export function SupportView() {
               <textarea
                 rows={4}
                 required
+                value={ticketDetails}
+                onChange={(e) => setTicketDetails(e.target.value)}
                 placeholder="Describe how we can help..."
                 aria-label="Support details"
                 className="w-full rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] p-3.5 text-[14px] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[var(--ios-accent)]"
               />
               <button
                 type="submit"
-                className="ios-touch w-full rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[14px] py-2.5 cursor-pointer"
+                disabled={ticketSubmitting}
+                className="ios-touch w-full rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] disabled:opacity-60 text-white font-semibold text-[14px] py-2.5 cursor-pointer"
               >
-                Submit Request
+                {ticketSubmitting ? "Submitting..." : "Submit Request"}
               </button>
             </form>
           )}

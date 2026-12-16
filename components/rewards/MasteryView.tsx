@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { progressApi, type ApiMasteryTier } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFCheckSealIcon,
@@ -31,10 +32,38 @@ const MASTERY_TIERS = [
 ];
 
 export function MasteryView() {
-  const { user, completedGames } = useOxyain();
+  const { user, completedGames, offlineSimulated } = useOxyain();
+  const [tiers, setTiers] = useState<ApiMasteryTier[]>(() =>
+    MASTERY_TIERS.map((t) => ({
+      ...t,
+      unlocked: user.xp >= t.threshold,
+    }))
+  );
+  const [completedCount, setCompletedCount] = useState<number | null>(null);
 
+  useEffect(() => {
+    if (!user.isSignedIn || offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await progressApi.getMastery();
+        if (!cancelled) {
+          setTiers(res.tiers);
+          setCompletedCount(res.completedGamesCount);
+        }
+      } catch {
+        // Keep local tier calculation
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated, user.isSignedIn, user.xp]);
+
+  const effectiveCompletedCount = completedCount ?? completedGames.length;
   const nextTier =
-    MASTERY_TIERS.find((t) => user.xp < t.threshold) ?? MASTERY_TIERS[2];
+    tiers.find((t) => user.xp < t.threshold) ?? tiers[tiers.length - 1];
   const progressPct = Math.min(
     100,
     Math.round((user.xp / nextTier.threshold) * 100)
@@ -80,7 +109,7 @@ export function MasteryView() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[var(--ios-label-secondary)]">
-          <span>{completedGames.length} games completed this session</span>
+          <span>{effectiveCompletedCount} games completed this session</span>
           <Link
             href="/games"
             className="font-semibold text-[var(--ios-accent)] hover:underline"
@@ -92,7 +121,7 @@ export function MasteryView() {
 
       {/* Tiers List */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {MASTERY_TIERS.map((tier) => {
+        {tiers.map((tier) => {
           const unlocked = user.xp >= tier.threshold;
           return (
             <article

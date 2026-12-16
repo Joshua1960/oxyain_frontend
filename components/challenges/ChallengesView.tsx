@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   DAILY_CHALLENGES,
-  SCHOLAR_LEADERBOARD,
+  type DailyChallenge,
+  type LeaderboardScholar,
 } from "@/lib/oxyain-data";
+import { challengesApi } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFBoltIcon,
@@ -18,10 +20,51 @@ import {
 const LEAGUES = ["All", "Obsidian", "Sapphire", "Emerald"] as const;
 
 export function ChallengesView() {
-  const { user, claimedChallenges, claimChallenge } = useOxyain();
+  const { user, claimedChallenges, claimChallenge, offlineSimulated } =
+    useOxyain();
   const [league, setLeague] = useState<(typeof LEAGUES)[number]>("All");
+  const [challenges, setChallenges] = useState<DailyChallenge[]>(DAILY_CHALLENGES);
+  const [scholars, setScholars] = useState<LeaderboardScholar[]>([]);
 
-  const visibleScholars = SCHOLAR_LEADERBOARD.filter(
+  useEffect(() => {
+    if (offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await challengesApi.getChallenges();
+        if (!cancelled && res.challenges.length > 0) {
+          setChallenges(res.challenges);
+        }
+      } catch {
+        // Fallback to local challenges
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated, user.isSignedIn]);
+
+  useEffect(() => {
+    if (offlineSimulated) return;
+    let cancelled = false;
+    const loadBoard = async () => {
+      try {
+        const res = await challengesApi.getLeaderboard(league);
+        if (!cancelled) {
+          setScholars(res.scholars);
+        }
+      } catch {
+        // Fallback to local leaderboard
+      }
+    };
+    void loadBoard();
+    return () => {
+      cancelled = true;
+    };
+  }, [league, offlineSimulated]);
+
+  const visibleScholars = scholars.filter(
     (s) => league === "All" || s.league === league
   );
 
@@ -83,7 +126,7 @@ export function ChallengesView() {
             Quests Done
           </p>
           <p className="mt-1 text-[24px] sm:text-[28px] font-bold text-[var(--ios-label)]">
-            {claimedChallenges.length}/{DAILY_CHALLENGES.length}
+            {claimedChallenges.length}/{challenges.length}
           </p>
           <p className="mt-1 text-[12px] text-[var(--ios-green)] font-semibold">
             Daily reset
@@ -101,7 +144,7 @@ export function ChallengesView() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {DAILY_CHALLENGES.map((quest) => {
+          {challenges.map((quest) => {
             const isClaimed = claimedChallenges.includes(quest.id);
             const pct = Math.min(
               100,
@@ -158,7 +201,7 @@ export function ChallengesView() {
                         <SFCheckSealIcon className="w-4 h-4" />
                         Claimed
                       </span>
-                    ) : (
+                    ) : user.isSignedIn && quest.progress >= quest.target ? (
                       <button
                         type="button"
                         onClick={() => claimChallenge(quest.id, quest.xpReward)}
@@ -166,6 +209,10 @@ export function ChallengesView() {
                       >
                         Claim +{quest.xpReward} XP
                       </button>
+                    ) : (
+                      <span className="inline-flex items-center rounded-full bg-[var(--ios-elevated-secondary)] text-[var(--ios-label-tertiary)] px-3.5 py-2 text-[12px] font-semibold">
+                        +{quest.xpReward} XP
+                      </span>
                     )}
                   </div>
                 </div>
@@ -263,7 +310,12 @@ export function ChallengesView() {
         </div>
 
         <div className="divide-y divide-[var(--ios-separator)] rounded-2xl bg-[var(--ios-elevated-secondary)]/55 border border-[var(--ios-glass-border)] overflow-hidden">
-          {visibleScholars.map((scholar) => (
+          {visibleScholars.length === 0 ? (
+            <div className="px-4 py-8 text-center text-[13px] text-[var(--ios-label-secondary)]">
+              No ranked scholars in this league yet. Complete games while signed in to appear on the leaderboard.
+            </div>
+          ) : (
+            visibleScholars.map((scholar) => (
             <div
               key={scholar.handle}
               className="px-3.5 sm:px-4 py-3 flex items-center justify-between gap-3"
@@ -291,7 +343,8 @@ export function ChallengesView() {
                 </p>
               </div>
             </div>
-          ))}
+            ))
+          )}
         </div>
       </section>
     </div>

@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { invitesApi } from "@/lib/api";
+import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFCheckSealIcon,
   SFSparklesIcon,
@@ -9,13 +11,35 @@ import {
 } from "@/components/icons/SFSymbols";
 
 export function InviteView() {
+  const { user, offlineSimulated } = useOxyain();
   const [copied, setCopied] = useState(false);
   const [friendEmail, setFriendEmail] = useState("");
-  const [invitedList, setInvitedList] = useState<string[]>([
-    "laylo@oxyain.edu",
-  ]);
+  const [inviteUrl, setInviteUrl] = useState(
+    user.isSignedIn ? "Loading your invite link..." : "Sign in to generate your invite link"
+  );
+  const [invitedList, setInvitedList] = useState<string[]>([]);
 
-  const inviteUrl = "https://oxyain.app/join/scholar-alex";
+  useEffect(() => {
+    if (!user.isSignedIn || offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await invitesApi.list();
+        if (!cancelled) {
+          setInviteUrl(res.inviteUrl);
+          if (res.invites.length > 0) {
+            setInvitedList(res.invites.map((i) => i.email));
+          }
+        }
+      } catch {
+        // Fallback to local state
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated, user.isSignedIn]);
 
   const copyLink = () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
@@ -25,14 +49,22 @@ export function InviteView() {
     setTimeout(() => setCopied(false), 2400);
   };
 
-  const handleSendInvite = (e: React.FormEvent) => {
+  const handleSendInvite = async (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = friendEmail.trim();
+    const cleaned = friendEmail.trim().toLowerCase();
     if (!cleaned.includes("@")) return;
     setInvitedList((prev) =>
       prev.includes(cleaned) ? prev : [cleaned, ...prev]
     );
     setFriendEmail("");
+
+    if (user.isSignedIn && !offlineSimulated) {
+      try {
+        await invitesApi.send(cleaned);
+      } catch {
+        // Retain optimistic UI entry
+      }
+    }
   };
 
   return (

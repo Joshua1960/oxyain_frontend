@@ -60,7 +60,7 @@ function mapCategoryToWorldTheme(
 }
 
 export function PlayableGameArena({ game }: PlayableGameArenaProps) {
-  const { addXp, markGameCompleted } = useOxyain();
+  const { recordGameSession } = useOxyain();
   const [arenaMode, setArenaMode] = useState<"game3d" | "race3d" | "drill">(
     game.engineType === "3d-arena" ? "race3d" : "game3d"
   );
@@ -79,12 +79,17 @@ export function PlayableGameArena({ game }: PlayableGameArenaProps) {
           40,
           Math.round(game.xpReward * 0.6 + finalScore / 15)
         );
-        addXp(earned);
-        markGameCompleted(game.slug);
+        void recordGameSession({
+          slug: game.slug,
+          mode: "drill",
+          score: finalScore,
+          bestStreak,
+          xpEarned: earned,
+        });
         setXpAwarded(true);
       }
     },
-    [addXp, game.slug, game.xpReward, markGameCompleted, xpAwarded]
+    [bestStreak, game.slug, game.xpReward, recordGameSession, xpAwarded]
   );
 
   const resetArena = useCallback(() => {

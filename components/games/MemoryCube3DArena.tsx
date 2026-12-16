@@ -82,7 +82,7 @@ export function MemoryCube3DArena({
   xpReward,
   variant = "pattern",
 }: MemoryCube3DArenaProps) {
-  const { addXp, markGameCompleted } = useOxyain();
+  const { recordGameSession } = useOxyain();
   const levels = variant === "recall" ? LEVELS_RECALL : LEVELS_PATTERN;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -185,8 +185,13 @@ export function MemoryCube3DArena({
                 Math.round(xpReward * 0.8 + nextTotal / 14)
               );
               setEarnedXp(awarded);
-              addXp(awarded);
-              markGameCompleted(gameSlug);
+              void recordGameSession({
+                slug: gameSlug,
+                mode: "game3d",
+                score: nextTotal,
+                bestStreak: Math.max(bestStreak, nextStreak),
+                xpEarned: awarded,
+              });
               soundFX.playVictoryFanfare(true);
             }
           } else {
@@ -198,14 +203,14 @@ export function MemoryCube3DArena({
       }
     },
     [
-      addXp,
+      bestStreak,
       currentLevel.sequence,
       gameSlug,
       levelIdx,
       levels.length,
-      markGameCompleted,
       pickedSeq,
       playPhase,
+      recordGameSession,
       score,
       streak,
       xpReward,

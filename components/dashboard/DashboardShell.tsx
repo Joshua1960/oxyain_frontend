@@ -129,6 +129,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
     toggleTheme,
     user,
     signOutDemo,
+    resendVerificationEmail,
     setSpotlightOpen,
     offlineSimulated,
     setOfflineSimulated,
@@ -136,6 +137,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [resendStatus, setResendStatus] = useState<"idle" | "sending" | "sent">("idle");
 
   const renderSidebarContent = (isCompact: boolean, isMobileSheet = false) => (
     <div className="flex flex-col h-full">
@@ -460,6 +462,51 @@ export function DashboardShell({ children }: DashboardShellProps) {
             </div>
           </div>
         )}
+
+        {/* Email Verification Banner */}
+        {user.isSignedIn &&
+          !user.emailVerified &&
+          pathname !== "/verify-email" && (
+            <div
+              role="status"
+              className="mx-auto w-full max-w-[1220px] ios-px-responsive pt-3"
+            >
+              <div className="rounded-2xl bg-[var(--ios-elevated)] border border-[var(--ios-accent)]/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[13px] font-medium text-[var(--ios-label)]">
+                  Verify{" "}
+                  <span className="font-semibold">
+                    {user.email || "your email"}
+                  </span>{" "}
+                  to secure your account and sync across devices.
+                </p>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    disabled={resendStatus !== "idle"}
+                    onClick={() => {
+                      setResendStatus("sending");
+                      void resendVerificationEmail()
+                        .then(() => setResendStatus("sent"))
+                        .catch(() => setResendStatus("idle"));
+                    }}
+                    className="rounded-full bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] px-3.5 py-1.5 text-[12px] font-semibold cursor-pointer min-h-[34px] disabled:opacity-60"
+                  >
+                    {resendStatus === "sending"
+                      ? "Sending..."
+                      : resendStatus === "sent"
+                        ? "Email Sent"
+                        : "Resend"}
+                  </button>
+                  <Link
+                    href="/verify-email"
+                    className="rounded-full bg-[var(--ios-accent)] text-white px-4 py-1.5 text-[12px] font-semibold min-h-[34px] inline-flex items-center"
+                  >
+                    Verify Email
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
 
         {/* Main View Content */}
         <main className="flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive py-5 sm:py-6">

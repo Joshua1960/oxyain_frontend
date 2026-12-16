@@ -1,47 +1,89 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { ApiError, classroomsApi, type ApiClassroom } from "@/lib/api";
+import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFBooksIcon,
   SFCheckSealIcon,
   SFUsersIcon,
 } from "@/components/icons/SFSymbols";
 
-const SAMPLE_ROOMS = [
-  {
-    code: "OXY-408",
-    title: "Grade 9 Algebra Sprint",
-    host: "Ms. Karimova",
-    members: 24,
-    gameSlug: "number-rush",
-  },
-  {
-    code: "OXY-712",
-    title: "Physics & Optics Lab",
-    host: "Mr. Lindqvist",
-    members: 18,
-    gameSlug: "quantum-quiz",
-  },
-  {
-    code: "OXY-903",
-    title: "Memory & Logic Club",
-    host: "Study Group B",
-    members: 15,
-    gameSlug: "pattern-pulse",
-  },
-];
+const SAMPLE_ROOMS: ApiClassroom[] = [];
 
 export function TeamsView() {
+  const { user, offlineSimulated } = useOxyain();
+  const [rooms, setRooms] = useState<ApiClassroom[]>(SAMPLE_ROOMS);
   const [roomCode, setRoomCode] = useState("");
   const [joinedCode, setJoinedCode] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [createdRoom, setCreatedRoom] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
-  const handleJoin = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await classroomsApi.list();
+        if (!cancelled && res.classrooms.length > 0) {
+          setRooms(res.classrooms);
+        }
+      } catch {
+        // Fallback to sample rooms
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated]);
+
+  const handleJoin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!roomCode.trim()) return;
-    setJoinedCode(roomCode.trim().toUpperCase());
-    setRoomCode("");
+    const cleaned = roomCode.trim().toUpperCase();
+    if (!cleaned) return;
+    setJoinError(null);
+
+    if (offlineSimulated) {
+      setJoinedCode(cleaned);
+      setRoomCode("");
+      return;
+    }
+
+    try {
+      const res = await classroomsApi.join(cleaned);
+      setJoinedCode(res.classroom.code);
+      setRooms((prev) =>
+        prev.map((r) => (r.code === res.classroom.code ? res.classroom : r))
+      );
+      setRoomCode("");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setJoinError(err.message);
+      } else {
+        setJoinedCode(cleaned);
+        setRoomCode("");
+      }
+    }
+  };
+
+  const handleCreateRoom = async () => {
+    if (offlineSimulated || !user.isSignedIn) {
+      setCreatedRoom("OXY-529");
+      return;
+    }
+    setCreating(true);
+    try {
+      const res = await classroomsApi.create();
+      setCreatedRoom(res.classroom.code);
+      setRooms((prev) => [res.classroom, ...prev]);
+    } catch {
+      setCreatedRoom("OXY-529");
+    } finally {
+      setCreating(false);
+    }
   };
 
   return (
@@ -64,7 +106,10 @@ export function TeamsView() {
             <input
               type="text"
               value={roomCode}
-              onChange={(e) => setRoomCode(e.target.value)}
+              onChange={(e) => {
+                setRoomCode(e.target.value);
+                if (joinError) setJoinError(null);
+              }}
               placeholder="e.g. OXY-408"
               aria-label="Classroom code"
               className="flex-1 min-h-[44px] rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] px-3.5 text-[14px] font-mono text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[var(--ios-accent)]"
@@ -76,6 +121,11 @@ export function TeamsView() {
               Join
             </button>
           </form>
+          {joinError && (
+            <p role="alert" className="text-[13px] font-medium text-[var(--ios-red)]">
+              {joinError}
+            </p>
+          )}
           {joinedCode && (
             <p className="text-[13px] font-semibold text-[var(--ios-green)] flex items-center gap-1.5">
               <SFCheckSealIcon className="w-4 h-4" />
@@ -97,10 +147,15 @@ export function TeamsView() {
           </p>
           <button
             type="button"
-            onClick={() => setCreatedRoom("OXY-529")}
-            className="ios-touch rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[14px] px-5 py-2.5 cursor-pointer"
+            disabled={creating}
+            onClick={() => void handleCreateRoom()}
+            className="ios-touch rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] disabled:opacity-60 text-white font-semibold text-[14px] px-5 py-2.5 cursor-pointer"
           >
-            {createdRoom ? `Room Ready: ${createdRoom}` : "Create Live Room"}
+            {creating
+              ? "Creating..."
+              : createdRoom
+                ? `Room Ready: ${createdRoom}`
+                : "Create Live Room"}
           </button>
         </section>
       </div>
@@ -114,7 +169,12 @@ export function TeamsView() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {SAMPLE_ROOMS.map((room) => (
+          {rooms.length === 0 ? (
+            <p className="sm:col-span-3 rounded-2xl bg-[var(--ios-elevated-secondary)]/50 border border-[var(--ios-glass-border)] p-6 text-center text-[13px] text-[var(--ios-label-secondary)]">
+              No active classrooms yet. Sign in to create a live room or join with a code.
+            </p>
+          ) : (
+            rooms.map((room) => (
             <Link
               key={room.code}
               href={`/games/${room.gameSlug}`}
@@ -138,7 +198,8 @@ export function TeamsView() {
                 <span className="text-[var(--ios-accent)]">Enter →</span>
               </div>
             </Link>
-          ))}
+            ))
+          )}
         </div>
       </section>
     </div>

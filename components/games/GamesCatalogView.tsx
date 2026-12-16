@@ -1,8 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { OXYAIN_GAMES, type GameCategory } from "@/lib/oxyain-data";
+import {
+  OXYAIN_GAMES,
+  type GameCategory,
+  type OxyainGame,
+} from "@/lib/oxyain-data";
+import { catalogApi } from "@/lib/api";
+import { useOxyain } from "@/components/providers/OxyainProvider";
 import { GameCoverArtwork } from "@/components/games/GameCoverArtwork";
 import {
   SFBoltIcon,
@@ -27,18 +33,39 @@ export function GamesCatalogView({
 }: {
   initialCategory?: string;
 }) {
+  const { offlineSimulated } = useOxyain();
   const validInitial = CATEGORIES.includes(initialCategory as GameCategory)
     ? (initialCategory as GameCategory)
     : "All";
 
+  const [games, setGames] = useState<OxyainGame[]>(OXYAIN_GAMES);
   const [category, setCategory] = useState<GameCategory>(validInitial);
   const [difficulty, setDifficulty] =
     useState<(typeof DIFFICULTIES)[number]>("All");
   const [query, setQuery] = useState("");
 
+  useEffect(() => {
+    if (offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await catalogApi.getGames();
+        if (!cancelled && res.games.length > 0) {
+          setGames(res.games);
+        }
+      } catch {
+        // Keep bundled fallback catalog
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return OXYAIN_GAMES.filter((g) => {
+    return games.filter((g) => {
       if (category !== "All" && g.category !== category) return false;
       if (difficulty !== "All" && g.difficulty !== difficulty) return false;
       if (
@@ -51,7 +78,7 @@ export function GamesCatalogView({
       }
       return true;
     });
-  }, [category, difficulty, query]);
+  }, [games, category, difficulty, query]);
 
   return (
     <div className="space-y-6">

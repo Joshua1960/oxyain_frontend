@@ -3,14 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ApiError } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { OxyainLogo } from "@/components/brand/OxyainLogo";
-import {
-  SFAppleLogoIcon,
-  SFFaceIdIcon,
-  SFGoogleIcon,
-  SFShieldCheckIcon,
-} from "@/components/icons/SFSymbols";
+import { SFShieldCheckIcon } from "@/components/icons/SFSymbols";
 
 export function AuthView({
   initialMode = "signup",
@@ -18,20 +14,16 @@ export function AuthView({
   initialMode?: "signin" | "signup";
 }) {
   const router = useRouter();
-  const { signInDemo } = useOxyain();
+  const { login, register } = useOxyain();
 
   const [mode, setMode] = useState<"signin" | "signup">(initialMode);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const completeDemoAuth = (displayName?: string) => {
-    signInDemo(displayName || "Alex Rivera");
-    router.push("/dashboard");
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.includes("@")) {
       setErrorMsg("Enter a valid email address.");
@@ -42,9 +34,33 @@ export function AuthView({
       return;
     }
     setErrorMsg(null);
+    setSubmitting(true);
+
     const derivedName =
       fullName.trim() || email.split("@")[0] || "Oxyain Scholar";
-    completeDemoAuth(derivedName);
+
+    try {
+      if (mode === "signup") {
+        await register(derivedName, email.trim(), password);
+        router.push("/verify-email");
+      } else {
+        await login(email.trim(), password);
+        router.push("/dashboard");
+      }
+    } catch (err) {
+      if (err instanceof ApiError) {
+        const firstFieldError = err.errors
+          ? Object.values(err.errors)[0]?.[0]
+          : undefined;
+        setErrorMsg(firstFieldError || err.message);
+      } else {
+        setErrorMsg(
+          "Unable to reach the Oxyain server. Check your connection and try again."
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -100,43 +116,6 @@ export function AuthView({
         </button>
       </div>
 
-      <div className="space-y-2.5">
-        <button
-          type="button"
-          onClick={() => completeDemoAuth("Alex Rivera")}
-          className="ios-touch w-full rounded-2xl bg-white hover:bg-white/90 text-black font-semibold text-[15px] px-4 py-3 flex items-center justify-center gap-2.5 shadow-sm cursor-pointer transition-transform active:scale-[0.99]"
-        >
-          <SFAppleLogoIcon className="w-5 h-5" />
-          <span>Continue with Apple</span>
-        </button>
-
-        <div className="grid grid-cols-1 xxs:grid-cols-2 gap-2.5">
-          <button
-            type="button"
-            onClick={() => completeDemoAuth("Maya Chen")}
-            className="ios-touch rounded-2xl bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] font-semibold text-[14px] px-3 py-2.5 flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <SFGoogleIcon className="w-4 h-4" />
-            <span>Google</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => completeDemoAuth("Scholar Passkey")}
-            className="ios-touch rounded-2xl bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] font-semibold text-[14px] px-3 py-2.5 flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <SFFaceIdIcon className="w-4 h-4 text-[var(--ios-accent)]" />
-            <span>Passkey</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-3 text-[12px] text-[var(--ios-label-tertiary)]">
-        <span className="h-px flex-1 bg-[var(--ios-separator)]" />
-        <span>or email</span>
-        <span className="h-px flex-1 bg-[var(--ios-separator)]" />
-      </div>
-
       <form
         onSubmit={handleSubmit}
         className="rounded-[22px] xs:rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 xs:p-4 sm:p-5 space-y-3.5"
@@ -154,7 +133,7 @@ export function AuthView({
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Laylo Karimova"
+              placeholder="Your full name"
               className="w-full min-h-[44px] rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] px-3.5 text-[15px] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[var(--ios-accent)]"
             />
           </div>
@@ -179,12 +158,22 @@ export function AuthView({
         </div>
 
         <div>
-          <label
-            htmlFor="auth-password"
-            className="block text-[12px] font-semibold text-[var(--ios-label-secondary)] mb-1"
-          >
-            Password
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label
+              htmlFor="auth-password"
+              className="block text-[12px] font-semibold text-[var(--ios-label-secondary)]"
+            >
+              Password
+            </label>
+            {mode === "signin" && (
+              <Link
+                href="/reset-password"
+                className="text-[12px] font-semibold text-[var(--ios-accent)] hover:underline"
+              >
+                Forgot password?
+              </Link>
+            )}
+          </div>
           <input
             id="auth-password"
             type="password"
@@ -204,23 +193,34 @@ export function AuthView({
 
         <button
           type="submit"
-          className="ios-touch w-full rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[15px] py-3 cursor-pointer transition-transform active:scale-[0.99]"
+          disabled={submitting}
+          className="ios-touch w-full rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] disabled:opacity-60 text-white font-semibold text-[15px] py-3 cursor-pointer transition-transform active:scale-[0.99]"
         >
-          {mode === "signup" ? "Create Account" : "Sign In"}
+          {submitting
+            ? "Connecting..."
+            : mode === "signup"
+              ? "Create Account"
+              : "Sign In"}
         </button>
 
         <p className="flex items-center justify-center gap-1.5 text-[11px] text-[var(--ios-label-tertiary)] pt-1">
           <SFShieldCheckIcon className="w-3.5 h-3.5 text-[var(--ios-green)]" />
-          <span>Protected by Passkey</span>
+          <span>Secured by HttpOnly Session &amp; Email Verification</span>
         </p>
       </form>
 
-      <div className="text-center">
+      <div className="flex items-center justify-between text-[13px] px-1">
         <Link
           href="/dashboard"
-          className="text-[13px] font-semibold text-[var(--ios-accent)] hover:underline"
+          className="font-semibold text-[var(--ios-accent)] hover:underline"
         >
           Continue as Guest →
+        </Link>
+        <Link
+          href="/admin/login"
+          className="font-medium text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+        >
+          Admin Console
         </Link>
       </div>
     </div>

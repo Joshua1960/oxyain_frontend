@@ -1,9 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { SUBJECT_DISCIPLINES } from "@/lib/oxyain-data";
+import {
+  SUBJECT_DISCIPLINES,
+  type SubjectDiscipline,
+} from "@/lib/oxyain-data";
+import { catalogApi } from "@/lib/api";
+import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFArrowUpRightIcon,
   SFCheckSealIcon,
@@ -43,7 +48,29 @@ const EDUGAMES_FORMATS = [
 ];
 
 export function SubjectsView() {
+  const { offlineSimulated } = useOxyain();
+  const [subjects, setSubjects] = useState<SubjectDiscipline[]>(SUBJECT_DISCIPLINES);
   const [selectedFormatId, setSelectedFormatId] = useState("quiz");
+
+  useEffect(() => {
+    if (offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await catalogApi.getSubjects();
+        if (!cancelled && res.subjects.length > 0) {
+          setSubjects(res.subjects);
+        }
+      } catch {
+        // Keep bundled fallback subjects
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated]);
+
   const activeFormat =
     EDUGAMES_FORMATS.find((f) => f.id === selectedFormatId) ??
     EDUGAMES_FORMATS[0];
@@ -123,7 +150,7 @@ export function SubjectsView() {
       {/* 6 Subject Cards with Custom 3D Artwork */}
       <section aria-label="All Subjects">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {SUBJECT_DISCIPLINES.map((subject) => (
+          {subjects.map((subject) => (
             <article
               key={subject.id}
               className="group rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] overflow-hidden flex flex-col justify-between hover:border-[var(--ios-accent)]/50 transition-colors"

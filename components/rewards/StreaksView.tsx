@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { progressApi, type ApiStreakDay } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFCheckSealIcon,
@@ -12,17 +13,49 @@ import {
 
 const STREAK_DAYS = Array.from({ length: 28 }).map((_, idx) => ({
   day: idx + 1,
-  completed: idx >= 16 || idx % 5 !== 0,
-  xp: 120 + ((idx * 35) % 140),
+  completed: false,
+  xp: 0,
 }));
 
 export function StreaksView() {
-  const { user } = useOxyain();
-  const [freezeEnabled, setFreezeEnabled] = useState(true);
+  const {
+    user,
+    bestStreakDays,
+    streakFreezeEnabled,
+    setStreakFreezeEnabled,
+    offlineSimulated,
+  } = useOxyain();
+  const [days, setDays] = useState<ApiStreakDay[]>(() =>
+    STREAK_DAYS.map((d) => ({
+      day: d.day,
+      date: "",
+      completed: d.completed,
+      xp: d.xp,
+    }))
+  );
   const [selectedDay, setSelectedDay] = useState(28);
 
+  useEffect(() => {
+    if (!user.isSignedIn || offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await progressApi.getStreaks();
+        if (!cancelled && res.days.length > 0) {
+          setDays(res.days);
+        }
+      } catch {
+        // Keep local 28-day preview
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated, user.isSignedIn]);
+
   const activeDay =
-    STREAK_DAYS.find((d) => d.day === selectedDay) ?? STREAK_DAYS[27];
+    days.find((d) => d.day === selectedDay) ?? days[days.length - 1];
 
   return (
     <div className="space-y-6">
@@ -49,7 +82,7 @@ export function StreaksView() {
               {user.streakDays} Days
             </p>
             <p className="text-[13px] text-[var(--ios-label-secondary)] mt-1">
-              Best record: 19 days
+              Best record: {bestStreakDays} days
             </p>
           </div>
         </div>
@@ -76,7 +109,7 @@ export function StreaksView() {
         </div>
 
         <div className="grid grid-cols-7 gap-2">
-          {STREAK_DAYS.map((item) => {
+          {days.map((item) => {
             const isSelected = item.day === selectedDay;
             return (
               <button
@@ -114,10 +147,10 @@ export function StreaksView() {
           <button
             type="button"
             role="switch"
-            aria-checked={freezeEnabled}
-            onClick={() => setFreezeEnabled(!freezeEnabled)}
+            aria-checked={streakFreezeEnabled}
+            onClick={() => setStreakFreezeEnabled(!streakFreezeEnabled)}
             className={`min-h-[34px] w-14 shrink-0 rounded-full p-1 transition-colors cursor-pointer flex items-center ${
-              freezeEnabled
+              streakFreezeEnabled
                 ? "bg-[var(--ios-green)] justify-end"
                 : "bg-black/30 justify-start"
             }`}

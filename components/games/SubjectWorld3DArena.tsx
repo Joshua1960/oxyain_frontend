@@ -169,7 +169,7 @@ export function SubjectWorld3DArena({
   theme,
   questions,
 }: SubjectWorld3DArenaProps) {
-  const { addXp, markGameCompleted } = useOxyain();
+  const { recordGameSession } = useOxyain();
   const copy = THEME_COPY[theme];
 
   const [isOpen, setIsOpen] = useState(false);
@@ -276,20 +276,29 @@ export function SubjectWorld3DArena({
         xpAwardedRef.current = true;
         const awarded = Math.max(85, Math.round(xpReward * 0.8 + score / 16));
         setEarnedXp(awarded);
-        addXp(awarded);
-        markGameCompleted(gameSlug);
+        void recordGameSession({
+          slug: gameSlug,
+          mode: "game3d",
+          score,
+          bestStreak,
+          accuracy:
+            questions.length > 0
+              ? Math.round((correctCount / questions.length) * 100)
+              : undefined,
+          xpEarned: awarded,
+        });
       }
     } else {
       setSelected(null);
       setIndex((i) => i + 1);
     }
   }, [
-    addXp,
+    bestStreak,
     correctCount,
     gameSlug,
     index,
-    markGameCompleted,
     questions.length,
+    recordGameSession,
     score,
     xpReward,
   ]);

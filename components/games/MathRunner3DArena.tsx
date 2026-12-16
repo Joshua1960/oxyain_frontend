@@ -249,7 +249,7 @@ export function MathRunner3DArena({
   xpReward,
   variant = "arithmetic",
 }: MathRunner3DArenaProps) {
-  const { addXp, markGameCompleted } = useOxyain();
+  const { recordGameSession } = useOxyain();
 
   const [isOpen, setIsOpen] = useState(false);
   const [roundIdx, setRoundIdx] = useState(1);
@@ -316,11 +316,17 @@ export function MathRunner3DArena({
         xpAwardedRef.current = true;
         const awarded = Math.max(90, Math.round(xpReward * 0.75 + finalScore / 14));
         setEarnedXp(awarded);
-        addXp(awarded);
-        markGameCompleted(gameSlug);
+        void recordGameSession({
+          slug: gameSlug,
+          mode: "game3d",
+          score: finalScore,
+          bestStreak: bestStreakRef.current,
+          accuracy: Math.round((correctRef.current / 10) * 100),
+          xpEarned: awarded,
+        });
       }
     },
-    [addXp, gameSlug, markGameCompleted, xpReward]
+    [gameSlug, recordGameSession, xpReward]
   );
 
   const startSession = useCallback(() => {

@@ -1,28 +1,29 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   DAILY_CHALLENGES,
   OXYAIN_GAMES,
   SUBJECT_DISCIPLINES,
+  type DailyChallenge,
   type GameCategory,
+  type OxyainGame,
+  type SubjectDiscipline,
 } from "@/lib/oxyain-data";
+import { catalogApi, challengesApi } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { GameCoverArtwork } from "@/components/games/GameCoverArtwork";
 import {
-  SFAppleLogoIcon,
   SFBooksIcon,
   SFBrainIcon,
   SFChartBarIcon,
   SFCheckSealIcon,
   SFChevronLeftIcon,
   SFChevronRightIcon,
-  SFFaceIdIcon,
   SFFlameIcon,
   SFGameControllerIcon,
-  SFGoogleIcon,
   SFSearchIcon,
   SFTrophyIcon,
 } from "@/components/icons/SFSymbols";
@@ -38,8 +39,19 @@ const CATEGORY_CHIPS: GameCategory[] = [
 ];
 
 export function DashboardView() {
-  const { user, signInDemo, claimedChallenges, claimChallenge, setSpotlightOpen } =
-    useOxyain();
+  const {
+    user,
+    claimedChallenges,
+    claimChallenge,
+    setSpotlightOpen,
+    offlineSimulated,
+  } = useOxyain();
+
+  const [games, setGames] = useState<OxyainGame[]>(OXYAIN_GAMES);
+  const [subjects, setSubjects] = useState<SubjectDiscipline[]>(SUBJECT_DISCIPLINES);
+  const [challenges, setChallenges] = useState<DailyChallenge[]>(DAILY_CHALLENGES);
+  const [arcadePlaying, setArcadePlaying] = useState(0);
+  const [questsLearning, setQuestsLearning] = useState(0);
 
   const [modeFilter, setModeFilter] = useState<"All" | "Arcade" | "Quests">(
     "All"
@@ -48,9 +60,43 @@ export function DashboardView() {
   const [inlineQuery, setInlineQuery] = useState("");
   const carouselRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    if (offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      const [gamesRes, subjectsRes, challengesRes] = await Promise.allSettled([
+        catalogApi.getGames(),
+        catalogApi.getSubjects(),
+        challengesApi.getChallenges(),
+      ]);
+      if (cancelled) return;
+      if (gamesRes.status === "fulfilled" && gamesRes.value.games.length > 0) {
+        setGames(gamesRes.value.games);
+        setArcadePlaying(gamesRes.value.meta.arcadePlaying);
+        setQuestsLearning(gamesRes.value.meta.questsLearning);
+      }
+      if (
+        subjectsRes.status === "fulfilled" &&
+        subjectsRes.value.subjects.length > 0
+      ) {
+        setSubjects(subjectsRes.value.subjects);
+      }
+      if (
+        challengesRes.status === "fulfilled" &&
+        challengesRes.value.challenges.length > 0
+      ) {
+        setChallenges(challengesRes.value.challenges);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated, user.isSignedIn]);
+
   const filteredGames = useMemo(() => {
     const q = inlineQuery.trim().toLowerCase();
-    return OXYAIN_GAMES.filter((game) => {
+    return games.filter((game) => {
       if (modeFilter !== "All" && game.mode !== modeFilter) return false;
       if (categoryFilter !== "All" && game.category !== categoryFilter)
         return false;
@@ -64,7 +110,7 @@ export function DashboardView() {
       }
       return true;
     });
-  }, [modeFilter, categoryFilter, inlineQuery]);
+  }, [games, modeFilter, categoryFilter, inlineQuery]);
 
   const scrollCarousel = (dir: "left" | "right") => {
     const el = carouselRef.current;
@@ -160,47 +206,19 @@ export function DashboardView() {
                 Games, subject quests, and daily challenges.
               </p>
 
-              <div className="mt-4 flex justify-center">
+              <div className="mt-4 flex flex-col xs:flex-row items-center justify-center gap-2.5">
                 <Link
                   href="/auth?mode=signup"
-                  className="ios-touch w-full max-w-[230px] inline-flex items-center justify-center rounded-xl bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-semibold text-[15px] px-6 py-2.5 shadow-[0_10px_25px_rgba(10,132,255,0.4)] transition-transform active:scale-95"
+                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center rounded-xl bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-semibold text-[15px] px-6 py-2.5 shadow-[0_10px_25px_rgba(10,132,255,0.4)] transition-transform active:scale-95"
                 >
                   Register
                 </Link>
-              </div>
-
-              <p className="mt-3.5 text-[12px] font-medium text-white/70">
-                Or continue with
-              </p>
-
-              <div className="mt-2.5 grid grid-cols-3 gap-2 max-w-[250px] mx-auto">
-                <button
-                  type="button"
-                  onClick={() => signInDemo("Alex Rivera")}
-                  aria-label="Sign in with Apple"
-                  title="Sign in with Apple"
-                  className="ios-touch inline-flex items-center justify-center rounded-xl bg-[#152536]/90 hover:bg-[#1E3349] border border-white/15 text-white transition-colors cursor-pointer"
+                <Link
+                  href="/auth?mode=signin"
+                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center rounded-xl bg-white/15 hover:bg-white/20 text-white font-semibold text-[15px] px-6 py-2.5 transition-colors"
                 >
-                  <SFAppleLogoIcon className="w-[18px] h-[18px]" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => signInDemo("Maya Chen")}
-                  aria-label="Continue with Google"
-                  title="Continue with Google"
-                  className="ios-touch inline-flex items-center justify-center rounded-xl bg-[#152536]/90 hover:bg-[#1E3349] border border-white/15 text-white transition-colors cursor-pointer"
-                >
-                  <SFGoogleIcon className="w-[18px] h-[18px]" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => signInDemo("Scholar Passkey")}
-                  aria-label="Continue with Passkey"
-                  title="Passkey"
-                  className="ios-touch inline-flex items-center justify-center rounded-xl bg-[#152536]/90 hover:bg-[#1E3349] border border-white/15 text-white transition-colors cursor-pointer"
-                >
-                  <SFFaceIdIcon className="w-[18px] h-[18px]" />
-                </button>
+                  Sign In
+                </Link>
               </div>
             </>
           )}
@@ -230,8 +248,8 @@ export function DashboardView() {
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-semibold text-[var(--ios-label-secondary)] shrink-0">
-            <span className="h-2 w-2 rounded-full bg-[var(--ios-green)] animate-pulse" />
-            <span>33,693 playing</span>
+            <span className="h-2 w-2 rounded-full bg-[var(--ios-green)]" />
+            <span>{arcadePlaying} active (24h)</span>
           </span>
         </button>
 
@@ -253,8 +271,8 @@ export function DashboardView() {
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-semibold text-[var(--ios-label-secondary)] shrink-0">
-            <span className="h-2 w-2 rounded-full bg-[var(--ios-green)] animate-pulse" />
-            <span>18,475 learning</span>
+            <span className="h-2 w-2 rounded-full bg-[var(--ios-green)]" />
+            <span>{questsLearning} active (24h)</span>
           </span>
         </button>
       </section>
@@ -407,7 +425,7 @@ export function DashboardView() {
           </div>
 
           <div className="grid grid-cols-1 xs:grid-cols-2 gap-2.5">
-            {SUBJECT_DISCIPLINES.slice(0, 4).map((sub) => (
+            {subjects.slice(0, 4).map((sub) => (
               <Link
                 key={sub.id}
                 href={`/games/${sub.featuredGameSlug}`}
@@ -452,7 +470,7 @@ export function DashboardView() {
           </div>
 
           <div className="space-y-2.5">
-            {DAILY_CHALLENGES.slice(0, 3).map((ch) => {
+            {challenges.slice(0, 3).map((ch) => {
               const claimed = claimedChallenges.includes(ch.id);
               const pct = Math.min(
                 100,
@@ -485,7 +503,7 @@ export function DashboardView() {
                       <SFCheckSealIcon className="w-3.5 h-3.5" />
                       Done
                     </span>
-                  ) : (
+                  ) : user.isSignedIn && ch.progress >= ch.target ? (
                     <button
                       type="button"
                       onClick={() => claimChallenge(ch.id, ch.xpReward)}
@@ -493,6 +511,13 @@ export function DashboardView() {
                     >
                       +{ch.xpReward} XP
                     </button>
+                  ) : (
+                    <Link
+                      href={`/games/${ch.gameSlug}`}
+                      className="min-h-[38px] inline-flex items-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] px-3.5 py-1 text-[12px] font-semibold shrink-0"
+                    >
+                      Play
+                    </Link>
                   )}
                 </div>
               );

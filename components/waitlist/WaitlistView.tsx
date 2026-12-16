@@ -3,6 +3,7 @@
 import React, { useId, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import { waitlistApi } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { IOSTabBar } from "@/components/navigation/IOSTabBar";
 import { OxyainLogo, OxyainThunderMark } from "@/components/brand/OxyainLogo";
@@ -115,7 +116,7 @@ export function WaitlistView() {
   const isConfirmed = Boolean(entry) && !isEditing;
   const isOffline = offlineSimulated || isBrowserOffline;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
@@ -140,28 +141,42 @@ export function WaitlistView() {
         .replace(/[._-]+/g, " ")
         .replace(/\b\w/g, (c) => c.toUpperCase());
 
-    window.setTimeout(() => {
-      const nextEntry: WaitlistEntry = {
+    let nextEntry: WaitlistEntry = {
+      name: trimmedName,
+      email: trimmedEmail,
+      role,
+      joinedAt: new Date().toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+    };
+
+    try {
+      const res = await waitlistApi.reserve({
         name: trimmedName,
         email: trimmedEmail,
         role,
-        joinedAt: new Date().toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        }),
+      });
+      nextEntry = {
+        name: res.entry.name,
+        email: res.entry.email,
+        role: res.entry.role,
+        joinedAt: res.entry.joinedAt,
       };
+    } catch {
+      // Fallback to local waitlist persistence if backend is unreachable
+    }
 
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextEntry));
-        window.dispatchEvent(new Event(WAITLIST_STORAGE_EVENT));
-      } catch {
-        // Ignore storage write errors in restricted browsing contexts
-      }
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextEntry));
+      window.dispatchEvent(new Event(WAITLIST_STORAGE_EVENT));
+    } catch {
+      // Ignore storage write errors in restricted browsing contexts
+    }
 
-      setIsEditing(false);
-      setStatus("idle");
-    }, 420);
+    setIsEditing(false);
+    setStatus("idle");
   };
 
   const handleEditDetails = () => {

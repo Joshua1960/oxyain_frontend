@@ -1,7 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  communityApi,
+  type ApiTournament,
+  type ApiWeeklyRiddle,
+} from "@/lib/api";
+import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFChatBubbleIcon,
   SFCheckSealIcon,
@@ -9,26 +15,79 @@ import {
   SFUsersIcon,
 } from "@/components/icons/SFSymbols";
 
-const TOURNAMENTS = [
+const DEFAULT_TOURNAMENTS: ApiTournament[] = [
   {
     id: "weekend-math",
     title: "Saturday Mental Math Open",
-    players: "4,210 entered",
-    window: "Ends Sunday",
+    players: "Open",
+    playersCount: 0,
+    window: "Weekend Open",
     gameSlug: "number-rush",
   },
   {
     id: "stem-bowl",
     title: "Global STEM Quiz Bowl",
-    players: "2,890 entered",
-    window: "Live now",
+    players: "Open",
+    playersCount: 0,
+    window: "Active",
     gameSlug: "quantum-quiz",
   },
 ];
 
+const DEFAULT_RIDDLE: ApiWeeklyRiddle = {
+  id: 1,
+  prompt:
+    "A clock shows 3:15. What is the acute angle in degrees between the hour and minute hands?",
+  options: ["0°", "5°", "7.5°", "15°"],
+  correctIndex: 2,
+  explanation:
+    "At 3:15, the minute hand is at 90° and the hour hand has moved a quarter of 30° past 3 (97.5°), leaving 7.5°.",
+};
+
 export function CommunityView() {
+  const { offlineSimulated } = useOxyain();
+  const [tournaments, setTournaments] =
+    useState<ApiTournament[]>(DEFAULT_TOURNAMENTS);
+  const [riddle, setRiddle] = useState<ApiWeeklyRiddle>(DEFAULT_RIDDLE);
   const [riddlePick, setRiddlePick] = useState<number | null>(null);
-  const riddleCorrect = 2;
+  const [riddleExplanation, setRiddleExplanation] = useState<string>(
+    DEFAULT_RIDDLE.explanation
+  );
+
+  useEffect(() => {
+    if (offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await communityApi.getOverview();
+        if (cancelled) return;
+        if (res.tournaments.length > 0) {
+          setTournaments(res.tournaments);
+        }
+        if (res.riddle) {
+          setRiddle(res.riddle);
+          setRiddleExplanation(res.riddle.explanation);
+        }
+      } catch {
+        // Fallback to static community defaults
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated]);
+
+  const handleRiddlePick = async (idx: number) => {
+    setRiddlePick(idx);
+    if (offlineSimulated) return;
+    try {
+      const res = await communityApi.answerRiddle(idx);
+      setRiddleExplanation(res.explanation);
+    } catch {
+      // Keep optimistic explanation
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -43,7 +102,7 @@ export function CommunityView() {
 
       {/* Tournaments */}
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {TOURNAMENTS.map((item) => (
+        {tournaments.map((item) => (
           <article
             key={item.id}
             className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 flex flex-col justify-between gap-4"
@@ -83,14 +142,13 @@ export function CommunityView() {
         </div>
 
         <p className="text-[15px] font-medium text-[var(--ios-label)]">
-          A clock shows 3:15. What is the acute angle in degrees between the
-          hour and minute hands?
+          {riddle.prompt}
         </p>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {["0°", "5°", "7.5°", "15°"].map((opt, idx) => {
+          {riddle.options.map((opt, idx) => {
             const chosen = riddlePick === idx;
-            const correct = idx === riddleCorrect;
+            const correct = idx === riddle.correctIndex;
             let tone =
               "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)] border-[var(--ios-glass-border)]";
             if (riddlePick !== null) {
@@ -104,7 +162,7 @@ export function CommunityView() {
               <button
                 key={opt}
                 type="button"
-                onClick={() => setRiddlePick(idx)}
+                onClick={() => void handleRiddlePick(idx)}
                 className={`ios-touch rounded-xl border font-bold text-[15px] cursor-pointer transition-colors ${tone}`}
               >
                 {opt}
@@ -116,10 +174,7 @@ export function CommunityView() {
         {riddlePick !== null && (
           <p className="text-[13px] text-[var(--ios-label-secondary)] flex items-center gap-2">
             <SFCheckSealIcon className="w-4 h-4 text-[var(--ios-green)] shrink-0" />
-            <span>
-              At 3:15, the minute hand is at 90° and the hour hand has moved a
-              quarter of 30° past 3 (97.5°), leaving 7.5°.
-            </span>
+            <span>{riddleExplanation}</span>
           </p>
         )}
       </section>

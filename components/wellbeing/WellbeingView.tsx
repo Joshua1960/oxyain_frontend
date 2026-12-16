@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { progressApi } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFClockIcon,
@@ -10,15 +11,18 @@ import {
 
 export function WellbeingView() {
   const {
+    user,
     theme,
     toggleTheme,
     highContrast,
     toggleHighContrast,
+    dailyStudyLimitMins,
+    setDailyStudyLimitMins,
+    addXp,
     offlineSimulated,
     setOfflineSimulated,
   } = useOxyain();
 
-  const [dailyLimitMins, setDailyLimitMins] = useState(30);
   const [secondsRemaining, setSecondsRemaining] = useState(25 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
 
@@ -28,13 +32,21 @@ export function WellbeingView() {
       setSecondsRemaining((prev) => {
         if (prev <= 1) {
           setTimerRunning(false);
+          if (user.isSignedIn && !offlineSimulated) {
+            void progressApi
+              .logFocusSession(25)
+              .then((res) => {
+                addXp(res.session.xpEarned);
+              })
+              .catch(() => {});
+          }
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [timerRunning]);
+  }, [addXp, offlineSimulated, timerRunning, user.isSignedIn]);
 
   const mins = Math.floor(secondsRemaining / 60);
   const secs = secondsRemaining % 60;
@@ -96,7 +108,7 @@ export function WellbeingView() {
             Daily Study Budget
           </span>
           <span className="text-[13px] font-semibold text-[var(--ios-accent)]">
-            {dailyLimitMins} min / day
+            {dailyStudyLimitMins} min / day
           </span>
         </div>
 
@@ -105,9 +117,9 @@ export function WellbeingView() {
             <button
               key={m}
               type="button"
-              onClick={() => setDailyLimitMins(m)}
+              onClick={() => setDailyStudyLimitMins(m)}
               className={`min-h-[42px] rounded-xl text-[13px] font-semibold cursor-pointer transition-colors ${
-                dailyLimitMins === m
+                dailyStudyLimitMins === m
                   ? "bg-[var(--ios-accent)] text-white"
                   : "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label-secondary)]"
               }`}

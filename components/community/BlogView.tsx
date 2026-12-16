@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { blogApi, type ApiBlogArticle } from "@/lib/api";
+import { useOxyain } from "@/components/providers/OxyainProvider";
 import { SFBooksIcon, SFClockIcon } from "@/components/icons/SFSymbols";
 
-const BLOG_ARTICLES = [
+const BLOG_ARTICLES: ApiBlogArticle[] = [
   {
     id: "active-recall",
     category: "Cognitive Science",
@@ -48,9 +50,30 @@ const BLOG_ARTICLES = [
 ];
 
 export function BlogView() {
+  const { offlineSimulated } = useOxyain();
+  const [articles, setArticles] = useState<ApiBlogArticle[]>(BLOG_ARTICLES);
   const [selectedId, setSelectedId] = useState(BLOG_ARTICLES[0].id);
-  const active =
-    BLOG_ARTICLES.find((a) => a.id === selectedId) ?? BLOG_ARTICLES[0];
+
+  useEffect(() => {
+    if (offlineSimulated) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await blogApi.list();
+        if (!cancelled && res.articles.length > 0) {
+          setArticles(res.articles);
+        }
+      } catch {
+        // Fallback to static articles
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [offlineSimulated]);
+
+  const active = articles.find((a) => a.id === selectedId) ?? articles[0];
 
   return (
     <div className="space-y-6">
@@ -95,7 +118,7 @@ export function BlogView() {
 
       {/* Article Selector Grid */}
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        {BLOG_ARTICLES.map((article) => {
+        {articles.map((article) => {
           const isCurrent = article.id === selectedId;
           return (
             <button

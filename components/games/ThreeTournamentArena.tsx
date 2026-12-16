@@ -74,7 +74,7 @@ export function ThreeTournamentArena({
   gameSlug = "grand-prix-racing",
   xpReward = 220,
 }: ThreeTournamentArenaProps) {
-  const { user, addXp, markGameCompleted } = useOxyain();
+  const { user, recordGameSession } = useOxyain();
 
   // Lobby Config State
   const [discipline, setDiscipline] =
@@ -268,8 +268,16 @@ export function ThreeTournamentArena({
               : 0;
           const totalXp = Math.max(80, xpReward + rankBonus + accuracyBonus - 80);
           setEarnedXp(totalXp);
-          addXp(totalXp);
-          markGameCompleted(gameSlug);
+          void recordGameSession({
+            slug: gameSlug,
+            mode: "race3d",
+            score: human.correctCount * 150,
+            accuracy:
+              human.answeredCount > 0
+                ? Math.round((human.correctCount / human.answeredCount) * 100)
+                : undefined,
+            xpEarned: totalXp,
+          });
         }
         return;
       }
@@ -282,7 +290,7 @@ export function ThreeTournamentArena({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [addXp, gameSlug, markGameCompleted, phase, xpReward]);
+  }, [gameSlug, phase, recordGameSession, xpReward]);
 
   // Replay Auto-Step Interval
   useEffect(() => {
