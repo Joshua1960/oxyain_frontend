@@ -178,6 +178,34 @@ export function LandingView() {
                 Turn every subject into an interactive adventure.
               </p>
 
+              {/* Primary Hero Call to Action */}
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.5,
+                  delay: 0.14,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="mt-6 sm:mt-7 flex flex-col xs:flex-row items-center justify-center gap-3"
+              >
+                <Link
+                  href={user.isSignedIn ? "/dashboard" : "/auth?mode=signup"}
+                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-semibold text-[0.9375rem] sm:text-[1rem] px-7 min-h-[48px] shadow-[0_12px_32px_rgba(10,132,255,0.4)] transition-transform duration-200 ios-spring active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <SFPlayIcon className="w-4 h-4" />
+                  <span>Start Playing</span>
+                </Link>
+
+                <Link
+                  href="/play"
+                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-white/[0.1] hover:bg-white/[0.16] border border-white/[0.16] text-white font-semibold text-[0.9375rem] px-6 min-h-[48px] backdrop-blur-md transition-transform duration-200 ios-spring active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span>3D Racing Games</span>
+                  <SFArrowUpRightIcon className="w-4 h-4 text-white/75" />
+                </Link>
+              </motion.div>
+
               {/* 3-Card Character Showcase */}
               <div className="mt-8 sm:mt-10 mx-auto max-w-[700px]">
                 <div className="flex items-end justify-center gap-1.5 sm:gap-3 pt-6 sm:pt-8">
@@ -197,7 +225,7 @@ export function LandingView() {
                           src="/images/mario.png"
                           alt="Number Rush character"
                           fill
-                          priority
+                          loading="eager"
                           sizes="(max-width: 640px) 120px, 200px"
                           className="object-contain object-bottom scale-105 drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)]"
                         />
@@ -221,7 +249,8 @@ export function LandingView() {
                           src="/images/klash.png"
                           alt="Pattern Pulse character"
                           fill
-                          priority
+                          loading="eager"
+                          fetchPriority="high"
                           sizes="(max-width: 640px) 150px, 240px"
                           className="object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.35)]"
                         />
@@ -245,7 +274,7 @@ export function LandingView() {
                           src="/images/mario.png"
                           alt="Geo Atlas character"
                           fill
-                          priority
+                          loading="eager"
                           sizes="(max-width: 640px) 120px, 200px"
                           className="object-contain object-bottom scale-105 -scale-x-105 drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)]"
                         />
@@ -753,7 +782,7 @@ export function LandingView() {
                 aria-label="Footer links"
                 className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2 text-[13px] text-white/70"
               >
-                <Link href="/support" className="hover:text-white py-1">
+                <Link href="/about" className="hover:text-white py-1">
                   Contact
                 </Link>
                 <Link href="/about#terms" className="hover:text-white py-1">

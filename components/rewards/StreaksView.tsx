@@ -5,17 +5,49 @@ import Link from "next/link";
 import { progressApi, type ApiStreakDay } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
-  SFCheckSealIcon,
-  SFFlameIcon,
   SFPlayIcon,
   SFShieldCheckIcon,
 } from "@/components/icons/SFSymbols";
 
-const STREAK_DAYS = Array.from({ length: 28 }).map((_, idx) => ({
-  day: idx + 1,
-  completed: false,
-  xp: 0,
-}));
+const WEEK_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+function PinkFlameBadge({ className = "w-14 h-14" }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 64 64" className={className}>
+      <defs>
+        <linearGradient id="oxyainFlameGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FF7A90" />
+          <stop offset="55%" stopColor="#FF375F" />
+          <stop offset="100%" stopColor="#D61F4D" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M34 6 C36 16, 48 22, 48 36 C48 48, 39 56, 28 56 C18 56, 12 49, 12 39 C12 31, 17 24, 21 20 C21 26, 24 29, 26 29 C24 20, 29 12, 34 6 Z"
+        fill="url(#oxyainFlameGrad)"
+      />
+      <path
+        d="M31 32 C34 38, 39 40, 39 47 C39 52, 35 55, 29 55 C24 55, 21 51, 21 47 C21 42, 25 38, 31 32 Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
+
+function ControllerBadge({ className = "w-12 h-12" }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 64 64" className={`${className} -rotate-12`}>
+      <rect x="8" y="18" width="48" height="28" rx="14" fill="#6BB8DC" />
+      <path d="M10 35 L7 48 C6 52, 12 54, 15 50 L22 41 Z" fill="#5AA8CC" />
+      <path d="M54 35 L57 48 C58 52, 52 54, 49 50 L42 41 Z" fill="#5AA8CC" />
+      <rect x="19" y="29" width="10" height="3.5" rx="1.5" fill="#F8FAFC" />
+      <rect x="22.25" y="25.75" width="3.5" height="10" rx="1.5" fill="#F8FAFC" />
+      <circle cx="42" cy="28" r="2.6" fill="#FDE047" />
+      <circle cx="47" cy="32" r="2.6" fill="#4ADE80" />
+      <circle cx="38" cy="33" r="2.6" fill="#38BDF8" />
+      <circle cx="43" cy="36.5" r="2.6" fill="#FB7185" />
+    </svg>
+  );
+}
 
 export function StreaksView() {
   const {
@@ -25,15 +57,8 @@ export function StreaksView() {
     setStreakFreezeEnabled,
     offlineSimulated,
   } = useOxyain();
-  const [days, setDays] = useState<ApiStreakDay[]>(() =>
-    STREAK_DAYS.map((d) => ({
-      day: d.day,
-      date: "",
-      completed: d.completed,
-      xp: d.xp,
-    }))
-  );
-  const [selectedDay, setSelectedDay] = useState(28);
+
+  const [apiDays, setApiDays] = useState<ApiStreakDay[]>([]);
 
   useEffect(() => {
     if (!user.isSignedIn || offlineSimulated) return;
@@ -42,10 +67,10 @@ export function StreaksView() {
       try {
         const res = await progressApi.getStreaks();
         if (!cancelled && res.days.length > 0) {
-          setDays(res.days);
+          setApiDays(res.days);
         }
       } catch {
-        // Keep local 28-day preview
+        // Keep local computed week view
       }
     };
     void load();
@@ -54,139 +79,197 @@ export function StreaksView() {
     };
   }, [offlineSimulated, user.isSignedIn]);
 
-  const activeDay =
-    days.find((d) => d.day === selectedDay) ?? days[days.length - 1];
+  // Map today's weekday (Mon=0..Sun=6)
+  const jsDay = new Date().getDay();
+  const todayIdx = (jsDay + 6) % 7;
+
+  // Derive 7-day completion status from API if available, otherwise from streakDays
+  const weekStates = WEEK_LABELS.map((label, idx) => {
+    if (apiDays.length >= 7) {
+      const slice = apiDays.slice(-7);
+      const item = slice[idx];
+      if (item?.completed) return { label, status: "done" as const };
+    } else if (idx < todayIdx && todayIdx - idx <= user.streakDays) {
+      return { label, status: "done" as const };
+    }
+    if (idx === todayIdx) return { label, status: "today" as const };
+    return { label, status: "upcoming" as const };
+  });
+
+  const displayStreak = user.streakDays;
+  const displayXp = user.xp;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-[28px] sm:text-[34px] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
+    <div className="max-w-[600px] mx-auto space-y-5 sm:space-y-6 py-2 sm:py-6">
+      <div className="px-1">
+        <h1 className="font-display text-[1.75rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
           Daily Streaks
         </h1>
-        <p className="mt-1 text-[14px] sm:text-[16px] text-[var(--ios-label-secondary)]">
-          Play one round a day to keep your momentum unbroken.
+        <p className="mt-1 text-[0.875rem] text-[var(--ios-label-secondary)]">
+          Keep your rhythm alive with one round each day.
         </p>
       </div>
 
-      {/* Hero Streak Card */}
-      <section className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-        <div className="flex items-center gap-4">
-          <div className="h-14 w-14 shrink-0 rounded-2xl bg-[var(--ios-accent-tint)] text-[var(--ios-accent)] flex items-center justify-center">
-            <SFFlameIcon className="w-8 h-8" />
-          </div>
-          <div>
-            <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
-              Current Streak
-            </p>
-            <p className="text-[30px] sm:text-[36px] font-bold tracking-tight text-[var(--ios-label)] leading-none mt-1">
-              {user.streakDays} Days
-            </p>
-            <p className="text-[13px] text-[var(--ios-label-secondary)] mt-1">
-              Best record: {bestStreakDays} days
-            </p>
-          </div>
-        </div>
-
-        <Link
-          href="/games/number-rush"
-          className="ios-touch w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[14px] px-6 py-3"
-        >
-          <SFPlayIcon className="w-4 h-4" />
-          <span>Complete Today</span>
-        </Link>
-      </section>
-
-      {/* 28-Day Activity Matrix */}
-      <section className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[18px] font-bold text-[var(--ios-label)]">
-            28-Day Rhythm
-          </h2>
-          <span className="text-[12px] font-semibold text-[var(--ios-accent)]">
-            Day {activeDay.day}:{" "}
-            {activeDay.completed ? `${activeDay.xp} XP earned` : "Rest day"}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-7 gap-2">
-          {days.map((item) => {
-            const isSelected = item.day === selectedDay;
-            return (
-              <button
-                key={item.day}
-                type="button"
-                onClick={() => setSelectedDay(item.day)}
-                aria-label={`Day ${item.day}: ${
-                  item.completed ? `${item.xp} XP` : "Rest day"
-                }`}
-                className={`min-h-[44px] rounded-xl text-[12px] font-bold transition-all cursor-pointer border ${
-                  item.completed
-                    ? "bg-[var(--ios-accent)] text-white border-transparent"
-                    : "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label-tertiary)] border-[var(--ios-glass-border)]"
-                } ${isSelected ? "ring-2 ring-white/80 scale-[1.03]" : ""}`}
-              >
-                {item.day}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Streak Shield + Milestones */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <section className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 flex items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--ios-label)]">
-              <SFShieldCheckIcon className="w-4 h-4 text-[var(--ios-green)]" />
-              <span>Streak Freeze Shield</span>
+      {/* Reference-Matched Squircle Streak Card */}
+      <section
+        aria-label="Current streak summary"
+        className="rounded-[34px] sm:rounded-[44px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] shadow-[0_24px_64px_rgba(0,0,0,0.28)] px-5 py-6 xs:px-7 xs:py-8 sm:px-10 sm:py-10 space-y-6 sm:space-y-7"
+      >
+        {/* Top Row: Flame + Streak count + Controller badge */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
+            <PinkFlameBadge className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[0.8125rem] sm:text-[0.9375rem] font-bold uppercase tracking-[0.14em] text-[var(--ios-label-tertiary)]">
+                Streak
+              </p>
+              <p className="mt-0.5 flex items-baseline gap-2 leading-none">
+                <span className="font-display text-[2rem] sm:text-[2.5rem] font-extrabold tabular-nums text-[var(--ios-label)]">
+                  {displayStreak}
+                </span>
+                <span className="text-[0.9375rem] sm:text-[1.125rem] font-bold uppercase tracking-wide text-[var(--ios-label)]">
+                  {displayStreak === 1 ? "Day" : "Days"}
+                </span>
+              </p>
             </div>
-            <p className="text-[13px] text-[var(--ios-label-secondary)]">
-              Protects your streak if you miss one day.
+          </div>
+
+          <ControllerBadge className="w-11 h-11 sm:w-14 sm:h-14 shrink-0" />
+        </div>
+
+        {/* Hairline Divider */}
+        <div className="h-px bg-[var(--ios-separator)]" />
+
+        {/* 7-Day Check Row */}
+        <div
+          role="list"
+          aria-label="Weekly streak progress"
+          className="grid grid-cols-7 gap-1.5 xs:gap-2 sm:gap-3 text-center"
+        >
+          {weekStates.map((day) => (
+            <div
+              key={day.label}
+              role="listitem"
+              className="flex flex-col items-center gap-2"
+            >
+              {day.status === "done" ? (
+                <span
+                  aria-label={`${day.label}: completed`}
+                  className="w-9 h-9 xs:w-10 xs:h-10 sm:w-12 sm:h-12 rounded-full bg-[#22D65E] text-[#062B14] inline-flex items-center justify-center shadow-[0_4px_14px_rgba(34,214,94,0.3)]"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="w-5 h-5"
+                  >
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                </span>
+              ) : day.status === "today" ? (
+                <span
+                  aria-label={`${day.label}: in progress today`}
+                  className="relative w-9 h-9 xs:w-10 xs:h-10 sm:w-12 sm:h-12 inline-flex items-center justify-center"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 48 48" className="w-full h-full">
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="20"
+                      fill="none"
+                      stroke="var(--ios-elevated-secondary)"
+                      strokeWidth="3.5"
+                    />
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="20"
+                      fill="none"
+                      stroke="#22D65E"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      strokeDasharray="88 40"
+                      transform="rotate(-90 24 24)"
+                    />
+                  </svg>
+                </span>
+              ) : (
+                <span
+                  aria-label={`${day.label}: upcoming`}
+                  className="w-9 h-9 xs:w-10 xs:h-10 sm:w-12 sm:h-12 rounded-full bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)]"
+                />
+              )}
+
+              <span className="text-[0.6875rem] sm:text-[0.8125rem] font-semibold text-[var(--ios-label-secondary)]">
+                {day.label}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Bottom Total XP Display */}
+        <div className="pt-2 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-display text-[2.25rem] xs:text-[2.75rem] sm:text-[3.25rem] font-extrabold leading-none tracking-tight tabular-nums text-[var(--ios-label)]">
+              {displayXp.toLocaleString()}{" "}
+              <span className="text-[1.375rem] sm:text-[1.75rem] font-bold tracking-normal">
+                XP
+              </span>
+            </p>
+            <p className="mt-1.5 text-[0.8125rem] text-[var(--ios-label-tertiary)]">
+              Best record: {bestStreakDays} {bestStreakDays === 1 ? "day" : "days"}
             </p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={streakFreezeEnabled}
-            onClick={() => setStreakFreezeEnabled(!streakFreezeEnabled)}
-            className={`min-h-[34px] w-14 shrink-0 rounded-full p-1 transition-colors cursor-pointer flex items-center ${
-              streakFreezeEnabled
-                ? "bg-[var(--ios-green)] justify-end"
-                : "bg-black/30 justify-start"
-            }`}
-          >
-            <span className="h-6 w-6 rounded-full bg-white shadow" />
-          </button>
-        </section>
 
-        <section className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 space-y-3">
-          <h2 className="text-[16px] font-bold text-[var(--ios-label)]">
-            Milestones
-          </h2>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { days: "7d", reward: "+250 XP", unlocked: true },
-              { days: "14d", reward: "+600 XP", unlocked: user.streakDays >= 14 },
-              { days: "30d", reward: "Seal", unlocked: false },
-            ].map((m) => (
-              <div
-                key={m.days}
-                className="rounded-2xl bg-[var(--ios-elevated-secondary)]/70 p-3 text-center space-y-1"
-              >
-                <p className="text-[15px] font-bold text-[var(--ios-label)]">
-                  {m.days}
-                </p>
-                <p className="text-[11px] font-semibold text-[var(--ios-label-secondary)]">
-                  {m.reward}
-                </p>
-                {m.unlocked && (
-                  <SFCheckSealIcon className="w-4 h-4 mx-auto text-[var(--ios-green)]" />
-                )}
-              </div>
-            ))}
+          <Link
+            href="/games/number-rush"
+            className="ios-touch w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] px-6 min-h-[46px] transition-transform duration-200 ios-spring active:scale-95"
+          >
+            <SFPlayIcon className="w-4 h-4" />
+            <span>Play Today</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* Compact Streak Freeze Card */}
+      <section className="rounded-[22px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-5 py-4 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ios-accent-tint)] text-[var(--ios-accent)]">
+            <SFShieldCheckIcon className="w-5 h-5" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-[0.9375rem] font-bold text-[var(--ios-label)] truncate">
+              Streak Freeze
+            </h2>
+            <p className="text-[0.8125rem] text-[var(--ios-label-secondary)] truncate">
+              Protects your streak if you miss a day.
+            </p>
           </div>
-        </section>
-      </div>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={streakFreezeEnabled}
+          aria-label="Toggle Streak Freeze"
+          onClick={() => setStreakFreezeEnabled(!streakFreezeEnabled)}
+          className={`relative shrink-0 h-8 w-14 rounded-full p-1 transition-colors cursor-pointer ${
+            streakFreezeEnabled
+              ? "bg-[#22D65E]"
+              : "bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)]"
+          }`}
+        >
+          <span
+            className={`block h-6 w-6 rounded-full bg-white shadow transition-transform duration-200 ios-spring ${
+              streakFreezeEnabled ? "translate-x-6" : "translate-x-0"
+            }`}
+          />
+        </button>
+      </section>
     </div>
   );
 }

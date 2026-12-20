@@ -1,35 +1,31 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { AuthView } from "@/components/auth/AuthView";
 
 export const metadata: Metadata = {
-  title: "Sign In or Register",
+  title: "Login or Sign Up",
   description:
-    "Join Oxyain with Sign in with Apple, Passkey, Google, or email to save streaks and cognitive XP.",
+    "Sign in or create an Oxyain account to save XP, track daily streaks, and compete across devices.",
 };
 
 async function AuthContent({
   searchParams,
 }: Pick<PageProps<"/auth">, "searchParams">) {
   const params = await searchParams;
-  const mode = params.mode === "signin" ? "signin" : "signup";
+  const mode = params.mode === "signup" ? "signup" : "signin";
   return <AuthView initialMode={mode} />;
 }
 
 export default function AuthPage({ searchParams }: PageProps<"/auth">) {
   return (
-    <DashboardShell>
-      <Suspense
-        fallback={
-          <div className="max-w-md mx-auto py-10 space-y-4 animate-pulse">
-            <div className="h-12 w-48 mx-auto rounded-2xl bg-[var(--ios-elevated)]" />
-            <div className="h-64 rounded-[24px] bg-[var(--ios-elevated)]" />
-          </div>
-        }
-      >
-        <AuthContent searchParams={searchParams} />
-      </Suspense>
-    </DashboardShell>
+    <Suspense
+      fallback={
+        <div className="min-h-dvh bg-[#020A0D] flex items-center justify-center">
+          <div className="h-8 w-8 rounded-full border-2 border-[#14A3A8] border-t-transparent animate-spin" />
+        </div>
+      }
+    >
+      <AuthContent searchParams={searchParams} />
+    </Suspense>
   );
 }

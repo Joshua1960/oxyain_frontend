@@ -4,7 +4,12 @@ import { notFound } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { PlayableGameArena } from "@/components/games/PlayableGameArena";
 import { GameCoverArtwork } from "@/components/games/GameCoverArtwork";
-import { getGameBySlug, OXYAIN_GAMES } from "@/lib/oxyain-data";
+import {
+  GAME_GROUPS,
+  getGameBySlug,
+  getGameGroup,
+  OXYAIN_GAMES,
+} from "@/lib/oxyain-data";
 import {
   SFChevronLeftIcon,
   SFClockIcon,
@@ -39,7 +44,55 @@ export default async function GameDetailPage({
     notFound();
   }
 
-  const related = OXYAIN_GAMES.filter((g) => g.slug !== game.slug).slice(0, 3);
+  const groupId = getGameGroup(game);
+  const groupMeta =
+    GAME_GROUPS.find((g) => g.id === groupId) ?? GAME_GROUPS[0];
+  const isLogicMemory = groupId === "logic-memory";
+
+  const related = OXYAIN_GAMES.filter(
+    (g) => g.slug !== game.slug && getGameGroup(g) === groupMeta.id,
+  )
+    .concat(OXYAIN_GAMES.filter((g) => getGameGroup(g) !== groupMeta.id))
+    .slice(0, 3);
+
+  // Logic & Memory games launch straight into gameplay (like AZTest)
+  if (isLogicMemory) {
+    return (
+      <DashboardShell>
+        <div className="max-w-3xl mx-auto space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href={groupMeta.href}
+              className="ios-touch inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-[var(--ios-accent)] hover:opacity-80"
+            >
+              <SFChevronLeftIcon className="w-5 h-5" />
+              <span>{groupMeta.shortLabel}</span>
+            </Link>
+
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-[var(--ios-tag-bg)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--ios-tag-text)]">
+                {game.difficulty}
+              </span>
+              <span className="rounded-full bg-[var(--ios-accent-tint)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--ios-accent)]">
+                +{game.xpReward} XP
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <h1 className="font-display text-[1.5rem] sm:text-[1.875rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
+              {game.title}
+            </h1>
+            <p className="mt-1 text-[0.875rem] sm:text-[0.9375rem] text-[var(--ios-label-secondary)]">
+              {game.description}
+            </p>
+          </div>
+
+          <PlayableGameArena game={game} autoStart />
+        </div>
+      </DashboardShell>
+    );
+  }
 
   return (
     <DashboardShell>
@@ -47,15 +100,15 @@ export default async function GameDetailPage({
         {/* iOS Stack Navigation Row */}
         <div className="flex items-center justify-between gap-3">
           <Link
-            href="/games"
+            href={groupMeta.href}
             className="ios-touch inline-flex items-center gap-1.5 text-[15px] font-semibold text-[var(--ios-accent)] hover:opacity-80"
           >
             <SFChevronLeftIcon className="w-5 h-5" />
-            <span>Games</span>
+            <span>{groupMeta.shortLabel}</span>
           </Link>
 
           <span className="rounded-full bg-[var(--ios-tag-bg)] px-3 py-1 text-[12px] font-semibold text-[var(--ios-tag-text)]">
-            {game.mode}
+            {groupMeta.label}
           </span>
         </div>
 

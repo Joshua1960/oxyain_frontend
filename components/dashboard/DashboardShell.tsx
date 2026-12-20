@@ -1,32 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useOxyain } from "@/components/providers/OxyainProvider";
-import { IOSTabBar } from "@/components/navigation/IOSTabBar";
 import { OxyainLogo } from "@/components/brand/OxyainLogo";
 import {
   SFArrowUpRightIcon,
   SFBoltIcon,
   SFBooksIcon,
   SFBrainIcon,
-  SFChartBarIcon,
-  SFChatBubbleIcon,
   SFChevronRightIcon,
   SFFlameIcon,
-  SFGameControllerIcon,
   SFHouseIcon,
-  SFInfoCircleIcon,
   SFMoonIcon,
-  SFPersonIcon,
-  SFSearchIcon,
-  SFShieldCheckIcon,
   SFSidebarIcon,
-  SFSparklesIcon,
   SFSunIcon,
-  SFTrophyIcon,
-  SFUsersIcon,
   SFXMarkIcon,
 } from "@/components/icons/SFSymbols";
 
@@ -35,91 +24,93 @@ interface DashboardShellProps {
   pageTitle?: string;
 }
 
-const PRIMARY_SIDEBAR_LINKS = [
+interface SidebarLink {
+  href: string;
+  label: string;
+  Icon: (props: { className?: string }) => React.ReactElement;
+  hasChevron?: boolean;
+  external?: boolean;
+}
+
+const PRIMARY_SIDEBAR_LINKS: SidebarLink[] = [
+  {
+    href: "/dashboard",
+    label: "Home",
+    Icon: SFHouseIcon,
+  },
   {
     href: "/play",
-    label: "3D Arena",
+    label: "3D Racing Games",
     Icon: SFBoltIcon,
-    hasChevron: true,
   },
   {
-    href: "/games",
-    label: "Arcade Games",
-    Icon: SFGameControllerIcon,
-    hasChevron: true,
+    href: "/games/logic-memory",
+    label: "Logic & Memory Games",
+    Icon: SFBrainIcon,
   },
   {
-    href: "/subjects",
-    label: "Subject Quests",
+    href: "/games/subject",
+    label: "Subject Games",
     Icon: SFBooksIcon,
-    hasChevron: true,
   },
 ];
 
-const REWARDS_SIDEBAR_LINKS = [
+const REWARDS_SIDEBAR_LINKS: SidebarLink[] = [
   {
     href: "/streaks",
     label: "Daily Streaks",
     Icon: SFFlameIcon,
-    hasChevron: true,
   },
-  {
-    href: "/challenges",
-    label: "Challenges",
-    Icon: SFTrophyIcon,
-    hasChevron: false,
-  },
-  {
-    href: "/mastery",
-    label: "Mastery Club",
-    Icon: SFSparklesIcon,
-    hasChevron: false,
-  },
+  // {
+  //   href: "/challenges",
+  //   label: "Challenges",
+  //   Icon: SFTrophyIcon,
+  //   hasChevron: false,
+  // },
+  // {
+  //   href: "/mastery",
+  //   label: "Mastery Club",
+  //   Icon: SFSparklesIcon,
+  //   hasChevron: false,
+  // },
 ];
 
-const INSIDE_OXYAIN_LINKS = [
-  {
-    href: "/invite",
-    label: "Invite Friends",
-    Icon: SFUsersIcon,
-    external: false,
-    hasChevron: false,
-  },
-  {
-    href: "/teams",
-    label: "School Teams",
-    Icon: SFChartBarIcon,
-    external: false,
-    hasChevron: true,
-  },
-  {
-    href: "/wellbeing",
-    label: "Healthy Play",
-    Icon: SFShieldCheckIcon,
-    external: false,
-    hasChevron: false,
-  },
-  {
-    href: "/blog",
-    label: "Learning Blog",
-    Icon: SFBrainIcon,
-    external: false,
-    hasChevron: false,
-  },
-  {
-    href: "/community",
-    label: "Community",
-    Icon: SFChatBubbleIcon,
-    external: true,
-    hasChevron: false,
-  },
-  {
-    href: "/support",
-    label: "Live Tutor",
-    Icon: SFInfoCircleIcon,
-    external: false,
-    hasChevron: false,
-  },
+const INSIDE_OXYAIN_LINKS: SidebarLink[] = [
+  // {
+  //   href: "/invite",
+  //   label: "Invite Friends",
+  //   Icon: SFUsersIcon,
+  //   external: false,
+  //   hasChevron: false,
+  // },
+  // {
+  //   href: "/teams",
+  //   label: "School Teams",
+  //   Icon: SFChartBarIcon,
+  //   external: false,
+  //   hasChevron: true,
+  // },
+  // {
+  //   href: "/wellbeing",
+  //   label: "Healthy Play",
+  //   Icon: SFShieldCheckIcon,
+  //   external: false,
+  //   hasChevron: false,
+  // },
+  // {
+  //   href: "/blog",
+  //   label: "Learning Blog",
+  //   Icon: SFBrainIcon,
+  //   external: false,
+  //   hasChevron: false,
+  // },
+  // {
+  //   href: "/community",
+  //   label: "Community",
+  //   Icon: SFChatBubbleIcon,
+  //   external: true,
+  //   hasChevron: false,
+  // },
 ];
 
 export function DashboardShell({ children }: DashboardShellProps) {
@@ -128,29 +119,60 @@ export function DashboardShell({ children }: DashboardShellProps) {
     theme,
     toggleTheme,
     user,
-    signOutDemo,
     resendVerificationEmail,
-    setSpotlightOpen,
     offlineSimulated,
     setOfflineSimulated,
   } = useOxyain();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
-  const [resendStatus, setResendStatus] = useState<"idle" | "sending" | "sent">("idle");
+  const [resendStatus, setResendStatus] = useState<"idle" | "sending" | "sent">(
+    "idle",
+  );
+
+  // Drawer: close on Escape, lock background scroll, auto-close when resized to desktop.
+  useEffect(() => {
+    if (!mobileSheetOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileSheetOpen(false);
+    };
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onResize = () => {
+      if (mq.matches) setMobileSheetOpen(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    mq.addEventListener("change", onResize);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onResize);
+    };
+  }, [mobileSheetOpen]);
 
   const renderSidebarContent = (isCompact: boolean, isMobileSheet = false) => (
     <div className="flex flex-col h-full">
       {/* Top Bar of Sidebar (Image 2 style: collapse icon + 3 top tab pills) */}
-      <div className="flex items-center justify-between gap-2 px-3 py-3 border-b border-[var(--ios-separator)]">
+      <div
+        className={`flex items-center gap-2 px-3 py-3 border-b border-[var(--ios-separator)] ${
+          isCompact ? "justify-center" : "justify-between"
+        } ${isMobileSheet ? "pt-safe" : ""}`}
+      >
         {!isMobileSheet ? (
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="ios-touch inline-flex items-center justify-center rounded-xl text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] hover:bg-[var(--ios-elevated)] transition-colors cursor-pointer shrink-0"
+            aria-expanded={!collapsed}
+            className="ios-touch inline-flex items-center justify-center gap-1 rounded-xl text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] hover:bg-[var(--ios-elevated)] transition-colors cursor-pointer shrink-0 min-w-0"
           >
-            <SFSidebarIcon className="w-5 h-5" />
+            <SFSidebarIcon className="w-5 h-5 shrink-0" />
+            {!isCompact && (
+              <span className="inline-flex items-center font-display font-extrabold tracking-[0.02em] text-[17px] text-[var(--ios-label)] px-1">
+                <OxyainLogo />
+              </span>
+            )}
           </button>
         ) : (
           <span className="inline-flex items-center font-display font-extrabold tracking-[0.02em] text-[17px] text-[var(--ios-label)] px-1">
@@ -158,7 +180,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           </span>
         )}
 
-        {!isCompact && !isMobileSheet && (
+        {/* {!isCompact && !isMobileSheet && (
           <div className="flex items-center gap-1 rounded-xl bg-[var(--ios-elevated)] p-1 border border-[var(--ios-glass-border)]">
             <Link
               href="/dashboard"
@@ -194,7 +216,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <SFBooksIcon className="w-4 h-4" />
             </Link>
           </div>
-        )}
+        )} */}
 
         {isMobileSheet && (
           <button
@@ -220,7 +242,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
                 href={href}
                 onClick={() => setMobileSheetOpen(false)}
                 title={isCompact ? label : undefined}
-                className={`ios-touch flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                className={`ios-touch flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors ${
                   active
                     ? "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]"
                     : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated)] hover:text-[var(--ios-label)]"
@@ -247,14 +269,15 @@ export function DashboardShell({ children }: DashboardShellProps) {
           )}
           <div className="space-y-1 rounded-2xl bg-[var(--ios-elevated)]/55 p-1 border border-[var(--ios-glass-border)]">
             {REWARDS_SIDEBAR_LINKS.map(({ href, label, Icon, hasChevron }) => {
-              const active = pathname === href || pathname.startsWith(`${href}/`);
+              const active =
+                pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <Link
                   key={href}
                   href={href}
                   onClick={() => setMobileSheetOpen(false)}
                   title={isCompact ? label : undefined}
-                  className={`ios-touch flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-[14px] font-medium transition-colors ${
+                  className={`ios-touch flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2.5 rounded-xl px-2.5 py-2 text-[14px] font-medium transition-colors ${
                     active
                       ? "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]"
                       : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated-secondary)]/60 hover:text-[var(--ios-label)]"
@@ -274,6 +297,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
         </div>
 
         {/* Inside Oxyain */}
+        {INSIDE_OXYAIN_LINKS.length > 0 && (
         <div>
           {!isCompact && (
             <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
@@ -283,44 +307,46 @@ export function DashboardShell({ children }: DashboardShellProps) {
           <div className="space-y-1 rounded-2xl bg-[var(--ios-elevated)]/55 p-1 border border-[var(--ios-glass-border)]">
             {INSIDE_OXYAIN_LINKS.map(
               ({ href, label, Icon, external, hasChevron }) => {
-                const active = pathname === href || pathname.startsWith(`${href}/`);
+                const active =
+                  pathname === href || pathname.startsWith(`${href}/`);
                 return (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={() => setMobileSheetOpen(false)}
-                  title={isCompact ? label : undefined}
-                  className={`ios-touch flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-2 text-[14px] font-medium transition-colors ${
-                    active
-                      ? "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]"
-                      : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated-secondary)]/60 hover:text-[var(--ios-label)]"
-                  }`}
-                >
-                  <span className="flex items-center gap-3 min-w-0">
-                    <Icon className="w-[18px] h-[18px] shrink-0" />
-                    {!isCompact && <span className="truncate">{label}</span>}
-                  </span>
-                  {!isCompact && hasChevron && (
-                    <SFChevronRightIcon className="w-3.5 h-3.5 opacity-55 shrink-0" />
-                  )}
-                  {!isCompact && external && (
-                    <SFArrowUpRightIcon className="w-3.5 h-3.5 opacity-55 shrink-0" />
-                  )}
-                </Link>
-              );
-              }
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setMobileSheetOpen(false)}
+                    title={isCompact ? label : undefined}
+                    className={`ios-touch flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2.5 rounded-xl px-2.5 py-2 text-[14px] font-medium transition-colors ${
+                      active
+                        ? "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]"
+                        : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated-secondary)]/60 hover:text-[var(--ios-label)]"
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <Icon className="w-[18px] h-[18px] shrink-0" />
+                      {!isCompact && <span className="truncate">{label}</span>}
+                    </span>
+                    {!isCompact && hasChevron && (
+                      <SFChevronRightIcon className="w-3.5 h-3.5 opacity-55 shrink-0" />
+                    )}
+                    {!isCompact && external && (
+                      <SFArrowUpRightIcon className="w-3.5 h-3.5 opacity-55 shrink-0" />
+                    )}
+                  </Link>
+                );
+              },
             )}
           </div>
         </div>
+        )}
       </div>
 
       {/* Bottom Controls: Appearance (Light/Dark) + Landing Link */}
-      <div className="p-2.5 border-t border-[var(--ios-separator)] space-y-2">
+      <div className={`p-2.5 border-t border-[var(--ios-separator)] space-y-2 ${isMobileSheet ? "pb-safe" : ""}`}>
         <button
           type="button"
           onClick={toggleTheme}
           title={isCompact ? "Toggle Light/Dark Appearance" : undefined}
-          className="ios-touch w-full flex items-center justify-between gap-2 rounded-xl bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] px-3 py-2 text-[13px] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer"
+          className={`ios-touch w-full flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2 rounded-xl bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] px-3 py-2 text-[13px] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer`}
         >
           <span className="flex items-center gap-2.5 min-w-0">
             {theme === "dark" ? (
@@ -341,7 +367,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           )}
         </button>
 
-        {!isCompact && (
+        {/* {!isCompact && (
           <Link
             href="/"
             onClick={() => setMobileSheetOpen(false)}
@@ -349,96 +375,48 @@ export function DashboardShell({ children }: DashboardShellProps) {
           >
             ← Home
           </Link>
-        )}
+        )} */}
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[var(--ios-bg-app)] text-[var(--ios-label)] flex flex-col md:flex-row">
-      {/* Desktop / iPad Split Sidebar */}
+    <div className="min-h-dvh bg-[var(--ios-bg-app)] text-[var(--ios-label)] flex flex-col lg:flex-row">
+      {/* Desktop Split Sidebar (lg and up) */}
       <aside
         aria-label="Oxyain Application Sidebar"
-        className={`hidden md:flex flex-col shrink-0 sticky top-0 h-screen bg-[var(--ios-bg-sidebar)] border-r border-[var(--ios-separator)] transition-[width] duration-300 ios-spring ${
-          collapsed ? "w-[74px]" : "w-[244px]"
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh bg-[var(--ios-bg-sidebar)] border-r border-[var(--ios-separator)] transition-[width] duration-300 ios-spring ${
+          collapsed ? "w-[76px]" : "w-[244px]"
         }`}
       >
         {renderSidebarContent(collapsed)}
       </aside>
 
       {/* Main Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col pb-24 md:pb-10">
-        {/* Top App Bar (Image 2 Top Bar) */}
-        <header className="sticky top-0 z-30 pt-safe bg-[var(--ios-bg-app)]/85 backdrop-blur-2xl border-b border-[var(--ios-separator)]">
-          <div className="mx-auto max-w-[1220px] ios-px-responsive h-16 flex items-center justify-between gap-2">
-            {/* Left: Mobile Sheet Trigger + Brand Wordmark */}
-            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
-              <button
-                type="button"
-                onClick={() => setMobileSheetOpen(true)}
-                aria-label="Open Oxyain menu"
-                className="md:hidden ios-touch inline-flex items-center justify-center rounded-xl text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] hover:bg-[var(--ios-elevated)] cursor-pointer shrink-0"
-              >
-                <SFSidebarIcon className="w-5 h-5" />
-              </button>
+      <div className="flex-1 min-w-0 flex flex-col pb-[max(24px,env(safe-area-inset-bottom))] lg:pb-10">
+        {/* Top App Bar — mobile & tablet only (below lg) */}
+        <header className="lg:hidden sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[var(--ios-bg-app)]/80 backdrop-blur-2xl backdrop-saturate-150 border-b border-[var(--ios-separator)]">
+          <div className="mx-auto max-w-[1220px] ios-px-responsive h-14 sm:h-16 grid grid-cols-[44px_1fr_44px] items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileSheetOpen(true)}
+              aria-label="Open Oxyain menu"
+              aria-expanded={mobileSheetOpen}
+              aria-controls="oxyain-nav-drawer"
+              className="ios-touch -ml-2 inline-flex items-center justify-center rounded-full text-[var(--ios-label)] hover:bg-[var(--ios-elevated)] transition-transform duration-200 ios-spring active:scale-90 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--ios-accent)]"
+            >
+              <SFSidebarIcon className="w-[22px] h-[22px]" />
+            </button>
 
-              <Link
-                href="/"
-                aria-label="Oxyain Home"
-                className="ios-touch inline-flex items-center font-display font-extrabold tracking-[0.02em] text-[15px] xxs:text-[17px] xs:text-[19px] sm:text-[21px] text-[var(--ios-label)] shrink-0"
-              >
-                <OxyainLogo />
-              </Link>
-            </div>
+            <Link
+              href="/dashboard"
+              aria-label="Oxyain Hub"
+              className="justify-self-center ios-touch inline-flex items-center font-display font-extrabold tracking-[0.02em] text-[17px] sm:text-[19px] text-[var(--ios-label)]"
+            >
+              <OxyainLogo />
+            </Link>
 
-            {/* Right: Search Trigger + Sign In / Register (or User XP Pill) */}
-            <div className="flex items-center gap-1 xs:gap-1.5 sm:gap-2.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setSpotlightOpen(true)}
-                aria-label="Open Spotlight Search"
-                className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] cursor-pointer"
-              >
-                <SFSearchIcon className="w-[18px] h-[18px]" />
-              </button>
-
-              {user.isSignedIn ? (
-                <div className="flex items-center gap-1.5">
-                  <Link
-                    href="/challenges"
-                    className="ios-touch inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3 py-1.5 text-[12px] sm:text-[13px] font-semibold text-[var(--ios-label)]"
-                  >
-                    <SFFlameIcon className="w-4 h-4 text-[var(--ios-accent)]" />
-                    <span className="hidden xs:inline">{user.xp} XP</span>
-                    <span className="xs:hidden">Lv.{user.level}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={signOutDemo}
-                    aria-label="Sign out"
-                    title="Sign out"
-                    className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)]/15 text-[var(--ios-accent)] px-3 text-[12px] font-semibold cursor-pointer"
-                  >
-                    <SFPersonIcon className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <Link
-                    href="/auth?mode=signin"
-                    className="hidden xs:inline-flex items-center justify-center rounded-xl bg-[var(--ios-elevated-secondary)] hover:opacity-90 text-[var(--ios-label)] font-semibold text-[12px] sm:text-[14px] px-3 sm:px-4 min-h-[40px] sm:min-h-[42px] whitespace-nowrap transition-opacity active:scale-95"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    href="/auth?mode=signup"
-                    className="inline-flex items-center justify-center rounded-xl bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[11px] xs:text-[12px] sm:text-[14px] px-2.5 xs:px-3 sm:px-4 min-h-[40px] sm:min-h-[42px] whitespace-nowrap shadow-sm transition-transform active:scale-95"
-                  >
-                    Register
-                  </Link>
-                </>
-              )}
-            </div>
+            <span aria-hidden="true" />
           </div>
         </header>
 
@@ -509,30 +487,33 @@ export function DashboardShell({ children }: DashboardShellProps) {
           )}
 
         {/* Main View Content */}
-        <main className="flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive py-5 sm:py-6">
+        <main className="flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive py-4 sm:py-6">
           {children}
         </main>
       </div>
 
-      {/* Mobile iOS Slide-Over Sheet for Sidebar Links */}
+      {/* Mobile & Tablet Slide-Over Drawer for Sidebar Links */}
       {mobileSheetOpen && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Oxyain Navigation Drawer"
-          className="md:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex"
+          className="lg:hidden fixed inset-0 z-50 flex"
           onClick={() => setMobileSheetOpen(false)}
         >
           <div
-            className="w-[82vw] max-w-[300px] h-full bg-[var(--ios-bg-sidebar)] border-r border-[var(--ios-separator)] shadow-2xl"
+            aria-hidden="true"
+            className="absolute inset-0 bg-black/55 backdrop-blur-sm animate-[oxyain-fade_200ms_ease-out]"
+          />
+          <div
+            id="oxyain-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Oxyain Navigation Drawer"
+            className="relative w-[84vw] max-w-[320px] h-dvh bg-[var(--ios-bg-sidebar)] border-r border-[var(--ios-separator)] shadow-2xl pl-[env(safe-area-inset-left)] animate-[oxyain-drawer-in_320ms_cubic-bezier(0.22,1,0.36,1)]"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarContent(false, true)}
           </div>
         </div>
       )}
-
-      <IOSTabBar />
     </div>
   );
 }

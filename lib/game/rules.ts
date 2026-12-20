@@ -99,7 +99,7 @@ export const MATCH_LENGTHS: Record<
   },
 };
 
-const COMPETITOR_LIVERIES: ReadonlyArray<{
+export const COMPETITOR_LIVERIES: ReadonlyArray<{
   name: string;
   colorHex: string;
   accentHex: string;
@@ -118,6 +118,8 @@ export interface PlayerRaceState {
   id: string;
   name: string;
   isHuman: boolean;
+  /** True for other real players synced over a shared multiplayer room (skips AI turns). */
+  isRemote?: boolean;
   colorHex: string;
   accentHex: string;
   carNumber: number;
@@ -186,6 +188,16 @@ export interface MatchConfig {
   velocityPreset: VelocityPreset;
   playerName?: string;
   seed?: number;
+  /** Optional explicit roster for shared-room multiplayer races. */
+  customPlayers?: Array<{
+    id: string;
+    name: string;
+    isHuman: boolean;
+    isRemote?: boolean;
+    colorHex: string;
+    accentHex: string;
+    carNumber: number;
+  }>;
 }
 
 export interface MatchState {
@@ -252,16 +264,16 @@ export function createMatchState(config: MatchConfig): MatchState {
       ? 4.0
       : 5.4;
 
-  let aiIdx = 0;
-  for (let lane = 0; lane < config.competitorCount; lane += 1) {
-    if (lane === humanCenterLane) {
+  if (config.customPlayers && config.customPlayers.length > 0) {
+    config.customPlayers.forEach((cp, lane) => {
       players.push({
-        id: "human-1",
-        name: config.playerName?.trim() || "You",
-        isHuman: true,
-        colorHex: "#0A84FF",
-        accentHex: "#FFFFFF",
-        carNumber: 1,
+        id: cp.id,
+        name: cp.name,
+        isHuman: cp.isHuman,
+        isRemote: cp.isRemote,
+        colorHex: cp.colorHex,
+        accentHex: cp.accentHex,
+        carNumber: cp.carNumber,
         lane,
         targetLane: lane,
         distanceM: 0,
@@ -280,35 +292,66 @@ export function createMatchState(config: MatchConfig): MatchState {
         rank: lane + 1,
         nextAiThinkTimerSec: 999,
       });
-    } else {
-      const livery = COMPETITOR_LIVERIES[aiIdx % COMPETITOR_LIVERIES.length];
-      const variance = ((aiIdx * 7 + seed * 3) % 5) * 0.28;
-      aiIdx += 1;
-      players.push({
-        id: `ai-${aiIdx}`,
-        name: livery.name,
-        isHuman: false,
-        colorHex: livery.colorHex,
-        accentHex: livery.accentHex,
-        carNumber: livery.carNumber,
-        lane,
-        targetLane: lane,
-        distanceM: 0,
-        speedKmh: BASE_SPEED_KMH,
-        peakSpeedKmh: BASE_SPEED_KMH,
-        streak: 0,
-        bestStreak: 0,
-        correctCount: 0,
-        answeredCount: 0,
-        isBoosting: false,
-        boostTimerSec: 0,
-        stumbleTimerSec: 0,
-        jumpPhase: 0,
-        finished: false,
-        finishTimeSec: null,
-        rank: lane + 1,
-        nextAiThinkTimerSec: aiCadenceBase * 0.75 + variance,
-      });
+    });
+  } else {
+    let aiIdx = 0;
+    for (let lane = 0; lane < config.competitorCount; lane += 1) {
+      if (lane === humanCenterLane) {
+        players.push({
+          id: "human-1",
+          name: config.playerName?.trim() || "You",
+          isHuman: true,
+          colorHex: "#0A84FF",
+          accentHex: "#FFFFFF",
+          carNumber: 1,
+          lane,
+          targetLane: lane,
+          distanceM: 0,
+          speedKmh: BASE_SPEED_KMH,
+          peakSpeedKmh: BASE_SPEED_KMH,
+          streak: 0,
+          bestStreak: 0,
+          correctCount: 0,
+          answeredCount: 0,
+          isBoosting: false,
+          boostTimerSec: 0,
+          stumbleTimerSec: 0,
+          jumpPhase: 0,
+          finished: false,
+          finishTimeSec: null,
+          rank: lane + 1,
+          nextAiThinkTimerSec: 999,
+        });
+      } else {
+        const livery = COMPETITOR_LIVERIES[aiIdx % COMPETITOR_LIVERIES.length];
+        const variance = ((aiIdx * 7 + seed * 3) % 5) * 0.28;
+        aiIdx += 1;
+        players.push({
+          id: `ai-${aiIdx}`,
+          name: livery.name,
+          isHuman: false,
+          colorHex: livery.colorHex,
+          accentHex: livery.accentHex,
+          carNumber: livery.carNumber,
+          lane,
+          targetLane: lane,
+          distanceM: 0,
+          speedKmh: BASE_SPEED_KMH,
+          peakSpeedKmh: BASE_SPEED_KMH,
+          streak: 0,
+          bestStreak: 0,
+          correctCount: 0,
+          answeredCount: 0,
+          isBoosting: false,
+          boostTimerSec: 0,
+          stumbleTimerSec: 0,
+          jumpPhase: 0,
+          finished: false,
+          finishTimeSec: null,
+          rank: lane + 1,
+          nextAiThinkTimerSec: aiCadenceBase * 0.75 + variance,
+        });
+      }
     }
   }
 
@@ -596,8 +639,8 @@ export function stepMatchSimulation(
       );
     }
 
-    // Deterministic AI rival quiz turns
-    if (!working.isHuman) {
+    // Deterministic AI rival quiz turns (skip human and synced remote players)
+    if (!working.isHuman && !working.isRemote) {
       working.nextAiThinkTimerSec -= dtSec;
       if (working.nextAiThinkTimerSec <= 0) {
         const cadence =

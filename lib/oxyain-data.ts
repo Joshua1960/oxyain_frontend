@@ -11,7 +11,15 @@ export type GameEngineType =
   | "math-sprint"
   | "memory-matrix"
   | "quiz-arena"
-  | "3d-arena";
+  | "3d-arena"
+  | "number-series"
+  | "numerical-matrix"
+  | "backward-span"
+  | "letter-memory"
+  | "number-analogies"
+  | "digit-span"
+  | "odd-one-out"
+  | "missing-operator";
 
 export interface QuizQuestion {
   id: string;
@@ -40,6 +48,57 @@ export interface OxyainGame {
   description: string;
   skills: string[];
   questions?: QuizQuestion[];
+}
+
+/**
+ * Top-level game groupings shown in navigation and the games library.
+ * - racing:       3D racing tournaments (Formula, sprint, hurdles) — single & multiplayer
+ * - logic-memory: fast arcade brain games (memory matrices, logic, mental math)
+ * - subject:      curriculum subject quests (science, language, geography, math)
+ */
+export type GameGroup = "racing" | "logic-memory" | "subject";
+
+export interface GameGroupMeta {
+  id: GameGroup;
+  label: string;
+  shortLabel: string;
+  description: string;
+  href: string;
+}
+
+export const GAME_GROUPS: GameGroupMeta[] = [
+  {
+    id: "racing",
+    label: "3D Racing Games",
+    shortLabel: "3D Racing",
+    description: "Answer fast to boost through Formula, sprint and hurdle races.",
+    href: "/play",
+  },
+  {
+    id: "logic-memory",
+    label: "Logic & Memory Games",
+    shortLabel: "Logic & Memory",
+    description: "Quick arcade drills for memory, logic and mental speed.",
+    href: "/games/logic-memory",
+  },
+  {
+    id: "subject",
+    label: "Subject Games",
+    shortLabel: "Subjects",
+    description: "Curriculum quests across science, language, geography and math.",
+    href: "/games/subject",
+  },
+];
+
+export function getGameGroup(
+  game: Pick<OxyainGame, "engineType" | "mode">,
+): GameGroup {
+  if (game.engineType === "3d-arena") return "racing";
+  return game.mode === "Quests" ? "subject" : "logic-memory";
+}
+
+export function isGameGroup(value: unknown): value is GameGroup {
+  return value === "racing" || value === "logic-memory" || value === "subject";
 }
 
 export interface SubjectDiscipline {
@@ -454,6 +513,142 @@ export const OXYAIN_GAMES: OxyainGame[] = [
     description:
       "Clear escalating arithmetic and multiplication chains before time runs out.",
     skills: ["Quantitative Agility", "Processing Speed", "Accuracy"],
+  },
+  {
+    slug: "letter-memory",
+    title: "Letter Memory Task",
+    subtitle: "Last-3 updating memory",
+    category: "Memory",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 185,
+    durationLabel: "3 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/memory.jpg",
+    engineType: "letter-memory",
+    description:
+      "Letters flash for 2 seconds each. Judge Yes or No if the new letter matches one of the last three seen.",
+    skills: ["Working Memory", "Continuous Updating", "Attention"],
+  },
+  {
+    slug: "number-series",
+    title: "Number Series",
+    subtitle: "Sequence rule induction",
+    category: "Math",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 195,
+    durationLabel: "2 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/logic.jpg",
+    engineType: "number-series",
+    description:
+      "Spot arithmetic, geometric, alternating, and Fibonacci patterns to predict the next term.",
+    skills: ["Pattern Recognition", "Numerical Logic", "Speed"],
+  },
+  {
+    slug: "numerical-matrix",
+    title: "Numerical Matrix",
+    subtitle: "3×3 grid rule deduction",
+    category: "Logic",
+    mode: "Arcade",
+    difficulty: "Master",
+    playersOnline: 0,
+    xpReward: 210,
+    durationLabel: "3 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/math.jpg",
+    engineType: "numerical-matrix",
+    description:
+      "Deduce the hidden algebraic rule linking rows and columns to solve the missing cell.",
+    skills: ["Fluid Reasoning", "Algebraic Insight", "Deduction"],
+  },
+  {
+    slug: "backward-span",
+    title: "Backward Span",
+    subtitle: "Reverse digit memory",
+    category: "Memory",
+    mode: "Arcade",
+    difficulty: "Master",
+    playersOnline: 0,
+    xpReward: 200,
+    durationLabel: "3 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/memory.jpg",
+    engineType: "backward-span",
+    description:
+      "Hold flashing digits in working memory and tap them back in exact reverse order.",
+    skills: ["Executive Control", "Digit Span", "Focus"],
+  },
+  {
+    slug: "number-analogies",
+    title: "Number Analogies",
+    subtitle: "Ratio & pair induction",
+    category: "Logic",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 195,
+    durationLabel: "2.5 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/logic.jpg",
+    engineType: "number-analogies",
+    description:
+      "Spot the relationship in A : B and apply the same rule to solve C : ?.",
+    skills: ["Analogical Logic", "Rule Induction", "Number Sense"],
+  },
+  {
+    slug: "digit-span",
+    title: "Digit Span",
+    subtitle: "Forward number recall",
+    category: "Memory",
+    mode: "Arcade",
+    difficulty: "Beginner",
+    playersOnline: 0,
+    xpReward: 175,
+    durationLabel: "3 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/memory.jpg",
+    engineType: "digit-span",
+    description:
+      "Memorize flashing number sequences and enter them back in exact forward order.",
+    skills: ["Short-Term Memory", "Attention Span", "Recall"],
+  },
+  {
+    slug: "odd-one-out",
+    title: "Odd One Out",
+    subtitle: "Numerical classification",
+    category: "Logic",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 190,
+    durationLabel: "2 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/logic.jpg",
+    engineType: "odd-one-out",
+    description:
+      "Three numbers follow a hidden rule — identify the single outlier before the next round.",
+    skills: ["Classification", "Prime & Factor Logic", "Deduction"],
+  },
+  {
+    slug: "missing-operator",
+    title: "Missing Operator",
+    subtitle: "Arithmetic reflex puzzle",
+    category: "Math",
+    mode: "Arcade",
+    difficulty: "Beginner",
+    playersOnline: 0,
+    xpReward: 165,
+    durationLabel: "2 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/math.jpg",
+    engineType: "missing-operator",
+    description:
+      "Pick the exact operator (+, −, ×, ÷) that completes each equation accurately.",
+    skills: ["Mental Arithmetic", "Processing Speed", "Accuracy"],
   },
 ];
 

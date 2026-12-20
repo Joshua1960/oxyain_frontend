@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { ThreeRaceViewport } from "@/components/games/ThreeRaceViewport";
 import {
@@ -8,12 +9,24 @@ import {
   ArenaViewportHud,
 } from "@/components/games/ArenaHudAndQuizDeck";
 import { ArenaStatusSheet } from "@/components/games/ArenaStatusSheet";
+import { MultiplayerWaitingRoom } from "@/components/games/MultiplayerWaitingRoom";
+import {
+  ArenaSportArtwork,
+  CompassBadgeIcon,
+  MicroscopeBadgeIcon,
+} from "@/components/games/ArenaSportArt";
 import {
   ArenaReplayDock,
   ArenaReplayTopBar,
 } from "@/components/games/ArenaReplayDock";
 import {
-  DIFFICULTY_METADATA,
+  getOrCreateLocalPlayerId,
+  multiplayerRoomClient,
+  normalizeRoomCode,
+  type RoomProgressUpdate,
+  type RoomState,
+} from "@/lib/game/multiplayer-room";
+import {
   SUBJECT_METADATA,
   type QuestionDifficultyId,
   type SubjectId,
@@ -23,7 +36,6 @@ import {
   MATCH_LENGTHS,
   reconstructMatchAtReplayStep,
   recordLaneAdjustmentEvent,
-  SPORT_CONFIGS,
   stepMatchSimulation,
   submitMatchAnswer,
   type CompetitorCount,
@@ -35,11 +47,8 @@ import {
 } from "@/lib/game/rules";
 import { soundFX } from "@/lib/game/sound";
 import {
-  SFBoltIcon,
-  SFBrainIcon,
   SFPlayIcon,
-  SFSparklesIcon,
-  SFTrophyIcon,
+  SFUsersIcon,
 } from "@/components/icons/SFSymbols";
 
 interface ThreeTournamentArenaProps {
@@ -49,24 +58,80 @@ interface ThreeTournamentArenaProps {
   xpReward?: number;
 }
 
-const DISCIPLINES: SportDiscipline[] = ["racing", "sprinting", "hurdles"];
-const SUBJECTS: SubjectId[] = [
-  "all",
-  "stem",
-  "literature",
-  "social",
-  "business",
-  "general",
+const SPORT_CARDS: Array<{
+  id: SportDiscipline;
+  title: string;
+  subtitle: string;
+  gradientClass: string;
+}> = [
+  {
+    id: "racing",
+    title: "Car Racing",
+    subtitle: "Scale up your speedometer.",
+    gradientClass: "bg-[linear-gradient(135deg,#3A125C_0%,#240C42_55%,#120624_100%)]",
+  },
+  {
+    id: "sprinting",
+    title: "Sprints",
+    subtitle: "Test your reflexes down the running track.",
+    gradientClass: "bg-[linear-gradient(135deg,#0D46C4_0%,#082E85_55%,#051745_100%)]",
+  },
+  {
+    id: "hurdles",
+    title: "Bike Racing",
+    subtitle: "Fast, consecutive answers unlock win streaks.",
+    gradientClass: "bg-[linear-gradient(135deg,#139E54_0%,#0C6034_55%,#072B1A_100%)]",
+  },
 ];
-const DIFFICULTIES: QuestionDifficultyId[] = [
-  "adaptive",
-  "foundation",
-  "olympiad",
+
+const CATEGORY_CARDS: Array<{
+  id: SubjectId;
+  label: string;
+  bgClass: string;
+  iconSrc?: string;
+  iconType?: "compass" | "microscope";
+}> = [
+  { id: "all", label: "All Disciplines", bgClass: "bg-[#F26430]" },
+  {
+    id: "stem",
+    label: "STEM & Maths",
+    bgClass: "bg-[#FF9F0A]",
+    iconSrc: "/images/crhox/calculator-3d.png",
+  },
+  {
+    id: "social",
+    label: "History & Geography",
+    bgClass: "bg-[#0B2763]",
+    iconType: "compass",
+  },
+  {
+    id: "general",
+    label: "Medicine",
+    bgClass: "bg-[#0B7299]",
+    iconType: "microscope",
+  },
+  {
+    id: "literature",
+    label: "Language & Literature",
+    bgClass: "bg-[#B91414]",
+    iconSrc: "/images/crhox/open-book.png",
+  },
+  { id: "business", label: "Custom", bgClass: "bg-[#6E6BF2]" },
 ];
-const RACER_COUNTS: CompetitorCount[] = [2, 4, 6, 8];
+
+const DIFFICULTY_TIERS: Array<{
+  id: QuestionDifficultyId;
+  rival: RivalDifficulty;
+  label: string;
+}> = [
+  { id: "foundation", rival: "easy", label: "Easy" },
+  { id: "adaptive", rival: "normal", label: "Medium" },
+  { id: "olympiad", rival: "elite", label: "Elite" },
+];
+
+const DEFAULT_SOLO_COMPETITORS: CompetitorCount = 6;
+const DEFAULT_ROOM_MAX_PLAYERS: CompetitorCount = 8;
 const MATCH_LENGTH_IDS: MatchLengthId[] = ["sprint", "grand-prix", "endurance"];
-const RIVAL_DIFFICULTIES: RivalDifficulty[] = ["easy", "normal", "elite"];
-const VELOCITY_PRESETS: VelocityPreset[] = ["cruise", "standard", "turbo"];
 
 export function ThreeTournamentArena({
   defaultDiscipline = "racing",
@@ -82,15 +147,30 @@ export function ThreeTournamentArena({
   const [subject, setSubject] = useState<SubjectId>(defaultSubject);
   const [difficulty, setDifficulty] =
     useState<QuestionDifficultyId>("adaptive");
-  const [competitorCount, setCompetitorCount] = useState<CompetitorCount>(6);
   const [matchLength, setMatchLength] = useState<MatchLengthId>("grand-prix");
   const [rivalDifficulty, setRivalDifficulty] =
     useState<RivalDifficulty>("normal");
-  const [velocityPreset, setVelocityPreset] =
-    useState<VelocityPreset>("standard");
+  const [velocityPreset] = useState<VelocityPreset>("standard");
+
+  // Play Mode State (Single player vs Shared-room multiplayer)
+  const [playMode, setPlayMode] = useState<"single" | "multiplayer">("single");
+  const [localPlayerId] = useState<string>(() => getOrCreateLocalPlayerId());
+  const [customDisplayName, setCustomDisplayName] = useState<string | null>(
+    null,
+  );
+  const playerDisplayName =
+    customDisplayName ??
+    (user.isSignedIn && user.name ? user.name.split(" ")[0] : "Racer");
+  const [joinCodeInput, setJoinCodeInput] = useState("");
+  const [roomState, setRoomState] = useState<RoomState | null>(null);
+  const [roomError, setRoomError] = useState<string | null>(null);
+  const [roomBusy, setRoomBusy] = useState(false);
+  const [countdownSec, setCountdownSec] = useState<number | null>(null);
 
   // Active Match & Replay State
-  const [phase, setPhase] = useState<"lobby" | "active" | "replay">("lobby");
+  const [phase, setPhase] = useState<"lobby" | "waiting" | "active" | "replay">(
+    "lobby",
+  );
   const [matchUi, setMatchUi] = useState<MatchState | null>(null);
   const [matchInstanceKey, setMatchInstanceKey] = useState(1);
   const [muted, setMuted] = useState(false);
@@ -105,60 +185,265 @@ export function ThreeTournamentArena({
   const recordedFinishStateRef = useRef<MatchState | null>(null);
   const seedCounterRef = useRef(1);
   const xpAwardedThisRunRef = useRef(false);
+  const activeRoomRef = useRef<RoomState | null>(null);
+  const launchedRoomSeedRef = useRef<number | null>(null);
 
-  const buildAndLaunchMatch = useCallback(() => {
-    seedCounterRef.current += 1;
-    xpAwardedThisRunRef.current = false;
-    setEarnedXp(0);
-    setIsAutoStepping(false);
-    setReplayStep(0);
+  useEffect(() => {
+    activeRoomRef.current = roomState;
+  }, [roomState]);
 
-    const fresh = createMatchState({
-      discipline,
-      subject,
+  // Pre-fill room code from `?room=CODE` invite links
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const inviteCode = params.get("room");
+    if (!inviteCode) return;
+    const t = window.setTimeout(() => {
+      setPlayMode("multiplayer");
+      setJoinCodeInput(normalizeRoomCode(inviteCode));
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const buildAndLaunchMatch = useCallback(
+    (mpRoom?: RoomState) => {
+      seedCounterRef.current += 1;
+      xpAwardedThisRunRef.current = false;
+      setEarnedXp(0);
+      setIsAutoStepping(false);
+      setReplayStep(0);
+
+      const useRoom = mpRoom ?? null;
+      const customPlayers = useRoom
+        ? useRoom.players.map((rp) => ({
+            id: rp.id,
+            name: rp.name,
+            isHuman: rp.id === localPlayerId,
+            isRemote: rp.id !== localPlayerId,
+            colorHex: rp.colorHex,
+            accentHex: rp.accentHex,
+            carNumber: rp.carNumber,
+          }))
+        : undefined;
+
+      const fresh = createMatchState({
+        discipline: useRoom ? useRoom.settings.discipline : discipline,
+        subject: useRoom ? useRoom.settings.subject : subject,
+        difficulty: useRoom ? useRoom.settings.difficulty : difficulty,
+        matchLength: useRoom ? useRoom.settings.matchLength : matchLength,
+        competitorCount: useRoom
+          ? (Math.max(2, useRoom.players.length) as CompetitorCount)
+          : DEFAULT_SOLO_COMPETITORS,
+        rivalDifficulty: useRoom
+          ? useRoom.settings.rivalDifficulty
+          : rivalDifficulty,
+        velocityPreset: useRoom
+          ? useRoom.settings.velocityPreset
+          : velocityPreset,
+        playerName:
+          playerDisplayName.trim() ||
+          (user.isSignedIn ? user.name.split(" ")[0] : "You"),
+        seed: useRoom ? useRoom.seed : seedCounterRef.current,
+        customPlayers,
+      });
+
+      matchRef.current = fresh;
+      recordedFinishStateRef.current = null;
+      setMatchUi(fresh);
+      setMatchInstanceKey((k) => k + 1);
+      setPhase("active");
+    },
+    [
       difficulty,
+      discipline,
+      localPlayerId,
       matchLength,
-      competitorCount,
+      playerDisplayName,
       rivalDifficulty,
+      subject,
+      user.name,
+      user.isSignedIn,
       velocityPreset,
-      playerName: user.isSignedIn ? user.name.split(" ")[0] : "You",
-      seed: seedCounterRef.current,
+    ],
+  );
+
+  // Room subscription for waiting room & live multiplayer race sync
+  useEffect(() => {
+    const code = roomState?.code;
+    if (!code) return;
+
+    const unsubscribe = multiplayerRoomClient.subscribe(code, {
+      onState: (next) => {
+        setRoomState(next);
+        setRoomError(null);
+      },
+      onProgress: (update: RoomProgressUpdate) => {
+        if (update.playerId === localPlayerId) return;
+        const current = matchRef.current;
+        if (!current || current.status === "finished") return;
+        const updatedPlayers = current.players.map((p) => {
+          if (p.id !== update.playerId) return p;
+          return {
+            ...p,
+            distanceM: update.distanceM,
+            targetLane: update.lane,
+            speedKmh: update.speedKmh,
+            peakSpeedKmh: update.peakSpeedKmh,
+            streak: update.streak,
+            bestStreak: update.bestStreak,
+            correctCount: update.correctCount,
+            answeredCount: update.answeredCount,
+            isBoosting: update.isBoosting,
+            stumbleTimerSec: update.stumbleTimerSec,
+            finished: update.finished,
+            finishTimeSec: update.finishTimeSec,
+          };
+        });
+        matchRef.current = { ...current, players: updatedPlayers };
+      },
     });
 
-    matchRef.current = fresh;
-    recordedFinishStateRef.current = null;
-    setMatchUi(fresh);
-    setMatchInstanceKey((k) => k + 1);
-    setPhase("active");
+    return unsubscribe;
+  }, [localPlayerId, roomState?.code]);
+
+  // Countdown timer when host starts a shared-room race
+  useEffect(() => {
+    if (!roomState || roomState.status !== "starting" || !roomState.countdownEndAt) {
+      return;
+    }
+
+    const endAt = roomState.countdownEndAt;
+    const tick = () => {
+      const remainingMs = endAt - Date.now();
+      const secs = Math.max(0, Math.ceil(remainingMs / 1000));
+      setCountdownSec(secs);
+      if (remainingMs <= 0 && launchedRoomSeedRef.current !== roomState.seed) {
+        launchedRoomSeedRef.current = roomState.seed;
+        buildAndLaunchMatch(roomState);
+      }
+    };
+
+    const initial = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 120);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(id);
+    };
+  }, [buildAndLaunchMatch, roomState]);
+
+  const handleCreateRoom = useCallback(async () => {
+    setRoomBusy(true);
+    setRoomError(null);
+    launchedRoomSeedRef.current = null;
+    try {
+      const created = await multiplayerRoomClient.createRoom(
+        { id: localPlayerId, name: playerDisplayName.trim() || "Host" },
+        {
+          discipline,
+          subject,
+          difficulty,
+          matchLength,
+          maxPlayers: DEFAULT_ROOM_MAX_PLAYERS,
+          rivalDifficulty,
+          velocityPreset,
+        },
+      );
+      setRoomState(created);
+      setPhase("waiting");
+    } catch (err) {
+      setRoomError(err instanceof Error ? err.message : "Could not create room.");
+    } finally {
+      setRoomBusy(false);
+    }
   }, [
-    competitorCount,
     difficulty,
     discipline,
+    localPlayerId,
     matchLength,
+    playerDisplayName,
     rivalDifficulty,
     subject,
-    user.name,
-    user.isSignedIn,
     velocityPreset,
   ]);
 
-  const handleAnswer = useCallback(
-    (optionIndex: number) => {
-      const current = matchRef.current;
-      if (!current || current.status !== "playing") return;
+  const handleJoinRoom = useCallback(async () => {
+    const code = normalizeRoomCode(joinCodeInput);
+    if (code.length < 4) {
+      setRoomError("Enter a valid 6-character room code.");
+      return;
+    }
+    setRoomBusy(true);
+    setRoomError(null);
+    launchedRoomSeedRef.current = null;
+    try {
+      const joined = await multiplayerRoomClient.joinRoom(code, {
+        id: localPlayerId,
+        name: playerDisplayName.trim() || "Racer",
+      });
+      setRoomState(joined);
+      setPhase("waiting");
+    } catch (err) {
+      setRoomError(err instanceof Error ? err.message : "Could not join room.");
+    } finally {
+      setRoomBusy(false);
+    }
+  }, [joinCodeInput, localPlayerId, playerDisplayName]);
 
-      const updated = submitMatchAnswer(current, optionIndex);
-      matchRef.current = updated;
-      setMatchUi(updated);
+  const handleToggleReady = useCallback(async () => {
+    const room = activeRoomRef.current;
+    if (!room) return;
+    const me = room.players.find((p) => p.id === localPlayerId);
+    if (!me) return;
+    const updated = await multiplayerRoomClient.setReady(
+      room.code,
+      localPlayerId,
+      !me.isReady,
+    );
+    if (updated) setRoomState(updated);
+  }, [localPlayerId]);
 
-      if (updated.lastAnswerFeedback?.isCorrect) {
-        soundFX.playCorrectBoost(updated.lastAnswerFeedback.streak);
-      } else {
-        soundFX.playWrongStumble();
-      }
-    },
-    []
-  );
+  const handleStartRoomRace = useCallback(async () => {
+    const room = activeRoomRef.current;
+    if (!room) return;
+    setRoomError(null);
+    try {
+      const updated = await multiplayerRoomClient.startRace(
+        room.code,
+        localPlayerId,
+        3000,
+      );
+      if (updated) setRoomState(updated);
+    } catch (err) {
+      setRoomError(err instanceof Error ? err.message : "Could not start race.");
+    }
+  }, [localPlayerId]);
+
+  const handleLeaveRoom = useCallback(async () => {
+    const room = activeRoomRef.current;
+    if (room) {
+      await multiplayerRoomClient.leaveRoom(room.code, localPlayerId);
+    }
+    launchedRoomSeedRef.current = null;
+    setRoomState(null);
+    setRoomError(null);
+    setCountdownSec(null);
+    setPhase("lobby");
+  }, [localPlayerId]);
+
+  const handleAnswer = useCallback((optionIndex: number) => {
+    const current = matchRef.current;
+    if (!current || current.status !== "playing") return;
+
+    const updated = submitMatchAnswer(current, optionIndex);
+    matchRef.current = updated;
+    setMatchUi(updated);
+
+    if (updated.lastAnswerFeedback?.isCorrect) {
+      soundFX.playCorrectBoost(updated.lastAnswerFeedback.streak);
+    } else {
+      soundFX.playWrongStumble();
+    }
+  }, []);
 
   const handleShiftLane = useCallback((delta: -1 | 1) => {
     const current = matchRef.current;
@@ -194,8 +479,17 @@ export function ThreeTournamentArena({
     setIsAutoStepping(false);
     matchRef.current = null;
     setMatchUi(null);
+    if (activeRoomRef.current) {
+      void multiplayerRoomClient.leaveRoom(
+        activeRoomRef.current.code,
+        localPlayerId,
+      );
+      setRoomState(null);
+      launchedRoomSeedRef.current = null;
+      setCountdownSec(null);
+    }
     setPhase("lobby");
-  }, []);
+  }, [localPlayerId]);
 
   const handleEnterReplay = useCallback(() => {
     const recorded = recordedFinishStateRef.current ?? matchRef.current;
@@ -214,7 +508,7 @@ export function ThreeTournamentArena({
     if (!recorded) return;
     const clamped = Math.max(
       0,
-      Math.min(recorded.replayEvents.length - 1, stepIndex)
+      Math.min(recorded.replayEvents.length - 1, stepIndex),
     );
     setReplayStep(clamped);
     matchRef.current = reconstructMatchAtReplayStep(recorded, clamped);
@@ -239,7 +533,10 @@ export function ThreeTournamentArena({
 
     const tick = (nowMs: number) => {
       rafId = requestAnimationFrame(tick);
-      const dtSec = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
+      const dtSec = Math.min(
+        0.05,
+        Math.max(0.001, (nowMs - lastFrameMs) / 1000),
+      );
       lastFrameMs = nowMs;
 
       const current = matchRef.current;
@@ -247,7 +544,7 @@ export function ThreeTournamentArena({
 
       const { nextState, humanJustFinished } = stepMatchSimulation(
         current,
-        dtSec
+        dtSec,
       );
       matchRef.current = nextState;
 
@@ -259,6 +556,25 @@ export function ThreeTournamentArena({
           nextState.players.find((p) => p.isHuman) ?? nextState.players[0];
         soundFX.playVictoryFanfare(human.rank === 1);
 
+        const activeRoom = activeRoomRef.current;
+        if (activeRoom) {
+          multiplayerRoomClient.broadcastProgress(activeRoom.code, {
+            playerId: localPlayerId,
+            distanceM: human.distanceM,
+            lane: human.lane,
+            speedKmh: human.speedKmh,
+            peakSpeedKmh: human.peakSpeedKmh,
+            streak: human.streak,
+            bestStreak: human.bestStreak,
+            correctCount: human.correctCount,
+            answeredCount: human.answeredCount,
+            isBoosting: false,
+            stumbleTimerSec: 0,
+            finished: true,
+            finishTimeSec: human.finishTimeSec,
+          });
+        }
+
         if (!xpAwardedThisRunRef.current) {
           xpAwardedThisRunRef.current = true;
           const rankBonus = human.rank === 1 ? 80 : human.rank <= 3 ? 40 : 15;
@@ -266,7 +582,10 @@ export function ThreeTournamentArena({
             human.answeredCount > 0
               ? Math.round((human.correctCount / human.answeredCount) * 60)
               : 0;
-          const totalXp = Math.max(80, xpReward + rankBonus + accuracyBonus - 80);
+          const totalXp = Math.max(
+            80,
+            xpReward + rankBonus + accuracyBonus - 80,
+          );
           setEarnedXp(totalXp);
           void recordGameSession({
             slug: gameSlug,
@@ -285,12 +604,34 @@ export function ThreeTournamentArena({
       if (nowMs - lastUiSyncMs >= 75) {
         lastUiSyncMs = nowMs;
         setMatchUi(nextState);
+
+        const activeRoom = activeRoomRef.current;
+        if (activeRoom) {
+          const localRacer = nextState.players.find((p) => p.isHuman);
+          if (localRacer) {
+            multiplayerRoomClient.broadcastProgress(activeRoom.code, {
+              playerId: localPlayerId,
+              distanceM: localRacer.distanceM,
+              lane: localRacer.lane,
+              speedKmh: localRacer.speedKmh,
+              peakSpeedKmh: localRacer.peakSpeedKmh,
+              streak: localRacer.streak,
+              bestStreak: localRacer.bestStreak,
+              correctCount: localRacer.correctCount,
+              answeredCount: localRacer.answeredCount,
+              isBoosting: localRacer.isBoosting,
+              stumbleTimerSec: localRacer.stumbleTimerSec,
+              finished: localRacer.finished,
+              finishTimeSec: localRacer.finishTimeSec,
+            });
+          }
+        }
       }
     };
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [gameSlug, phase, recordGameSession, xpReward]);
+  }, [gameSlug, localPlayerId, phase, recordGameSession, xpReward]);
 
   // Replay Auto-Step Interval
   useEffect(() => {
@@ -319,7 +660,10 @@ export function ThreeTournamentArena({
     if (phase !== "active") return;
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
         return;
       }
 
@@ -358,8 +702,23 @@ export function ThreeTournamentArena({
   // Swipe lane change handler for mobile touchscreens
   const swipeStartXRef = useRef<number | null>(null);
 
+  // ==================== MULTIPLAYER WAITING ROOM ====================
+  if (phase === "waiting" && roomState) {
+    return (
+      <MultiplayerWaitingRoom
+        room={roomState}
+        localPlayerId={localPlayerId}
+        countdownSec={roomState.status === "starting" ? countdownSec : null}
+        errorMessage={roomError}
+        onToggleReady={() => void handleToggleReady()}
+        onStartRace={() => void handleStartRoomRace()}
+        onLeaveRoom={() => void handleLeaveRoom()}
+      />
+    );
+  }
+
   // ==================== IMMERSIVE SPLIT 3D STAGE ====================
-  if (phase !== "lobby" && matchUi) {
+  if (phase !== "lobby" && phase !== "waiting" && matchUi) {
     const activeEvent = matchUi.replayEvents[replayStep];
 
     return (
@@ -395,7 +754,7 @@ export function ThreeTournamentArena({
               muted={muted}
               onToggleMute={handleToggleMute}
               onPause={handleTogglePause}
-              onRestart={buildAndLaunchMatch}
+              onRestart={() => buildAndLaunchMatch(roomState ?? undefined)}
               onQuitToLobby={handleQuitToLobby}
               onShiftLane={handleShiftLane}
             />
@@ -409,10 +768,7 @@ export function ThreeTournamentArena({
 
         {/* Lower Zone: Docked Compact Apple Question Sheet / Replay Scrubber (Never covers cars) */}
         {phase === "active" ? (
-          <ArenaQuestionDock
-            match={matchUi}
-            onSubmitAnswer={handleAnswer}
-          />
+          <ArenaQuestionDock match={matchUi} onSubmitAnswer={handleAnswer} />
         ) : (
           <ArenaReplayDock
             events={matchUi.replayEvents}
@@ -436,7 +792,7 @@ export function ThreeTournamentArena({
             earnedXp={earnedXp}
             onResume={handleTogglePause}
             onWatchReplay={handleEnterReplay}
-            onPlayAgain={buildAndLaunchMatch}
+            onPlayAgain={() => buildAndLaunchMatch(roomState ?? undefined)}
             onQuitToLobby={handleQuitToLobby}
           />
         )}
@@ -444,167 +800,227 @@ export function ThreeTournamentArena({
     );
   }
 
-  // ==================== APPLE HIG LOBBY CONFIGURATOR ====================
-  const activeSport = SPORT_CONFIGS[discipline];
+  // ==================== REFERENCE 3D GAMES LOBBY ====================
+  const activeSportCard =
+    SPORT_CARDS.find((s) => s.id === discipline) ?? SPORT_CARDS[0];
 
   return (
     <section
-      aria-label="3D Tournament Configurator"
-      className="rounded-[26px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-4 xs:p-5 sm:p-7 shadow-xl space-y-6"
+      aria-label="3D Games Configurator"
+      className="space-y-7 pb-4"
     >
-      {/* Lobby Title Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--ios-separator)]">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--ios-accent)] text-white shadow-md">
-            <SFBoltIcon className="w-5 h-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-accent)]">
-              3D WebGL Arena
-            </p>
-            <h2 className="text-[19px] sm:text-[22px] font-extrabold tracking-tight text-[var(--ios-label)] truncate">
-              {activeSport.title}
-            </h2>
-          </div>
-        </div>
+      {/* Top Row: "3D Games" + Single Player / Multi Player Segmented Switch */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-display text-[1.75rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
+          3D Games
+        </h1>
 
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-accent-tint)] px-3 py-1.5 text-[12px] font-bold text-[var(--ios-accent)]">
-          <SFSparklesIcon className="w-4 h-4" />
-          <span>+{xpReward} XP Base</span>
+        <div
+          role="tablist"
+          aria-label="Game mode"
+          className="inline-flex rounded-[6px] overflow-hidden border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)]"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={playMode === "single"}
+            onClick={() => {
+              setPlayMode("single");
+              setRoomError(null);
+            }}
+            className={`min-h-[44px] px-5 sm:px-6 text-[0.875rem] font-semibold transition-colors cursor-pointer ${
+              playMode === "single"
+                ? "bg-[#FF9F0A] text-[#0B0D12]"
+                : "text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)]"
+            }`}
+          >
+            Single Player
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={playMode === "multiplayer"}
+            onClick={() => {
+              setPlayMode("multiplayer");
+              setRoomError(null);
+            }}
+            className={`min-h-[44px] px-5 sm:px-6 text-[0.875rem] font-semibold transition-colors cursor-pointer ${
+              playMode === "multiplayer"
+                ? "bg-[#FF9F0A] text-[#0B0D12]"
+                : "text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)]"
+            }`}
+          >
+            Multi Player
+          </button>
         </div>
       </div>
 
-      {/* Discipline Picker (Formula / Sprint / Hurdles) */}
-      <div>
-        <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)] mb-2.5">
-          Select Sport Discipline
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {DISCIPLINES.map((id) => {
-            const meta = SPORT_CONFIGS[id];
-            const selected = discipline === id;
+      {/* 3 Sport Cards: Car Racing | Sprints | Bike Racing */}
+      <div
+        role="radiogroup"
+        aria-label="Select 3D sport"
+        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+      >
+        {SPORT_CARDS.map((card) => {
+          const selected = discipline === card.id;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => setDiscipline(card.id)}
+              className={`group relative overflow-hidden rounded-[12px] min-h-[156px] sm:min-h-[168px] p-5 text-left flex flex-col justify-center transition-all duration-200 ios-spring active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${card.gradientClass} ${
+                selected
+                  ? "ring-2 ring-[var(--ios-label)] ring-offset-2 ring-offset-[var(--ios-bg-app)] shadow-[0_14px_34px_rgba(0,0,0,0.28)]"
+                  : "border border-white/10 opacity-92 hover:opacity-100"
+              }`}
+            >
+              {/* Selection dot */}
+              {selected && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3.5 right-3.5 z-20 h-2.5 w-2.5 rounded-full bg-white shadow-sm"
+                />
+              )}
+
+              <div className="relative z-10 max-w-[60%] space-y-1.5">
+                <h2 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-tight text-white leading-tight">
+                  {card.title}
+                </h2>
+                <p className="text-[0.75rem] leading-snug text-white/80">
+                  {card.subtitle}
+                </p>
+              </div>
+
+              <ArenaSportArtwork discipline={card.id} />
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Select game category (6 vibrant tiles) */}
+      <div className="space-y-3">
+        <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]">
+          Select game category
+        </h2>
+
+        <div
+          role="radiogroup"
+          aria-label="Select game category"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"
+        >
+          {CATEGORY_CARDS.map((cat) => {
+            const selected = subject === cat.id;
             return (
               <button
-                key={id}
+                key={cat.id}
                 type="button"
-                onClick={() => setDiscipline(id)}
-                className={`text-left rounded-[20px] p-4 border transition-all cursor-pointer ${
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setSubject(cat.id)}
+                className={`relative rounded-[6px] min-h-[104px] p-3.5 text-left flex flex-col justify-end transition-transform duration-200 ios-spring active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${cat.bgClass} ${
                   selected
-                    ? "bg-[var(--ios-accent-tint)] border-[var(--ios-accent)] shadow-sm"
-                    : "bg-[var(--ios-elevated-secondary)]/65 border-[var(--ios-glass-border)] hover:border-[var(--ios-label-tertiary)]"
+                    ? "ring-2 ring-[var(--ios-label)] ring-offset-2 ring-offset-[var(--ios-bg-app)] shadow-lg"
+                    : "hover:brightness-105"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className="text-[15px] font-bold text-[var(--ios-label)]">
-                    {meta.title}
-                  </span>
-                  <span
-                    className={`h-3 w-3 rounded-full shrink-0 ${
-                      selected
-                        ? "bg-[var(--ios-accent)] ring-4 ring-[var(--ios-accent)]/25"
-                        : "bg-[var(--ios-separator)]"
-                    }`}
-                  />
+                {/* Top-right: selection dot or 3D subject icon */}
+                <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                  {cat.iconSrc && (
+                    <Image
+                      src={cat.iconSrc}
+                      alt=""
+                      width={40}
+                      height={40}
+                      className="w-9 h-9 object-contain drop-shadow-md pointer-events-none"
+                    />
+                  )}
+                  {cat.iconType === "compass" && (
+                    <CompassBadgeIcon className="w-8 h-8 drop-shadow-md" />
+                  )}
+                  {cat.iconType === "microscope" && (
+                    <MicroscopeBadgeIcon className="w-8 h-8 drop-shadow-md" />
+                  )}
+                  {selected && (
+                    <span
+                      aria-hidden="true"
+                      className="h-2.5 w-2.5 rounded-full bg-white shadow"
+                    />
+                  )}
                 </div>
-                <p className="text-[12px] font-semibold text-[var(--ios-accent)] mb-1">
-                  {meta.subtitle}
-                </p>
-                <p className="text-[12px] leading-relaxed text-[var(--ios-label-secondary)]">
-                  {meta.description}
-                </p>
+
+                <span className="text-[0.875rem] font-semibold leading-tight text-white pr-4">
+                  {cat.label}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Subject Deck Selection */}
-      <div>
-        <div className="flex items-center justify-between gap-2 mb-2.5">
-          <p className="text-[12px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
-            Academic Question Deck
-          </p>
-          <span className="text-[12px] font-medium text-[var(--ios-label-secondary)] hidden sm:inline">
-            {SUBJECT_METADATA[subject].description}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          {SUBJECTS.map((subId) => {
-            const sub = SUBJECT_METADATA[subId];
-            const selected = subject === subId;
-            return (
-              <button
-                key={subId}
-                type="button"
-                onClick={() => setSubject(subId)}
-                className={`ios-touch rounded-2xl px-3.5 py-2.5 text-left border transition-colors cursor-pointer ${
-                  selected
-                    ? "bg-[var(--ios-accent)] border-[var(--ios-accent)] text-white"
-                    : "bg-[var(--ios-elevated-secondary)]/65 border-[var(--ios-glass-border)] text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)]"
-                }`}
-              >
-                <p className="text-[13px] font-bold truncate">{sub.label}</p>
-                <p
-                  className={`text-[11px] truncate ${
-                    selected ? "text-white/80" : "text-[var(--ios-label-tertiary)]"
-                  }`}
-                >
-                  {sub.shortLabel} Deck
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Apple Grouped Settings Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Question Difficulty */}
-        <div className="rounded-2xl bg-[var(--ios-elevated-secondary)]/60 border border-[var(--ios-glass-border)] p-3.5 space-y-2">
-          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ios-label-secondary)]">
-            <SFBrainIcon className="w-4 h-4 text-[var(--ios-accent)]" />
-            <span>Difficulty Tier</span>
-          </div>
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--ios-bg-secondary)]/60 p-1">
-            {DIFFICULTIES.map((tier) => {
-              const active = difficulty === tier;
+      {/* Bottom 2-Column Controls: Difficulty + Distance */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        <div className="space-y-3">
+          <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]">
+            Select game difficulty
+          </h2>
+          <div
+            role="radiogroup"
+            aria-label="Select game difficulty"
+            className="grid grid-cols-3 rounded-[6px] overflow-hidden border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)]"
+          >
+            {DIFFICULTY_TIERS.map((tier, idx) => {
+              const active = difficulty === tier.id;
               return (
                 <button
-                  key={tier}
+                  key={tier.id}
                   type="button"
-                  onClick={() => setDifficulty(tier)}
-                  className={`min-h-[38px] rounded-lg px-2 text-[12px] font-semibold transition-colors cursor-pointer truncate ${
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setDifficulty(tier.id);
+                    setRivalDifficulty(tier.rival);
+                  }}
+                  className={`min-h-[48px] px-3 text-[0.875rem] font-semibold transition-colors cursor-pointer ${
+                    idx > 0 ? "border-l border-[var(--ios-glass-border)]" : ""
+                  } ${
                     active
-                      ? "bg-[var(--ios-accent)] text-white shadow-sm"
-                      : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+                      ? "bg-[#FF9F0A] text-[#0B0D12]"
+                      : "text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)]"
                   }`}
                 >
-                  {DIFFICULTY_METADATA[tier].label}
+                  {tier.label}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Race Length */}
-        <div className="rounded-2xl bg-[var(--ios-elevated-secondary)]/60 border border-[var(--ios-glass-border)] p-3.5 space-y-2">
-          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ios-label-secondary)]">
-            <SFTrophyIcon className="w-4 h-4 text-[var(--ios-accent)]" />
-            <span>Tournament Distance</span>
-          </div>
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--ios-bg-secondary)]/60 p-1">
-            {MATCH_LENGTH_IDS.map((lenId) => {
+        <div className="space-y-3">
+          <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]">
+            Select race distance
+          </h2>
+          <div
+            role="radiogroup"
+            aria-label="Select race distance"
+            className="grid grid-cols-3 rounded-[6px] overflow-hidden border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)]"
+          >
+            {MATCH_LENGTH_IDS.map((lenId, idx) => {
               const active = matchLength === lenId;
               return (
                 <button
                   key={lenId}
                   type="button"
+                  role="radio"
+                  aria-checked={active}
                   onClick={() => setMatchLength(lenId)}
-                  className={`min-h-[38px] rounded-lg px-2 text-[12px] font-semibold transition-colors cursor-pointer truncate ${
+                  className={`min-h-[48px] px-3 text-[0.875rem] font-semibold transition-colors cursor-pointer truncate ${
+                    idx > 0 ? "border-l border-[var(--ios-glass-border)]" : ""
+                  } ${
                     active
-                      ? "bg-[var(--ios-accent)] text-white shadow-sm"
-                      : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+                      ? "bg-[#FF9F0A] text-[#0B0D12]"
+                      : "text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)]"
                   }`}
                 >
                   {MATCH_LENGTHS[lenId].shortLabel}
@@ -613,93 +1029,114 @@ export function ThreeTournamentArena({
             })}
           </div>
         </div>
-
-        {/* Grid Racers */}
-        <div className="rounded-2xl bg-[var(--ios-elevated-secondary)]/60 border border-[var(--ios-glass-border)] p-3.5 space-y-2">
-          <span className="block text-[12px] font-semibold text-[var(--ios-label-secondary)]">
-            Grid Competitors (Lanes)
-          </span>
-          <div className="grid grid-cols-4 gap-1 rounded-xl bg-[var(--ios-bg-secondary)]/60 p-1">
-            {RACER_COUNTS.map((cnt) => {
-              const active = competitorCount === cnt;
-              return (
-                <button
-                  key={cnt}
-                  type="button"
-                  onClick={() => setCompetitorCount(cnt)}
-                  className={`min-h-[40px] rounded-lg text-[13px] font-bold tabular-nums transition-colors cursor-pointer ${
-                    active
-                      ? "bg-[var(--ios-accent)] text-white shadow-sm"
-                      : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-                  }`}
-                >
-                  {cnt}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Speed & Rival Pace */}
-        <div className="rounded-2xl bg-[var(--ios-elevated-secondary)]/60 border border-[var(--ios-glass-border)] p-3.5 space-y-2">
-          <span className="block text-[12px] font-semibold text-[var(--ios-label-secondary)]">
-            Rival AI Pace & Telemetry Speed
-          </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--ios-bg-secondary)]/60 p-1">
-              {RIVAL_DIFFICULTIES.map((rv) => (
-                <button
-                  key={rv}
-                  type="button"
-                  onClick={() => setRivalDifficulty(rv)}
-                  className={`min-h-[40px] rounded-lg px-1.5 text-[11px] xs:text-[12px] font-semibold capitalize transition-colors cursor-pointer truncate ${
-                    rivalDifficulty === rv
-                      ? "bg-[var(--ios-accent)] text-white"
-                      : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-                  }`}
-                >
-                  {rv}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--ios-bg-secondary)]/60 p-1">
-              {VELOCITY_PRESETS.map((vp) => (
-                <button
-                  key={vp}
-                  type="button"
-                  onClick={() => setVelocityPreset(vp)}
-                  className={`min-h-[40px] rounded-lg px-1.5 text-[11px] xs:text-[12px] font-semibold capitalize transition-colors cursor-pointer truncate ${
-                    velocityPreset === vp
-                      ? "bg-[var(--ios-accent)] text-white"
-                      : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-                  }`}
-                >
-                  {vp}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Controls Quick Hint + Launch Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-[var(--ios-separator)]">
-        <p className="text-[12px] text-[var(--ios-label-secondary)] leading-relaxed">
-          Keys <span className="font-bold text-[var(--ios-label)]">1–4</span> answer,{" "}
-          <span className="font-bold text-[var(--ios-label)]">A / D</span> weave lanes,{" "}
-          <span className="font-bold text-[var(--ios-label)]">P</span> pause. Full 3D Replay available on finish.
-        </p>
+      {/* Multi Player Create / Join Room Panel */}
+      {playMode === "multiplayer" && (
+        <div className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <label
+              htmlFor="mp-display-name"
+              className="text-[0.875rem] font-semibold text-[var(--ios-label)] shrink-0"
+            >
+              Your Racer Name
+            </label>
+            <input
+              id="mp-display-name"
+              type="text"
+              maxLength={20}
+              value={playerDisplayName}
+              onChange={(e) => setCustomDisplayName(e.target.value)}
+              placeholder="Enter your name"
+              className="w-full sm:w-64 min-h-[44px] rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] px-3.5 text-[0.875rem] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[#FF9F0A]"
+            />
+          </div>
 
-        <button
-          type="button"
-          onClick={buildAndLaunchMatch}
-          className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-bold text-[15px] px-7 py-3.5 shadow-[0_10px_30px_rgba(10,132,255,0.35)] active:scale-[0.98] transition-all cursor-pointer shrink-0"
-        >
-          <SFPlayIcon className="w-4 h-4" />
-          <span>Launch 3D Arena</span>
-        </button>
-      </div>
+          {roomError && (
+            <p
+              role="alert"
+              className="rounded-xl bg-[var(--ios-red)]/12 border border-[var(--ios-red)]/35 px-3.5 py-2.5 text-[0.8125rem] font-medium text-[var(--ios-red)]"
+            >
+              {roomError}
+            </p>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)]/60 border border-[var(--ios-glass-border)] p-4 flex flex-col justify-between gap-3">
+              <div className="space-y-1">
+                <h3 className="text-[1rem] font-bold text-[var(--ios-label)]">
+                  Create Room
+                </h3>
+                <p className="text-[0.8125rem] text-[var(--ios-label-secondary)]">
+                  {activeSportCard.title} · {SUBJECT_METADATA[subject].shortLabel} ·{" "}
+                  {MATCH_LENGTHS[matchLength].shortLabel}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={roomBusy}
+                onClick={() => void handleCreateRoom()}
+                className="ios-touch w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#FF9F0A] hover:bg-[#FFB340] disabled:opacity-55 text-[#0B0D12] font-bold text-[0.875rem] px-5 transition-transform duration-200 ios-spring active:scale-[0.98] cursor-pointer"
+              >
+                <SFUsersIcon className="w-4 h-4" />
+                <span>{roomBusy ? "Creating…" : "Create Room"}</span>
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleJoinRoom();
+              }}
+              className="rounded-2xl bg-[var(--ios-elevated-secondary)]/60 border border-[var(--ios-glass-border)] p-4 flex flex-col justify-between gap-3"
+            >
+              <div className="space-y-1">
+                <h3 className="text-[1rem] font-bold text-[var(--ios-label)]">
+                  Join Room
+                </h3>
+                <p className="text-[0.8125rem] text-[var(--ios-label-secondary)]">
+                  Enter a 6-character room code to join the waiting room.
+                </p>
+              </div>
+              <div className="flex flex-col xs:flex-row gap-2">
+                <input
+                  id="mp-room-code"
+                  type="text"
+                  maxLength={6}
+                  value={joinCodeInput}
+                  onChange={(e) =>
+                    setJoinCodeInput(normalizeRoomCode(e.target.value))
+                  }
+                  placeholder="Room code"
+                  aria-label="Room code"
+                  className="flex-1 min-w-0 min-h-[44px] rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 text-center xs:text-left font-mono uppercase tracking-[0.2em] text-[0.875rem] font-semibold text-[var(--ios-label)] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:font-normal placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[#FF9F0A]"
+                />
+                <button
+                  type="submit"
+                  disabled={roomBusy || joinCodeInput.trim().length < 4}
+                  className="ios-touch shrink-0 inline-flex items-center justify-center rounded-full bg-[#FF9F0A] hover:bg-[#FFB340] text-[#0B0D12] font-bold text-[0.875rem] px-6 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  {roomBusy ? "Joining…" : "Join"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom Right Play Game Pill (Single Player) */}
+      {playMode === "single" && (
+        <div className="flex justify-end pt-1">
+          <button
+            type="button"
+            onClick={() => buildAndLaunchMatch()}
+            className="ios-touch w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] font-semibold text-[0.9375rem] px-8 min-h-[48px] shadow-md transition-transform duration-200 ios-spring active:scale-[0.97] cursor-pointer"
+          >
+            <SFPlayIcon className="w-4 h-4 text-[#FF9F0A]" />
+            <span>Play Game</span>
+          </button>
+        </div>
+      )}
     </section>
   );
 }

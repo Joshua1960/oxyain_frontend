@@ -1,530 +1,523 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   DAILY_CHALLENGES,
   OXYAIN_GAMES,
   SUBJECT_DISCIPLINES,
-  type DailyChallenge,
-  type GameCategory,
-  type OxyainGame,
-  type SubjectDiscipline,
 } from "@/lib/oxyain-data";
-import { catalogApi, challengesApi } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
-import { GameCoverArtwork } from "@/components/games/GameCoverArtwork";
+import { ArenaSportArtwork } from "@/components/games/ArenaSportArt";
 import {
-  SFBooksIcon,
-  SFBrainIcon,
-  SFChartBarIcon,
   SFCheckSealIcon,
-  SFChevronLeftIcon,
   SFChevronRightIcon,
   SFFlameIcon,
-  SFGameControllerIcon,
   SFSearchIcon,
   SFTrophyIcon,
 } from "@/components/icons/SFSymbols";
 
-const CATEGORY_CHIPS: GameCategory[] = [
-  "All",
-  "Math",
-  "Memory",
-  "Science",
-  "Logic",
-  "Word",
-  "Geography",
+const HERO_SPORTS = [
+  {
+    id: "racing" as const,
+    href: "/play",
+    title: "Car Racing",
+    subtitle: "Scale up your speedometer.",
+    gradientClass:
+      "bg-[linear-gradient(135deg,#3A125C_0%,#240C42_55%,#120624_100%)]",
+  },
+  {
+    id: "sprinting" as const,
+    href: "/play",
+    title: "Sprints",
+    subtitle: "Test your reflexes down the running track.",
+    gradientClass:
+      "bg-[linear-gradient(135deg,#0D46C4_0%,#082E85_55%,#051745_100%)]",
+  },
+  {
+    id: "hurdles" as const,
+    href: "/play",
+    title: "Bike Racing",
+    subtitle: "Fast, consecutive answers unlock win streaks.",
+    gradientClass:
+      "bg-[linear-gradient(135deg,#139E54_0%,#0C6034_55%,#072B1A_100%)]",
+  },
+];
+
+const FEATURED_LOGIC_CARDS = [
+  {
+    slug: "code-breaker",
+    title: "Code Breaker",
+    description: "Deductive logic puzzles and binary rule induction.",
+    bgClass:
+      "bg-[linear-gradient(160deg,#141C30_0%,#0B101C_100%)] border border-white/10",
+    renderArt: () => (
+      <svg aria-hidden="true" viewBox="0 0 120 110" className="w-24 h-20 drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]">
+        {[
+          { x: 60, y: 18, c: "#E5E7EB" },
+          { x: 40, y: 29, c: "#5B5CE6" },
+          { x: 80, y: 29, c: "#5B5CE6" },
+          { x: 60, y: 40, c: "#FFFFFF" },
+          { x: 46, y: 58, c: "#6366F1" },
+          { x: 74, y: 58, c: "#E5E7EB" },
+          { x: 60, y: 68, c: "#4F46E5" },
+          { x: 40, y: 78, c: "#E5E7EB" },
+          { x: 80, y: 78, c: "#6366F1" },
+        ].map((b, i) => (
+          <g key={i} transform={`translate(${b.x}, ${b.y})`}>
+            <polygon points="0,-10 12,-3 0,4 -12,-3" fill={b.c} />
+            <polygon points="-12,-3 0,4 0,16 -12,9" fill={b.c} opacity="0.72" />
+            <polygon points="12,-3 0,4 0,16 12,9" fill={b.c} opacity="0.52" />
+          </g>
+        ))}
+      </svg>
+    ),
+  },
+  {
+    slug: "number-rush",
+    title: "Number Rush",
+    description: "Solve rapid arithmetic chains against the clock.",
+    bgClass:
+      "bg-[linear-gradient(160deg,#7B78FF_0%,#5B58E6_100%)] border border-white/15",
+    renderArt: () => (
+      <Image
+        src="/images/crhox/calculator-3d.png"
+        alt=""
+        width={120}
+        height={120}
+        aria-hidden="true"
+        className="w-24 h-24 object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.3)]"
+      />
+    ),
+  },
+  {
+    slug: "recall-grid",
+    title: "Recall Grid",
+    description: "Sharpen visual-spatial memory with timed recall.",
+    bgClass:
+      "bg-[linear-gradient(160deg,#00A88A_0%,#007865_100%)] border border-white/15",
+    renderArt: () => (
+      <svg aria-hidden="true" viewBox="0 0 112 112" className="w-24 h-24 drop-shadow-[0_14px_24px_rgba(0,0,0,0.35)]">
+        <g transform="rotate(-10 56 56)">
+          <rect x="10" y="10" width="92" height="92" rx="18" fill="#062B26" />
+          {[0, 1, 2].flatMap((r) =>
+            [0, 1, 2].map((c) => {
+              const lit = (r === 0 && c === 0) || (r === 2 && c === 2);
+              const center = r === 1 && c === 1;
+              return (
+                <rect
+                  key={`${r}-${c}`}
+                  x={18 + c * 26}
+                  y={18 + r * 26}
+                  width="22"
+                  height="22"
+                  rx="6"
+                  fill={lit ? "#FFB800" : center ? "#10B981" : "#0D4F49"}
+                  stroke={lit ? "#FFE082" : "#2DD4BF"}
+                  strokeWidth="1.5"
+                />
+              );
+            }),
+          )}
+        </g>
+      </svg>
+    ),
+  },
+  {
+    slug: "letter-memory",
+    title: "Letter Memory",
+    description: "Track flashing letter sequences in exact order.",
+    bgClass:
+      "bg-[linear-gradient(160deg,#FF7A45_0%,#E84F1E_100%)] border border-white/15",
+    renderArt: () => (
+      <div aria-hidden="true" className="flex items-center gap-2 drop-shadow-[0_14px_24px_rgba(0,0,0,0.28)]">
+        <span className="h-14 w-12 -rotate-6 rounded-xl bg-white text-[#2563EB] font-mono text-[1.625rem] font-extrabold flex items-center justify-center">
+          M
+        </span>
+        <span className="h-14 w-12 rotate-6 rounded-xl bg-white text-[#0EA5E9] font-mono text-[1.625rem] font-extrabold flex items-center justify-center">
+          K
+        </span>
+      </div>
+    ),
+  },
 ];
 
 export function DashboardView() {
-  const {
-    user,
-    claimedChallenges,
-    claimChallenge,
-    setSpotlightOpen,
-    offlineSimulated,
-  } = useOxyain();
+  const { user, claimedChallenges, claimChallenge, setSpotlightOpen } =
+    useOxyain();
+  const [query, setQuery] = useState("");
 
-  const [games, setGames] = useState<OxyainGame[]>(OXYAIN_GAMES);
-  const [subjects, setSubjects] = useState<SubjectDiscipline[]>(SUBJECT_DISCIPLINES);
-  const [challenges, setChallenges] = useState<DailyChallenge[]>(DAILY_CHALLENGES);
-  const [arcadePlaying, setArcadePlaying] = useState(0);
-  const [questsLearning, setQuestsLearning] = useState(0);
-
-  const [modeFilter, setModeFilter] = useState<"All" | "Arcade" | "Quests">(
-    "All"
-  );
-  const [categoryFilter, setCategoryFilter] = useState<GameCategory>("All");
-  const [inlineQuery, setInlineQuery] = useState("");
-  const carouselRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (offlineSimulated) return;
-    let cancelled = false;
-    const load = async () => {
-      const [gamesRes, subjectsRes, challengesRes] = await Promise.allSettled([
-        catalogApi.getGames(),
-        catalogApi.getSubjects(),
-        challengesApi.getChallenges(),
-      ]);
-      if (cancelled) return;
-      if (gamesRes.status === "fulfilled" && gamesRes.value.games.length > 0) {
-        setGames(gamesRes.value.games);
-        setArcadePlaying(gamesRes.value.meta.arcadePlaying);
-        setQuestsLearning(gamesRes.value.meta.questsLearning);
-      }
-      if (
-        subjectsRes.status === "fulfilled" &&
-        subjectsRes.value.subjects.length > 0
-      ) {
-        setSubjects(subjectsRes.value.subjects);
-      }
-      if (
-        challengesRes.status === "fulfilled" &&
-        challengesRes.value.challenges.length > 0
-      ) {
-        setChallenges(challengesRes.value.challenges);
-      }
-    };
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [offlineSimulated, user.isSignedIn]);
-
-  const filteredGames = useMemo(() => {
-    const q = inlineQuery.trim().toLowerCase();
-    return games.filter((game) => {
-      if (modeFilter !== "All" && game.mode !== modeFilter) return false;
-      if (categoryFilter !== "All" && game.category !== categoryFilter)
-        return false;
-      if (
-        q &&
-        !game.title.toLowerCase().includes(q) &&
-        !game.subtitle.toLowerCase().includes(q) &&
-        !game.category.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [games, modeFilter, categoryFilter, inlineQuery]);
-
-  const scrollCarousel = (dir: "left" | "right") => {
-    const el = carouselRef.current;
-    if (!el) return;
-    const step = Math.max(220, el.clientWidth * 0.7);
-    el.scrollBy({
-      left: dir === "left" ? -step : step,
-      behavior: "smooth",
-    });
-  };
+  const searchResults = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return OXYAIN_GAMES.filter(
+      (g) =>
+        g.title.toLowerCase().includes(q) ||
+        g.subtitle.toLowerCase().includes(q) ||
+        g.category.toLowerCase().includes(q),
+    ).slice(0, 6);
+  }, [query]);
 
   return (
-    <div className="space-y-5 sm:space-y-6">
-      {/* ==================== HERO BANNER (Image 2 Layout) ==================== */}
-      <section
-        aria-label="Oxyain Arena Overview"
-        className="relative overflow-hidden rounded-[22px] sm:rounded-[26px] border border-white/15 bg-[linear-gradient(125deg,#0B63C7_0%,#0B3573_48%,#091E3C_100%)] shadow-[0_20px_60px_rgba(0,0,0,0.32)] min-h-[260px] sm:min-h-[305px] flex items-center justify-center px-4 py-7 sm:px-8"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full bg-[#38D1FA]/25 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-[#0A84FF]/25 blur-3xl"
-        />
-
-        {/* Left Showcase */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-8 sm:left-2 bottom-0 h-[175px] w-[145px] sm:h-[255px] sm:w-[220px] opacity-25 sm:opacity-95 transition-opacity"
-        >
-          <Image
-            src="/images/mario.png"
-            alt=""
-            fill
-            sizes="(max-width: 640px) 145px, 220px"
-            className="object-contain object-bottom drop-shadow-[0_18px_28px_rgba(0,0,0,0.45)]"
-          />
+    <div className="space-y-8 pb-4">
+      {/* ==================== TOP HEADER + SEARCH ==================== */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="font-display text-[1.75rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight truncate">
+              {user.isSignedIn ? `Welcome back, ${user.name.split(" ")[0]}` : "Oxyain Hub"}
+            </h1>
+            {user.isSignedIn && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ios-orange)]/15 text-[var(--ios-orange)] px-2.5 py-0.5 text-[0.75rem] font-bold shrink-0">
+                <SFFlameIcon className="w-3.5 h-3.5" />
+                {user.streakDays}d · Lv.{user.level}
+              </span>
+            )}
+          </div>
+          <p className="text-[0.875rem] text-[var(--ios-label-secondary)]">
+            Jump straight into 3D racing, logic drills, or subject quests.
+          </p>
         </div>
 
-        {/* Right Showcase */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-6 sm:right-4 bottom-1 h-[165px] w-[145px] sm:h-[245px] sm:w-[220px] opacity-25 sm:opacity-95 transition-opacity"
-        >
-          <Image
-            src="/images/klash.png"
-            alt=""
-            fill
-            sizes="(max-width: 640px) 145px, 220px"
-            className="object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.45)]"
-          />
-        </div>
-
-        {/* Center Card */}
-        <div className="relative z-10 max-w-md w-full text-center rounded-3xl bg-[#07162B]/48 backdrop-blur-md border border-white/10 px-4 py-5 sm:px-7 sm:py-6 shadow-xl">
-          {user.isSignedIn ? (
-            <>
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3 py-1 text-[12px] font-semibold text-white mb-3">
-                <SFFlameIcon className="w-4 h-4 text-white" />
-                <span>
-                  Lv.{user.level} · {user.streakDays}d Streak · IQ {user.iqScore}
-                </span>
-              </div>
-              <h1 className="font-display text-[clamp(1.3rem,4.5vw,2rem)] font-bold tracking-tight leading-tight text-white">
-                Welcome back, {user.name}
-              </h1>
-              <p className="mt-2 text-[13px] sm:text-[14px] text-white/80">
-                Pick up a fast brain sprint or daily subject quest.
-              </p>
-              <div className="mt-5 flex flex-col xs:flex-row items-center justify-center gap-2.5">
-                <Link
-                  href="/games/pattern-pulse"
-                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center rounded-xl bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-semibold text-[14px] sm:text-[15px] px-6 py-2.5 shadow-lg transition-transform active:scale-95"
-                >
-                  Continue Playing
-                </Link>
-                <Link
-                  href="/challenges"
-                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center rounded-xl bg-white/15 hover:bg-white/20 text-white font-semibold text-[14px] px-5 py-2.5"
-                >
-                  Challenges
-                </Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <h1 className="font-display text-[clamp(1.35rem,4.4vw,2rem)] font-bold tracking-tight leading-tight text-white">
-                Play Smarter. Learn Faster.
-              </h1>
-              <p className="mt-1.5 text-[13px] sm:text-[14px] text-white/75">
-                Games, subject quests, and daily challenges.
-              </p>
-
-              <div className="mt-4 flex flex-col xs:flex-row items-center justify-center gap-2.5">
-                <Link
-                  href="/auth?mode=signup"
-                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center rounded-xl bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-semibold text-[15px] px-6 py-2.5 shadow-[0_10px_25px_rgba(10,132,255,0.4)] transition-transform active:scale-95"
-                >
-                  Register
-                </Link>
-                <Link
-                  href="/auth?mode=signin"
-                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center rounded-xl bg-white/15 hover:bg-white/20 text-white font-semibold text-[15px] px-6 py-2.5 transition-colors"
-                >
-                  Sign In
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
-      </section>
-
-      {/* ==================== TWO LIVE MODE CARDS ==================== */}
-      <section
-        aria-label="Game Modes"
-        className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-      >
-        <button
-          type="button"
-          onClick={() =>
-            setModeFilter((prev) => (prev === "Arcade" ? "All" : "Arcade"))
-          }
-          aria-pressed={modeFilter === "Arcade"}
-          className={`ios-touch rounded-2xl border px-4 py-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer text-left ${modeFilter === "Arcade"
-            ? "bg-[var(--ios-elevated-secondary)] border-[var(--ios-accent)]"
-            : "bg-[var(--ios-elevated)] border-[var(--ios-glass-border)] hover:bg-[var(--ios-elevated-secondary)]/65"
-            }`}
-        >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <SFGameControllerIcon className="w-5 h-5 text-[var(--ios-accent)] shrink-0" />
-            <span className="text-[15px] font-bold text-[var(--ios-label)] truncate">
-              Arcade Games
-            </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-semibold text-[var(--ios-label-secondary)] shrink-0">
-            <span className="h-2 w-2 rounded-full bg-[var(--ios-green)]" />
-            <span>{arcadePlaying} active (24h)</span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            setModeFilter((prev) => (prev === "Quests" ? "All" : "Quests"))
-          }
-          aria-pressed={modeFilter === "Quests"}
-          className={`ios-touch rounded-2xl border px-4 py-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer text-left ${modeFilter === "Quests"
-            ? "bg-[var(--ios-elevated-secondary)] border-[var(--ios-accent)]"
-            : "bg-[var(--ios-elevated)] border-[var(--ios-glass-border)] hover:bg-[var(--ios-elevated-secondary)]/65"
-            }`}
-        >
-          <span className="flex items-center gap-2.5 min-w-0">
-            <SFBooksIcon className="w-5 h-5 text-[var(--ios-accent)] shrink-0" />
-            <span className="text-[15px] font-bold text-[var(--ios-label)] truncate">
-              Subject Quests
-            </span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-[12px] sm:text-[13px] font-semibold text-[var(--ios-label-secondary)] shrink-0">
-            <span className="h-2 w-2 rounded-full bg-[var(--ios-green)]" />
-            <span>{questsLearning} active (24h)</span>
-          </span>
-        </button>
-      </section>
-
-      {/* ==================== SEARCH BAR WITH CTRL+K ==================== */}
-      <section aria-label="Search">
-        <div className="flex items-center gap-2.5 rounded-2xl bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 sm:px-4 min-h-[48px] focus-within:border-[var(--ios-accent)] transition-colors">
+        <label className="relative flex items-center w-full sm:w-80 min-h-[44px] rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 gap-2.5 focus-within:border-[#FF9F0A] transition-colors shrink-0">
           <SFSearchIcon className="w-4 h-4 text-[var(--ios-label-tertiary)] shrink-0" />
           <input
             type="search"
-            value={inlineQuery}
-            onChange={(e) => setInlineQuery(e.target.value)}
-            placeholder="Search games or subjects..."
-            aria-label="Filter games"
-            className="w-full bg-transparent text-[14px] sm:text-[15px] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none py-2.5"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search games"
+            aria-label="Search games"
+            className="w-full bg-transparent text-[0.9375rem] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none"
           />
-          {inlineQuery ? (
-            <button
-              type="button"
-              onClick={() => setInlineQuery("")}
-              className="text-[12px] font-semibold text-[var(--ios-accent)] px-2 py-1 cursor-pointer shrink-0"
-            >
-              Clear
-            </button>
-          ) : (
+          {!query && (
             <button
               type="button"
               onClick={() => setSpotlightOpen(true)}
               aria-label="Open Spotlight Search"
-              className="hidden sm:inline-flex items-center rounded-lg bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] px-2.5 py-1 text-[11px] font-mono font-semibold text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] shrink-0 cursor-pointer"
+              className="hidden md:inline-flex items-center rounded-md bg-[var(--ios-elevated-secondary)] px-2 py-0.5 text-[0.6875rem] font-mono font-semibold text-[var(--ios-label-tertiary)] hover:text-[var(--ios-label)] shrink-0 cursor-pointer"
             >
-              Ctrl + K
+              ⌘K
             </button>
           )}
-        </div>
+        </label>
+      </div>
 
-        {/* Restrained Single-Accent Category Filter Pills */}
-        <div className="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          {CATEGORY_CHIPS.map((cat) => {
-            const active = categoryFilter === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategoryFilter(cat)}
-                className={`min-h-[36px] shrink-0 rounded-full px-3.5 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-colors cursor-pointer ${active
-                  ? "bg-[var(--ios-accent)] text-white"
-                  : "bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-                  }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ==================== TRENDING GAMES CAROUSEL ==================== */}
-      <section aria-label="Trending Games">
-        <div className="flex items-center justify-between gap-2 mb-3">
-          <Link
-            href="/games"
-            className="inline-flex items-center gap-2 text-[17px] sm:text-[20px] font-bold tracking-tight text-[var(--ios-label)] hover:opacity-85 min-h-[44px]"
-          >
-            <SFChartBarIcon className="w-5 h-5 text-[var(--ios-accent)]" />
-            <span>Trending Games</span>
-            <SFChevronRightIcon className="w-4 h-4 text-[var(--ios-label-tertiary)]" />
-          </Link>
-
-          <div className="flex items-center gap-1.5">
+      {/* Live Instant Search Results */}
+      {query.trim().length > 0 && (
+        <section aria-label="Search results" className="space-y-2">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-[0.875rem] font-semibold text-[var(--ios-label-secondary)]">
+              {searchResults.length} result{searchResults.length === 1 ? "" : "s"} for &ldquo;{query}&rdquo;
+            </h2>
             <button
               type="button"
-              onClick={() => scrollCarousel("left")}
-              aria-label="Scroll left"
-              className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)] cursor-pointer"
+              onClick={() => setQuery("")}
+              className="text-[0.8125rem] font-semibold text-[var(--ios-orange)] cursor-pointer"
             >
-              <SFChevronLeftIcon className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollCarousel("right")}
-              aria-label="Scroll right"
-              className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)] cursor-pointer"
-            >
-              <SFChevronRightIcon className="w-4 h-4" />
+              Clear
             </button>
           </div>
-        </div>
-
-        {filteredGames.length === 0 ? (
-          <div className="rounded-[22px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] py-10 px-4 text-center space-y-3">
-            <p className="text-[16px] font-bold text-[var(--ios-label)]">
-              No games match that filter
+          {searchResults.length === 0 ? (
+            <p className="rounded-2xl bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 py-6 text-center text-[0.875rem] text-[var(--ios-label-secondary)]">
+              No games matched that search.
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setModeFilter("All");
-                setCategoryFilter("All");
-                setInlineQuery("");
-              }}
-              className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] text-white px-5 py-2 text-[14px] font-semibold cursor-pointer"
+          ) : (
+            <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {searchResults.map((game) => (
+                <Link
+                  key={game.slug}
+                  href={`/games/${game.slug}`}
+                  className="rounded-2xl bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] hover:border-[#FF9F0A]/70 px-4 py-3.5 flex items-center justify-between gap-3 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[0.9375rem] font-bold text-[var(--ios-label)] truncate">
+                      {game.title}
+                    </p>
+                    <p className="text-[0.75rem] text-[var(--ios-label-secondary)] truncate">
+                      {game.category} · +{game.xpReward} XP
+                    </p>
+                  </div>
+                  <SFChevronRightIcon className="w-4 h-4 text-[var(--ios-label-tertiary)] shrink-0" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Retain Login / Sign In Prompt for Guests */}
+      {!user.isSignedIn && (
+        <section
+          aria-label="Sign in prompt"
+          className="rounded-[22px] bg-[linear-gradient(125deg,#0B63C7_0%,#0B3573_55%,#091E3C_100%)] border border-white/12 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_14px_38px_rgba(0,0,0,0.28)]"
+        >
+          <div className="space-y-1 min-w-0">
+            <h2 className="font-display text-[1.25rem] sm:text-[1.375rem] font-bold tracking-tight text-white">
+              Play Smarter. Learn Faster.
+            </h2>
+            <p className="text-[0.875rem] text-white/80">
+              Sign in or create a free account to save XP, track streaks, and climb the leaderboard.
+            </p>
+          </div>
+          <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2.5 shrink-0">
+            <Link
+              href="/auth?mode=signup"
+              className="ios-touch inline-flex items-center justify-center rounded-full bg-[#FF9F0A] hover:bg-[#FFB340] text-[#0B0D12] font-bold text-[0.9375rem] px-6 min-h-[44px] transition-transform duration-200 ios-spring active:scale-95"
             >
-              Show All Games
-            </button>
+              Register
+            </Link>
+            <Link
+              href="/auth?mode=signin"
+              className="ios-touch inline-flex items-center justify-center rounded-full bg-white/15 hover:bg-white/22 border border-white/20 text-white font-semibold text-[0.9375rem] px-6 min-h-[44px] transition-colors"
+            >
+              Sign In
+            </Link>
           </div>
-        ) : (
-          <div
-            ref={carouselRef}
-            className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2"
+        </section>
+      )}
+
+      {/* ==================== 3D RACING GAMES (from /play reference) ==================== */}
+      <section aria-labelledby="home-3d-heading" className="space-y-3.5">
+        <div className="flex items-end justify-between gap-2 px-0.5">
+          <h2
+            id="home-3d-heading"
+            className="font-display text-[1.25rem] sm:text-[1.5rem] font-bold tracking-tight text-[var(--ios-label)]"
           >
-            {filteredGames.map((game) => (
-              <Link
-                key={game.slug}
-                href={`/games/${game.slug}`}
-                className="group snap-start shrink-0 w-[144px] xs:w-[160px] sm:w-[182px] flex flex-col gap-2"
-              >
-                <GameCoverArtwork game={game} />
-                <div className="px-1 flex items-center justify-between gap-2 text-[11px] sm:text-[12px] font-medium text-[var(--ios-label-secondary)]">
-                  <span className="inline-flex items-center gap-1.5 truncate">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--ios-green)] shrink-0" />
-                    {game.playersOnline.toLocaleString()}
-                  </span>
-                  <span className="text-[var(--ios-label-tertiary)] shrink-0">
-                    +{game.xpReward} XP
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
+            3D Racing Games
+          </h2>
+          <Link
+            href="/play"
+            className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[36px]"
+          >
+            <span>Open Arena</span>
+            <SFChevronRightIcon className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {HERO_SPORTS.map((sport) => (
+            <Link
+              key={sport.id}
+              href={sport.href}
+              className={`group relative overflow-hidden rounded-[14px] min-h-[154px] sm:min-h-[168px] p-5 flex flex-col justify-center border border-white/10 shadow-[0_12px_30px_rgba(0,0,0,0.3)] transition-transform duration-200 ios-spring hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${sport.gradientClass}`}
+            >
+              <div className="relative z-10 max-w-[60%] space-y-1.5">
+                <h3 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-tight text-white leading-tight">
+                  {sport.title}
+                </h3>
+                <p className="text-[0.75rem] leading-snug text-white/80">
+                  {sport.subtitle}
+                </p>
+              </div>
+              <ArenaSportArtwork discipline={sport.id} />
+            </Link>
+          ))}
+        </div>
       </section>
 
-      {/* ==================== SUBJECTS WITH ARTWORK + DAILY CHALLENGES ==================== */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
-        <div className="lg:col-span-7 rounded-[24px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <div className="flex items-center gap-2">
-              <SFBrainIcon className="w-5 h-5 text-[var(--ios-accent)]" />
-              <h2 className="text-[17px] font-bold tracking-tight text-[var(--ios-label)]">
-                Subjects
-              </h2>
-            </div>
+      {/* ==================== LOGIC & MEMORY GAMES (from /games/logic-memory reference) ==================== */}
+      <section aria-labelledby="home-logic-heading" className="space-y-3.5">
+        <div className="flex items-end justify-between gap-2 px-0.5">
+          <h2
+            id="home-logic-heading"
+            className="font-display text-[1.25rem] sm:text-[1.5rem] font-bold tracking-tight text-[var(--ios-label)]"
+          >
+            Logic &amp; Memory Games
+          </h2>
+          <Link
+            href="/games/logic-memory"
+            className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[36px]"
+          >
+            <span>See all 12</span>
+            <SFChevronRightIcon className="w-4 h-4" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4">
+          {FEATURED_LOGIC_CARDS.map((card) => (
             <Link
-              href="/subjects"
-              className="text-[13px] font-semibold text-[var(--ios-accent)] hover:underline"
+              key={card.slug}
+              href={`/games/${card.slug}`}
+              className={`group rounded-[18px] min-h-[248px] sm:min-h-[272px] p-5 flex flex-col justify-between text-center shadow-[0_14px_34px_rgba(0,0,0,0.25)] transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${card.bgClass}`}
             >
-              All Subjects
+              <h3 className="font-display text-[1.125rem] font-bold tracking-tight text-white">
+                {card.title}
+              </h3>
+
+              <div className="my-3 flex-1 flex items-center justify-center transition-transform duration-300 ios-spring group-hover:scale-105">
+                {card.renderArt()}
+              </div>
+
+              <p className="text-[0.75rem] leading-relaxed text-white/85 text-left line-clamp-2">
+                {card.description}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ==================== SUBJECT GAMES & DAILY CHALLENGES ==================== */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-5">
+        <section aria-labelledby="subjects-heading" className="xl:col-span-7">
+          <div className="flex items-end justify-between gap-2 mb-2.5 px-0.5">
+            <h2
+              id="subjects-heading"
+              className="font-display text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]"
+            >
+              Subject Games
+            </h2>
+            <Link
+              href="/games/subject"
+              className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[36px]"
+            >
+              <span>See All</span>
+              <SFChevronRightIcon className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 xs:grid-cols-2 gap-2.5">
-            {subjects.slice(0, 4).map((sub) => (
-              <Link
-                key={sub.id}
-                href={`/games/${sub.featuredGameSlug}`}
-                className="rounded-2xl bg-[var(--ios-elevated-secondary)]/65 hover:bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] p-3 flex items-center gap-3 transition-colors"
-              >
-                <div className="relative h-12 w-12 shrink-0 rounded-xl overflow-hidden bg-[#0A111A]">
-                  <Image
-                    src={sub.image}
-                    alt={sub.name}
-                    fill
-                    sizes="48px"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-[14px] font-bold text-[var(--ios-label)] truncate">
-                    {sub.name}
-                  </h3>
-                  <p className="text-[12px] text-[var(--ios-label-secondary)] truncate">
-                    {sub.modulesCount} modules
-                  </p>
-                </div>
-              </Link>
+          <ul className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] overflow-hidden">
+            {SUBJECT_DISCIPLINES.slice(0, 4).map((sub, i) => (
+              <li key={sub.id}>
+                <Link
+                  href={`/games/${sub.featuredGameSlug}`}
+                  className="group flex items-center gap-3 pl-3.5 min-h-[68px] transition-colors hover:bg-[var(--ios-glass-highlight)] active:bg-[var(--ios-elevated-secondary)]"
+                >
+                  <div className="relative h-11 w-11 shrink-0 rounded-[12px] overflow-hidden bg-[#0A111A] border border-[var(--ios-glass-border)]">
+                    <Image
+                      src={sub.image}
+                      alt=""
+                      fill
+                      sizes="44px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <div
+                    className={`flex-1 min-w-0 self-stretch flex items-center gap-3 pr-3.5 ${
+                      i > 0 ? "border-t border-[var(--ios-separator)]" : ""
+                    }`}
+                  >
+                    <div className="flex-1 min-w-0 py-3">
+                      <h3 className="text-[1rem] font-semibold leading-snug text-[var(--ios-label)] truncate">
+                        {sub.name}
+                      </h3>
+                      <p className="text-[0.8125rem] text-[var(--ios-label-secondary)] truncate">
+                        {sub.modulesCount} modules
+                      </p>
+                    </div>
+                    <SFChevronRightIcon className="w-4 h-4 shrink-0 text-[var(--ios-label-tertiary)] transition-transform duration-200 ios-spring group-hover:translate-x-0.5" />
+                  </div>
+                </Link>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
 
-        <div className="lg:col-span-5 rounded-[24px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <div className="flex items-center gap-2">
-              <SFTrophyIcon className="w-5 h-5 text-[var(--ios-accent)]" />
-              <h2 className="text-[17px] font-bold tracking-tight text-[var(--ios-label)]">
-                Daily Challenges
-              </h2>
-            </div>
+        <section aria-labelledby="challenges-heading" className="xl:col-span-5">
+          <div className="flex items-end justify-between gap-2 mb-2.5 px-0.5">
+            <h2
+              id="challenges-heading"
+              className="font-display text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]"
+            >
+              Daily Challenges
+            </h2>
             <Link
               href="/challenges"
-              className="text-[13px] font-semibold text-[var(--ios-accent)] hover:underline"
+              className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[36px]"
             >
-              Leaderboard
+              <span>Leaderboard</span>
+              <SFChevronRightIcon className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="space-y-2.5">
-            {challenges.slice(0, 3).map((ch) => {
+          <ul className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] overflow-hidden">
+            {DAILY_CHALLENGES.slice(0, 3).map((ch, i) => {
               const claimed = claimedChallenges.includes(ch.id);
               const pct = Math.min(
                 100,
-                Math.round((ch.progress / ch.target) * 100)
+                Math.round((ch.progress / ch.target) * 100),
               );
+              const complete = ch.progress >= ch.target;
               return (
-                <div
+                <li
                   key={ch.id}
-                  className="rounded-2xl bg-[var(--ios-elevated-secondary)]/65 border border-[var(--ios-glass-border)] p-3 flex items-center justify-between gap-3"
+                  className="flex items-center gap-3 pl-3.5 min-h-[72px]"
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-bold text-[var(--ios-label)] truncate">
-                      {ch.title}
-                    </p>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="flex-1 h-1.5 rounded-full bg-black/20 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-[var(--ios-accent)]"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="text-[11px] font-semibold text-[var(--ios-label-tertiary)] shrink-0">
-                        {ch.progress}/{ch.target}
-                      </span>
-                    </div>
-                  </div>
+                  <span
+                    aria-hidden="true"
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] ${
+                      claimed
+                        ? "bg-[var(--ios-green)]/15 text-[var(--ios-green)]"
+                        : "bg-[var(--ios-orange)]/15 text-[var(--ios-orange)]"
+                    }`}
+                  >
+                    {claimed ? (
+                      <SFCheckSealIcon className="w-5 h-5" />
+                    ) : complete ? (
+                      <SFTrophyIcon className="w-5 h-5" />
+                    ) : (
+                      <SFFlameIcon className="w-5 h-5" />
+                    )}
+                  </span>
 
-                  {claimed ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ios-green)]/15 text-[var(--ios-green)] px-3 py-1.5 text-[11px] font-bold shrink-0">
-                      <SFCheckSealIcon className="w-3.5 h-3.5" />
-                      Done
-                    </span>
-                  ) : user.isSignedIn && ch.progress >= ch.target ? (
-                    <button
-                      type="button"
-                      onClick={() => claimChallenge(ch.id, ch.xpReward)}
-                      className="min-h-[38px] rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white px-3.5 py-1 text-[12px] font-semibold shrink-0 cursor-pointer"
-                    >
-                      +{ch.xpReward} XP
-                    </button>
-                  ) : (
-                    <Link
-                      href={`/games/${ch.gameSlug}`}
-                      className="min-h-[38px] inline-flex items-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] px-3.5 py-1 text-[12px] font-semibold shrink-0"
-                    >
-                      Play
-                    </Link>
-                  )}
-                </div>
+                  <div
+                    className={`flex-1 min-w-0 self-stretch flex items-center gap-3 pr-3 ${
+                      i > 0 ? "border-t border-[var(--ios-separator)]" : ""
+                    }`}
+                  >
+                    <div className="flex-1 min-w-0 py-3">
+                      <p className="text-[1rem] font-semibold leading-snug text-[var(--ios-label)] truncate">
+                        {ch.title}
+                      </p>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div
+                          role="progressbar"
+                          aria-label={`${ch.title} progress`}
+                          aria-valuemin={0}
+                          aria-valuemax={ch.target}
+                          aria-valuenow={Math.min(ch.progress, ch.target)}
+                          className="flex-1 h-1 rounded-full bg-[var(--ios-separator)] overflow-hidden"
+                        >
+                          <div
+                            className={`h-full rounded-full ${
+                              claimed ? "bg-[var(--ios-green)]" : "bg-[#FF9F0A]"
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="text-[0.75rem] font-medium tabular-nums text-[var(--ios-label-tertiary)] shrink-0">
+                          {ch.progress}/{ch.target}
+                        </span>
+                      </div>
+                    </div>
+
+                    {claimed ? (
+                      <span className="inline-flex items-center rounded-full bg-[var(--ios-green)]/15 text-[var(--ios-green)] px-3 py-1.5 text-[0.75rem] font-semibold shrink-0">
+                        Done
+                      </span>
+                    ) : user.isSignedIn && complete ? (
+                      <button
+                        type="button"
+                        onClick={() => claimChallenge(ch.id, ch.xpReward)}
+                        className="min-h-[40px] rounded-full bg-[#FF9F0A] hover:bg-[#FFB340] text-[#0B0D12] px-4 text-[0.8125rem] font-bold shrink-0 cursor-pointer"
+                      >
+                        Claim +{ch.xpReward}
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/games/${ch.gameSlug}`}
+                        className="min-h-[40px] inline-flex items-center rounded-full bg-[var(--ios-elevated-secondary)] hover:bg-[#FF9F0A] hover:text-[#0B0D12] text-[var(--ios-label)] px-4 text-[0.8125rem] font-semibold shrink-0 transition-colors"
+                      >
+                        Play
+                      </Link>
+                    )}
+                  </div>
+                </li>
               );
             })}
-          </div>
-        </div>
-      </section>
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }

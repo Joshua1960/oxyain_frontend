@@ -3,7 +3,6 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { OxyainProvider } from "@/components/providers/OxyainProvider";
 import { SpotlightSheet } from "@/components/navigation/SpotlightSheet";
-import { OxyainSplashLoader } from "@/components/brand/OxyainSplashLoader";
 
 const plusJakartaSans = localFont({
   src: [
@@ -50,7 +49,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col font-sans antialiased selection:bg-[#0A84FF]/30 selection:text-white">
         <OxyainProvider>
-          <OxyainSplashLoader />
           {children}
           <SpotlightSheet />
         </OxyainProvider>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { GamesCatalogView } from "@/components/games/GamesCatalogView";
+import { isGameGroup } from "@/lib/oxyain-data";
 
 export const metadata: Metadata = {
   title: "Games Library",
@@ -15,7 +16,13 @@ async function GamesCatalogContent({
   const params = await searchParams;
   const rawCategory =
     typeof params.category === "string" ? params.category : "All";
-  return <GamesCatalogView initialCategory={rawCategory} />;
+  const initialGroup = isGameGroup(params.group) ? params.group : "all";
+  return (
+    <GamesCatalogView
+      initialCategory={rawCategory}
+      initialGroup={initialGroup}
+    />
+  );
 }
 
 function GamesSkeleton() {

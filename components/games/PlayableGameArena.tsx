@@ -2,15 +2,62 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import type { OxyainGame, QuizQuestion } from "@/lib/oxyain-data";
 import { useOxyain } from "@/components/providers/OxyainProvider";
-import { ThreeTournamentArena } from "@/components/games/ThreeTournamentArena";
-import { MemoryCube3DArena } from "@/components/games/MemoryCube3DArena";
-import { MathRunner3DArena } from "@/components/games/MathRunner3DArena";
-import {
-  SubjectWorld3DArena,
-  type SubjectWorldTheme,
-} from "@/components/games/SubjectWorld3DArena";
+import type { SubjectWorldTheme } from "@/components/games/SubjectWorld3DArena";
+
+function ArenaLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading game arena"
+      className="rounded-[26px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] min-h-[280px] flex items-center justify-center p-6"
+    >
+      <div className="h-7 w-7 rounded-full border-2 border-[var(--ios-accent)] border-t-transparent animate-spin" />
+    </div>
+  );
+}
+
+const ThreeTournamentArena = dynamic(
+  () =>
+    import("@/components/games/ThreeTournamentArena").then(
+      (m) => m.ThreeTournamentArena,
+    ),
+  { ssr: false, loading: ArenaLoadingFallback },
+);
+
+const IqMemoryGamesArena = dynamic(
+  () =>
+    import("@/components/games/IqMemoryGamesArena").then(
+      (m) => m.IqMemoryGamesArena,
+    ),
+  { loading: ArenaLoadingFallback },
+);
+
+const MemoryCube3DArena = dynamic(
+  () =>
+    import("@/components/games/MemoryCube3DArena").then(
+      (m) => m.MemoryCube3DArena,
+    ),
+  { ssr: false, loading: ArenaLoadingFallback },
+);
+
+const MathRunner3DArena = dynamic(
+  () =>
+    import("@/components/games/MathRunner3DArena").then(
+      (m) => m.MathRunner3DArena,
+    ),
+  { ssr: false, loading: ArenaLoadingFallback },
+);
+
+const SubjectWorld3DArena = dynamic(
+  () =>
+    import("@/components/games/SubjectWorld3DArena").then(
+      (m) => m.SubjectWorld3DArena,
+    ),
+  { ssr: false, loading: ArenaLoadingFallback },
+);
 import type { SubjectId } from "@/lib/game/questions";
 import {
   SFBoltIcon,
@@ -24,6 +71,7 @@ import {
 
 interface PlayableGameArenaProps {
   game: OxyainGame;
+  autoStart?: boolean;
 }
 
 type ArenaPhase = "ready" | "playing" | "finished";
@@ -59,7 +107,10 @@ function mapCategoryToWorldTheme(
   }
 }
 
-export function PlayableGameArena({ game }: PlayableGameArenaProps) {
+export function PlayableGameArena({
+  game,
+  autoStart = false,
+}: PlayableGameArenaProps) {
   const { recordGameSession } = useOxyain();
   const [arenaMode, setArenaMode] = useState<"game3d" | "race3d" | "drill">(
     game.engineType === "3d-arena" ? "race3d" : "game3d"
@@ -100,6 +151,19 @@ export function PlayableGameArena({ game }: PlayableGameArenaProps) {
     setXpAwarded(false);
     setPhase("playing");
   }, []);
+
+  if (
+    game.engineType === "number-series" ||
+    game.engineType === "numerical-matrix" ||
+    game.engineType === "backward-span" ||
+    game.engineType === "letter-memory" ||
+    game.engineType === "number-analogies" ||
+    game.engineType === "digit-span" ||
+    game.engineType === "odd-one-out" ||
+    game.engineType === "missing-operator"
+  ) {
+    return <IqMemoryGamesArena game={game} autoStart={autoStart} />;
+  }
 
   if (game.engineType === "3d-arena") {
     return (

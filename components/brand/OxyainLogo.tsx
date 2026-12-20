@@ -119,7 +119,7 @@ export function OxyainThunderMark({
                 className="oxyain-branch"
                 style={{ animationDelay: `${branch.delayMs}ms` }}
               />
-            )
+            ),
           )}
         </g>
       </g>
@@ -135,22 +135,40 @@ interface OxyainLogoProps {
 }
 
 /**
- * Sleek Oxyain Wordmark: O {Animated Thunderbolt Mark} Yain
+ * Sleek Oxyain Wordmark: custom white `o` + {Animated Thunderbolt Mark} + custom white `yain`
+ * sourced from the user's reference wordmark while keeping the animated thunderstorm X.
  */
 export function OxyainLogo({
   className = "",
-  markClassName = "h-[1.6em] w-[1.24em] -mx-[0.14em]",
-  uppercase = false,
+  markClassName = "h-[1.45em] w-[1.12em] -mx-[0.14em]",
   forceDark = false,
 }: OxyainLogoProps) {
   return (
     <span
       aria-label="Oxyain"
-      className={`inline-flex items-center select-none font-display leading-none ${className}`}
+      className={`inline-flex items-center select-none leading-none ${
+        forceDark ? "oxyain-logo-force-dark text-white" : "text-[var(--ios-label)]"
+      } ${className}`}
     >
-      <span aria-hidden="true">O</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/oxyain-o.png"
+        alt=""
+        width={229}
+        height={393}
+        aria-hidden="true"
+        className="oxyain-logo-glyph h-[1.18em] w-auto shrink-0 select-none pointer-events-none"
+      />
       <OxyainThunderMark className={markClassName} forceDark={forceDark} />
-      <span aria-hidden="true">{uppercase ? "YAIN" : "Yain"}</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/oxyain-yain.png"
+        alt=""
+        width={863}
+        height={393}
+        aria-hidden="true"
+        className="oxyain-logo-glyph h-[1.18em] w-auto shrink-0 select-none pointer-events-none"
+      />
     </span>
   );
 }

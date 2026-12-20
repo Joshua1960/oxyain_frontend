@@ -204,7 +204,7 @@ export function ArenaStatusSheet({
               onClick={onQuitToLobby}
               className="ios-touch w-full inline-flex items-center justify-center rounded-full bg-white/6 hover:bg-white/12 border border-white/10 text-white/85 font-semibold text-[14px] py-2.5 transition-colors cursor-pointer"
             >
-              Lobby Setup
+              Exit
             </button>
           </div>
         </div>
