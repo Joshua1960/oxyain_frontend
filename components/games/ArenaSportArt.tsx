@@ -18,7 +18,7 @@ const SPORT_ASSETS: Record<
     height: 164,
     positionClass: "right-0 bottom-0 h-[96%] w-auto",
   },
-  hurdles: {
+  bike: {
     src: "/images/crhox/bike-racing.png",
     width: 170,
     height: 170,

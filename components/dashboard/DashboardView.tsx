@@ -36,7 +36,7 @@ const HERO_SPORTS = [
       "bg-[linear-gradient(135deg,#0D46C4_0%,#082E85_55%,#051745_100%)]",
   },
   {
-    id: "hurdles" as const,
+    id: "bike" as const,
     href: "/play",
     title: "Bike Racing",
     subtitle: "Fast, consecutive answers unlock win streaks.",

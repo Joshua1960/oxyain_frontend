@@ -43,7 +43,7 @@ export interface OxyainGame {
   coverImage: string;
   isCharacterArt?: boolean;
   engineType: GameEngineType;
-  defaultSport?: "racing" | "sprinting" | "hurdles";
+  defaultSport?: "racing" | "sprinting" | "bike";
   defaultSubject?: "all" | "stem" | "literature" | "social" | "business" | "general";
   description: string;
   skills: string[];
@@ -52,7 +52,7 @@ export interface OxyainGame {
 
 /**
  * Top-level game groupings shown in navigation and the games library.
- * - racing:       3D racing tournaments (Formula, sprint, hurdles) — single & multiplayer
+ * - racing:       3D racing tournaments (Car Racing, Sprints, Bike Racing) — single & multiplayer
  * - logic-memory: fast arcade brain games (memory matrices, logic, mental math)
  * - subject:      curriculum subject quests (science, language, geography, math)
  */
@@ -71,7 +71,7 @@ export const GAME_GROUPS: GameGroupMeta[] = [
     id: "racing",
     label: "3D Racing Games",
     shortLabel: "3D Racing",
-    description: "Answer fast to boost through Formula, sprint and hurdle races.",
+    description: "Answer fast to boost through car racing, sprint and bike racing arenas.",
     href: "/play",
   },
   {
@@ -197,9 +197,9 @@ export const OXYAIN_GAMES: OxyainGame[] = [
     skills: ["Processing Speed", "Deductive Logic", "Focus"],
   },
   {
-    slug: "championship-hurdles",
-    title: "Championship Hurdles",
-    subtitle: "3D Hurdle Leap Tournament",
+    slug: "superbike-gp",
+    title: "Superbike GP",
+    subtitle: "3D Bike Racing Tournament",
     category: "Word",
     mode: "Quests",
     difficulty: "Master",
@@ -207,13 +207,14 @@ export const OXYAIN_GAMES: OxyainGame[] = [
     xpReward: 260,
     durationLabel: "3 min",
     rating: "4.9",
-    coverImage: "/images/icons/trophy-3d.jpg",
+    coverImage: "/images/crhox/bike-racing.png",
+    isCharacterArt: true,
     engineType: "3d-arena",
-    defaultSport: "hurdles",
+    defaultSport: "bike",
     defaultSubject: "literature",
     description:
-      "Clear Olympic barrier tracks with high-streak verbal, logic, and polymath precision across 2–8 competitive lanes.",
-    skills: ["Verbal Clarity", "Streak Consistency", "Timing"],
+      "Pilot a tucked 3D superbike down a floodlit asphalt circuit. Fast, consecutive answers unlock nitro boosts and win streaks.",
+    skills: ["Verbal Clarity", "Streak Consistency", "Lean Control"],
   },
   {
     slug: "number-rush",

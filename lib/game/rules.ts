@@ -6,7 +6,7 @@ import {
   type SubjectId,
 } from "./questions";
 
-export type SportDiscipline = "racing" | "sprinting" | "hurdles";
+export type SportDiscipline = "racing" | "sprinting" | "bike";
 export type MatchLengthId = "sprint" | "grand-prix" | "endurance";
 export type CompetitorCount = 2 | 4 | 6 | 8;
 export type RivalDifficulty = "easy" | "normal" | "elite";
@@ -50,15 +50,15 @@ export const SPORT_CONFIGS: Record<SportDiscipline, SportConfig> = {
     unitLabel: "km/h",
     accentHex: "#30D158",
   },
-  hurdles: {
-    id: "hurdles",
-    title: "Championship Hurdles",
-    subtitle: "Precision parabolic leaps",
+  bike: {
+    id: "bike",
+    title: "Superbike GP",
+    subtitle: "320 km/h leaning duel",
     description:
-      "Clear track barriers cleanly with fast streak accuracy and dynamic lane positioning.",
-    kmhToMpsFactor: 0.14,
+      "Pilot a tucked 3D sportbike on a floodlit circuit. Fast, consecutive answers unlock nitro boosts.",
+    kmhToMpsFactor: 0.255,
     unitLabel: "km/h",
-    accentHex: "#FF9F0A",
+    accentHex: "#30D158",
   },
 };
 
@@ -227,15 +227,12 @@ const VELOCITY_MULTIPLIER: Record<VelocityPreset, number> = {
 };
 
 function computeHurdlePositions(
-  discipline: SportDiscipline,
-  trackDistanceM: number
+  _discipline: SportDiscipline,
+  _trackDistanceM: number
 ): number[] {
-  if (discipline !== "hurdles") return [];
-  const positions: number[] = [];
-  for (let d = 110; d < trackDistanceM - 55; d += 120) {
-    positions.push(d);
-  }
-  return positions;
+  void _discipline;
+  void _trackDistanceM;
+  return [];
 }
 
 function captureSnapshot(players: PlayerRaceState[]): ReplayPlayerSnapshot[] {
@@ -670,20 +667,7 @@ export function stepMatchSimulation(
     const nextDist = Math.min(state.trackDistanceM, prevDist + mps * dtSec);
     working.distanceM = nextDist;
 
-    // Parabolic hurdle jump phase
-    if (state.discipline === "hurdles" && state.hurdlePositionsM.length > 0) {
-      let nearestJump = 0;
-      for (const hPos of state.hurdlePositionsM) {
-        const delta = nextDist - hPos;
-        if (delta >= -7 && delta <= 7) {
-          const norm = 1 - Math.abs(delta) / 7;
-          nearestJump = Math.max(nearestJump, Math.sin(norm * Math.PI * 0.5));
-        }
-      }
-      working.jumpPhase = nearestJump;
-    } else {
-      working.jumpPhase = 0;
-    }
+    working.jumpPhase = 0;
 
     if (nextDist >= state.trackDistanceM && !working.finished) {
       working.finished = true;

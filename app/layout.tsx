@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import "@fontsource/anton/400.css";
 import "./globals.css";
 import { OxyainProvider } from "@/components/providers/OxyainProvider";
 import { SpotlightSheet } from "@/components/navigation/SpotlightSheet";

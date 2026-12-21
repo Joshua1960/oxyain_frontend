@@ -126,7 +126,7 @@ export function LandingView() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="font-display font-semibold tracking-[-0.03em] leading-[0.98] text-[clamp(2.2rem,9.2vw,4.9rem)] text-white"
+                className="font-poster uppercase tracking-[0.02em] leading-[0.9] text-[clamp(3.3rem,13.5vw,7.6rem)] text-white"
               >
                 FUN GAMES
               </motion.h1>
@@ -138,7 +138,7 @@ export function LandingView() {
                   delay: 0.08,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="font-display font-normal tracking-[-0.015em] leading-[1.14] text-[clamp(1.2rem,4.6vw,2.3rem)] text-white/90 mt-1 sm:mt-1.5"
+                className="font-poster uppercase tracking-[0.03em] leading-[0.98] text-[clamp(1.9rem,7vw,4.1rem)] text-white/92 mt-1.5 sm:mt-2"
               >
                 EDUCATIVE MIND
               </motion.p>
@@ -166,101 +166,113 @@ export function LandingView() {
                 </Link>
               </motion.div>
 
-              {/* 3-Card Character Showcase */}
-              <div className="mt-8 sm:mt-10 mx-auto max-w-[700px]">
-                <div className="flex items-end justify-center gap-1.5 sm:gap-3 pt-6 sm:pt-8">
+              {/* 3-Card 3D Racing Showcase */}
+              <div className="mt-10 sm:mt-12 mx-auto max-w-[920px]">
+                <div className="flex items-end justify-center gap-2 sm:gap-4 pt-6 sm:pt-8">
                   <button
                     type="button"
                     onClick={() => setSelectedHeroCard("left")}
-                    aria-label="Preview Number Rush math game"
-                    className={`group relative w-[30%] max-w-[196px] aspect-[4/4.35] rounded-tl-[20px] rounded-tr-[20px] sm:rounded-tl-[28px] sm:rounded-tr-[28px] rounded-bl-[10px] rounded-br-[6px] bg-gradient-to-b from-[#FF6574] to-[#E63D4F] -rotate-[7deg] translate-y-2 transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+                    aria-label="Preview Car Racing 3D game"
+                    className={`group relative overflow-hidden w-[32%] max-w-[270px] aspect-[4/4.2] rounded-tl-[22px] rounded-tr-[22px] sm:rounded-tl-[32px] sm:rounded-tr-[32px] rounded-bl-[12px] rounded-br-[8px] bg-[linear-gradient(135deg,#3A125C_0%,#240C42_55%,#120624_100%)] -rotate-[6deg] translate-y-2 transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                       selectedHeroCard === "left"
-                        ? "ring-2 ring-white/80 scale-[1.03] z-20"
-                        : "hover:scale-[1.02] z-10"
+                        ? "ring-2 ring-white/85 scale-[1.03] z-20 shadow-[0_24px_55px_rgba(90,30,150,0.4)]"
+                        : "hover:scale-[1.02] z-10 border border-white/10"
                     }`}
                   >
-                    <div className="relative w-full h-full overflow-hidden rounded-[inherit]">
-                      <div className="absolute -inset-x-2 -top-3 bottom-0">
-                        <Image
-                          src="/images/mario.png"
-                          alt="Number Rush character"
-                          fill
-                          loading="eager"
-                          sizes="(max-width: 640px) 120px, 200px"
-                          className="object-contain object-bottom scale-105 drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)]"
-                        />
-                      </div>
+                    <Image
+                      src="/images/crhox/confetti.png"
+                      alt=""
+                      fill
+                      sizes="260px"
+                      aria-hidden="true"
+                      className="object-contain opacity-75 pointer-events-none"
+                    />
+                    <div className="absolute inset-2 sm:inset-3">
+                      <Image
+                        src="/images/crhox/car-racing.png"
+                        alt="Car Racing 3D illustration"
+                        fill
+                        loading="eager"
+                        sizes="(max-width: 640px) 150px, 260px"
+                        className="object-contain drop-shadow-[0_16px_24px_rgba(0,0,0,0.45)]"
+                      />
                     </div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSelectedHeroCard("center")}
-                    aria-label="Preview Pattern Pulse memory arena"
-                    className={`group relative w-[36%] max-w-[228px] aspect-[4/4.85] rounded-t-[24px] sm:rounded-t-[32px] rounded-b-[10px] bg-gradient-to-b from-[#33D1FA] to-[#119FE8] transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+                    aria-label="Preview Sprints 3D game"
+                    className={`group relative overflow-hidden w-[36%] max-w-[310px] aspect-[4/4.6] rounded-t-[26px] sm:rounded-t-[36px] rounded-b-[12px] bg-[linear-gradient(135deg,#0D46C4_0%,#082E85_55%,#051745_100%)] transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                       selectedHeroCard === "center"
-                        ? "z-30 ring-2 ring-white/85 -translate-y-1 shadow-[0_24px_60px_rgba(41,199,245,0.3)]"
-                        : "z-20 hover:-translate-y-1 shadow-[0_20px_50px_rgba(41,199,245,0.2)]"
+                        ? "z-30 ring-2 ring-white/90 -translate-y-1 shadow-[0_28px_65px_rgba(13,70,196,0.45)]"
+                        : "z-20 hover:-translate-y-1 border border-white/10 shadow-[0_20px_50px_rgba(13,70,196,0.28)]"
                     }`}
                   >
-                    <div className="relative w-full h-full flex items-center justify-center">
-                      <div className="relative w-[96%] h-[96%] -mt-6 sm:-mt-8">
-                        <Image
-                          src="/images/klash.png"
-                          alt="Pattern Pulse character"
-                          fill
-                          loading="eager"
-                          fetchPriority="high"
-                          sizes="(max-width: 640px) 150px, 240px"
-                          className="object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.35)]"
-                        />
-                      </div>
+                    <Image
+                      src="/images/crhox/confetti.png"
+                      alt=""
+                      fill
+                      sizes="300px"
+                      aria-hidden="true"
+                      className="object-contain opacity-80 pointer-events-none"
+                    />
+                    <div className="absolute inset-2 sm:inset-3">
+                      <Image
+                        src="/images/crhox/sprints.png"
+                        alt="Sprints 3D illustration"
+                        fill
+                        loading="eager"
+                        fetchPriority="high"
+                        sizes="(max-width: 640px) 180px, 300px"
+                        className="object-contain drop-shadow-[0_20px_30px_rgba(0,0,0,0.45)]"
+                      />
                     </div>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSelectedHeroCard("right")}
-                    aria-label="Preview Geo Atlas quest"
-                    className={`group relative w-[30%] max-w-[196px] aspect-[4/4.35] rounded-tl-[20px] rounded-tr-[20px] sm:rounded-tl-[28px] sm:rounded-tr-[28px] rounded-br-[10px] rounded-bl-[6px] bg-gradient-to-b from-[#38DFC3] to-[#1AB79D] rotate-[7deg] translate-y-2 transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+                    aria-label="Preview Bike Racing 3D game"
+                    className={`group relative overflow-hidden w-[32%] max-w-[270px] aspect-[4/4.2] rounded-tl-[22px] rounded-tr-[22px] sm:rounded-tl-[32px] sm:rounded-tr-[32px] rounded-br-[12px] rounded-bl-[8px] bg-[linear-gradient(135deg,#139E54_0%,#0C6034_55%,#072B1A_100%)] rotate-[6deg] translate-y-2 transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                       selectedHeroCard === "right"
-                        ? "ring-2 ring-white/80 scale-[1.03] z-20"
-                        : "hover:scale-[1.02] z-10"
+                        ? "ring-2 ring-white/85 scale-[1.03] z-20 shadow-[0_24px_55px_rgba(19,158,84,0.4)]"
+                        : "hover:scale-[1.02] z-10 border border-white/10"
                     }`}
                   >
-                    <div className="relative w-full h-full overflow-hidden rounded-[inherit]">
-                      <div className="absolute -inset-x-2 -top-3 bottom-0">
-                        <Image
-                          src="/images/mario.png"
-                          alt="Geo Atlas character"
-                          fill
-                          loading="eager"
-                          sizes="(max-width: 640px) 120px, 200px"
-                          className="object-contain object-bottom scale-105 -scale-x-105 drop-shadow-[0_12px_20px_rgba(0,0,0,0.35)]"
-                        />
-                      </div>
+                    <Image
+                      src="/images/crhox/confetti.png"
+                      alt=""
+                      fill
+                      sizes="260px"
+                      aria-hidden="true"
+                      className="object-contain opacity-75 pointer-events-none"
+                    />
+                    <div className="absolute inset-2 sm:inset-3">
+                      <Image
+                        src="/images/crhox/bike-racing.png"
+                        alt="Bike Racing 3D illustration"
+                        fill
+                        loading="eager"
+                        sizes="(max-width: 640px) 150px, 260px"
+                        className="object-contain drop-shadow-[0_16px_24px_rgba(0,0,0,0.45)]"
+                      />
                     </div>
                   </button>
                 </div>
 
-                <div className="mt-5 flex justify-center">
+                <div className="mt-6 flex justify-center">
                   <Link
-                    href={
-                      selectedHeroCard === "left"
-                        ? "/games/number-rush"
-                        : selectedHeroCard === "right"
-                        ? "/games/geo-atlas-sprint"
-                        : "/dashboard"
-                    }
+                    href="/play"
                     className="ios-touch max-w-full inline-flex items-center gap-2 rounded-full bg-[#1C1C1E]/95 border border-white/10 px-4 sm:px-5 py-2 text-[12px] sm:text-[13px] font-medium text-white hover:bg-[#2C2C2E] transition-colors"
                   >
                     <span className="h-2 w-2 rounded-full bg-[#30D158] shrink-0" />
                     <span className="truncate">
                       {selectedHeroCard === "left"
-                        ? "Number Rush · Math Speed"
+                        ? "Car Racing · Scale Up Your Speed"
                         : selectedHeroCard === "right"
-                        ? "Geo Atlas · World Quests"
-                        : "Open Arena · 42,168 Playing"}
+                        ? "Bike Racing · Lean & Boost"
+                        : "Sprints · Test Your Reflexes"}
                     </span>
                     <SFArrowUpRightIcon className="w-3.5 h-3.5 text-[#0A84FF] shrink-0" />
                   </Link>

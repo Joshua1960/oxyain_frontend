@@ -49,6 +49,7 @@ Apple's HIG is a platform guideline, not a code-based token system: it stresses 
 - Emulate **Dynamic Type** with rem-based sizes (never fixed px) so text scales with the user's browser/OS font size. Map styles to Tailwind classes or theme tokens (e.g. `text-[2.125rem]` for Large Title, `text-[1.0625rem]` for Body).
 - Default styles (at default size): Large Title 34, Title 1 28, Title 2 22, Title 3 20, Headline 17 semibold, Body 17, Callout 16, Subhead 15, Footnote 13, Caption 1 12, Caption 2 11.
 - Minimum practical size ~11pt; body 17pt. Layouts must survive the largest accessibility sizes (wrap, stack vertically, never truncate essential text).
+- Web typography scale (enforced in `app/globals.css` `@layer base`): H1 `24–30px` mobile / `32–36px` desktop (`40–64px+` landing); H2 `20–24px` mobile / `24–30px` desktop; H3 `18–20px` mobile / `20–24px` desktop; Body `16px`; Inputs `16px` on mobile (prevents iOS Safari auto-zoom); Buttons/Nav `14–16px`; Captions/Microcopy `12–14px`.
 
 ## Color
 - Emulate **semantic system colors** with CSS variables (e.g. `--label`, `--secondary-label`, `--system-background`, `--secondary-system-background`, `--separator`, `--tint`) defined for light and dark (`prefers-color-scheme` / `.dark`) and `prefers-contrast: more`, exposed as Tailwind theme colors. Never hard-code one-off hex values in components.

@@ -7,8 +7,8 @@ import {
   SFBoltIcon,
   SFBooksIcon,
   SFBrainIcon,
-  SFFlameIcon,
   SFHouseIcon,
+  SFPersonIcon,
 } from "@/components/icons/SFSymbols";
 
 const TAB_ITEMS = [
@@ -16,7 +16,7 @@ const TAB_ITEMS = [
   { href: "/play", label: "3D Race", Icon: SFBoltIcon },
   { href: "/games/logic-memory", label: "Logic", Icon: SFBrainIcon },
   { href: "/games/subject", label: "Subjects", Icon: SFBooksIcon },
-  { href: "/streaks", label: "Streaks", Icon: SFFlameIcon },
+  { href: "/profile", label: "Profile", Icon: SFPersonIcon },
 ];
 
 export function IOSTabBar({ hideAt = "lg" }: { hideAt?: "md" | "lg" }) {

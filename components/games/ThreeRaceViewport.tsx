@@ -30,7 +30,7 @@ interface FormulaActor {
 }
 
 interface SprinterActor {
-  kind: "sprinting" | "hurdles";
+  kind: "sprinting";
   root: THREE.Group;
   torsoGroup: THREE.Group;
   leftShoulder: THREE.Group;
@@ -44,7 +44,18 @@ interface SprinterActor {
   prevLane: number;
 }
 
-type SceneActor = FormulaActor | SprinterActor;
+interface BikeActor {
+  kind: "bike";
+  root: THREE.Group;
+  bodyTiltGroup: THREE.Group;
+  wheels: THREE.Group[];
+  flameMesh: THREE.Mesh;
+  underglowLight: THREE.PointLight;
+  prevLane: number;
+  wheelAngle: number;
+}
+
+type SceneActor = FormulaActor | SprinterActor | BikeActor;
 
 function createMicroReliefBumpTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -110,7 +121,7 @@ function createTrackSurfaceTexture(
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
-    const isFormula = discipline === "racing";
+    const isFormula = discipline === "racing" || discipline === "bike";
     // Base tarmac or Olympic Mondo cobalt track
     ctx.fillStyle = isFormula ? "#151922" : "#0e4484";
     ctx.fillRect(0, 0, width, height);
@@ -485,7 +496,7 @@ function buildFormulaActor(
 }
 
 function buildSprinterActor(
-  discipline: "sprinting" | "hurdles",
+  discipline: "sprinting",
   colorHex: string,
   accentHex: string
 ): SprinterActor {
@@ -648,56 +659,177 @@ function buildSprinterActor(
   };
 }
 
-function buildChampionshipHurdle(width: number): THREE.Group {
-  const group = new THREE.Group();
-  const metalMat = new THREE.MeshStandardMaterial({
-    color: 0xdbe4f0,
-    metalness: 0.75,
-    roughness: 0.25,
+function buildBikeActor(
+  colorHex: string,
+  accentHex: string,
+  carbonMat: THREE.MeshStandardMaterial,
+  tireMat: THREE.MeshStandardMaterial,
+  rimMat: THREE.MeshStandardMaterial
+): BikeActor {
+  const root = new THREE.Group();
+  const bodyTiltGroup = new THREE.Group();
+  root.add(bodyTiltGroup);
+
+  const paintMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(colorHex),
+    roughness: 0.22,
+    metalness: 0.65,
   });
-
-  // Top bar striped texture look using alternating bars
-  const barWidth = width * 0.9;
-  const topBar = new THREE.Mesh(
-    new THREE.BoxGeometry(barWidth, 0.11, 0.06),
-    new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
-  );
-  topBar.position.y = 0.98;
-  topBar.castShadow = true;
-  group.add(topBar);
-
-  // Red/amber accent end caps & posts
   const accentMat = new THREE.MeshStandardMaterial({
-    color: 0xff453a,
-    roughness: 0.35,
+    color: new THREE.Color(accentHex),
+    roughness: 0.28,
+    metalness: 0.45,
   });
-  for (const frac of [-0.42, -0.18, 0.18, 0.42]) {
-    const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.114, 0.065),
-      accentMat
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x0f172a,
+    roughness: 0.08,
+    metalness: 0.9,
+  });
+
+  // Wheels (front & rear sportbike slicks)
+  const wheels: THREE.Group[] = [];
+  const wheelCoords = [
+    { z: -0.95, r: 0.36, w: 0.16 },
+    { z: 0.9, r: 0.38, w: 0.22 },
+  ];
+  for (const wc of wheelCoords) {
+    const wheelGroup = new THREE.Group();
+    wheelGroup.position.set(0, wc.r, wc.z);
+    const tire = new THREE.Mesh(
+      new THREE.CylinderGeometry(wc.r, wc.r, wc.w, 24),
+      tireMat
     );
-    stripe.position.set(barWidth * frac, 0.98, 0);
-    group.add(stripe);
+    tire.rotation.z = Math.PI / 2;
+    tire.castShadow = true;
+    wheelGroup.add(tire);
+    const rim = new THREE.Mesh(
+      new THREE.CylinderGeometry(wc.r * 0.6, wc.r * 0.6, wc.w + 0.02, 16),
+      rimMat
+    );
+    rim.rotation.z = Math.PI / 2;
+    wheelGroup.add(rim);
+    const spoke = new THREE.Mesh(
+      new THREE.BoxGeometry(wc.w + 0.04, wc.r * 1.15, 0.06),
+      paintMat
+    );
+    wheelGroup.add(spoke);
+    bodyTiltGroup.add(wheelGroup);
+    wheels.push(wheelGroup);
   }
 
-  for (const side of [-1, 1]) {
-    const post = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 1.0, 0.06),
-      metalMat
-    );
-    post.position.set(side * (barWidth * 0.48), 0.5, 0);
-    post.castShadow = true;
-    group.add(post);
+  // Chassis, fairing, windscreen & tail
+  const chassis = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.44, 1.55),
+    carbonMat
+  );
+  chassis.position.set(0, 0.66, 0.02);
+  chassis.castShadow = true;
+  bodyTiltGroup.add(chassis);
 
-    const foot = new THREE.Mesh(
-      new THREE.BoxGeometry(0.08, 0.05, 0.52),
-      metalMat
-    );
-    foot.position.set(side * (barWidth * 0.48), 0.025, 0.16);
-    group.add(foot);
-  }
+  const tank = new THREE.Mesh(
+    new THREE.BoxGeometry(0.52, 0.34, 0.88),
+    paintMat
+  );
+  tank.position.set(0, 0.94, -0.05);
+  tank.castShadow = true;
+  bodyTiltGroup.add(tank);
 
-  return group;
+  const nose = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.36, 0.68),
+    paintMat
+  );
+  nose.position.set(0, 0.88, -0.78);
+  nose.rotation.x = 0.25;
+  nose.castShadow = true;
+  bodyTiltGroup.add(nose);
+
+  const windscreen = new THREE.Mesh(
+    new THREE.BoxGeometry(0.38, 0.26, 0.34),
+    glassMat
+  );
+  windscreen.position.set(0, 1.14, -0.7);
+  windscreen.rotation.x = -0.62;
+  bodyTiltGroup.add(windscreen);
+
+  const tail = new THREE.Mesh(
+    new THREE.BoxGeometry(0.38, 0.22, 0.72),
+    accentMat
+  );
+  tail.position.set(0, 0.98, 0.76);
+  tail.rotation.x = -0.18;
+  tail.castShadow = true;
+  bodyTiltGroup.add(tail);
+
+  // Handlebars
+  const bar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.035, 0.035, 0.76, 10),
+    rimMat
+  );
+  bar.rotation.z = Math.PI / 2;
+  bar.position.set(0, 1.04, -0.58);
+  bodyTiltGroup.add(bar);
+
+  // Tucked aerodynamic rider
+  const riderSuitMat = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.5,
+    metalness: 0.2,
+  });
+  const torso = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.34, 0.72),
+    riderSuitMat
+  );
+  torso.position.set(0, 1.24, 0.16);
+  torso.rotation.x = 0.48;
+  torso.castShadow = true;
+  bodyTiltGroup.add(torso);
+
+  const helmet = new THREE.Mesh(
+    new THREE.SphereGeometry(0.21, 18, 16),
+    accentMat
+  );
+  helmet.position.set(0, 1.44, -0.22);
+  helmet.castShadow = true;
+  bodyTiltGroup.add(helmet);
+
+  const visor = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.12, 0.14),
+    glassMat
+  );
+  visor.position.set(0, 1.45, -0.37);
+  bodyTiltGroup.add(visor);
+
+  // Tail exhaust nitro flame
+  const flameMesh = new THREE.Mesh(
+    new THREE.ConeGeometry(0.14, 1.15, 12),
+    new THREE.MeshBasicMaterial({
+      color: 0x30d158,
+      transparent: true,
+      opacity: 0,
+    })
+  );
+  flameMesh.rotation.x = Math.PI / 2;
+  flameMesh.position.set(0, 0.88, 1.65);
+  bodyTiltGroup.add(flameMesh);
+
+  const underglowLight = new THREE.PointLight(
+    new THREE.Color(colorHex),
+    0,
+    6
+  );
+  underglowLight.position.set(0, 0.28, 0);
+  bodyTiltGroup.add(underglowLight);
+
+  return {
+    kind: "bike",
+    root,
+    bodyTiltGroup,
+    wheels,
+    flameMesh,
+    underglowLight,
+    prevLane: 0,
+    wheelAngle: 0,
+  };
 }
 
 export function ThreeRaceViewport({
@@ -705,7 +837,6 @@ export function ThreeRaceViewport({
   discipline,
   trackDistanceM,
   laneCount,
-  hurdlePositionsM,
   isReplayMode = false,
   matchInstanceKey = 0,
 }: ThreeRaceViewportProps) {
@@ -976,13 +1107,6 @@ export function ThreeRaceViewport({
       floodPairs.push(pairGroup);
     }
 
-    // Hurdle gates if in Hurdles discipline
-    for (const hPos of hurdlePositionsM) {
-      const hurdle = buildChampionshipHurdle(trackWidth);
-      hurdle.position.set(0, 0, -hPos);
-      scene.add(hurdle);
-    }
-
     // Shared Materials for racers
     const carbonMat = new THREE.MeshStandardMaterial({
       map: carbonTex,
@@ -1009,6 +1133,8 @@ export function ThreeRaceViewport({
       const actor: SceneActor =
         discipline === "racing"
           ? buildFormulaActor(p.colorHex, p.accentHex, carbonMat, tireMat, rimMat)
+          : discipline === "bike"
+          ? buildBikeActor(p.colorHex, p.accentHex, carbonMat, tireMat, rimMat)
           : buildSprinterActor(discipline, p.colorHex, p.accentHex);
 
       actor.prevLane = p.lane;
@@ -1089,10 +1215,48 @@ export function ThreeRaceViewport({
               dt * 10
             );
           }
+        } else if (actor.kind === "bike") {
+          actor.root.position.set(laneX, 0, zPos);
+
+          // Deep MotoGP-style lean when weaving lanes + subtle wheelie pitch on boost
+          const targetRoll = THREE.MathUtils.clamp(-laneVel * 0.14, -0.52, 0.52);
+          const pitchBias = p.isBoosting ? 0.085 : p.stumbleTimerSec > 0 ? -0.05 : 0;
+          actor.bodyTiltGroup.rotation.z = THREE.MathUtils.lerp(
+            actor.bodyTiltGroup.rotation.z,
+            targetRoll,
+            Math.min(1, dt * 11)
+          );
+          actor.bodyTiltGroup.rotation.x = THREE.MathUtils.lerp(
+            actor.bodyTiltGroup.rotation.x,
+            pitchBias,
+            Math.min(1, dt * 10)
+          );
+
+          // Spin sportbike wheels smoothly
+          const wheelSpinDelta = p.speedKmh * 0.22 * dt;
+          actor.wheelAngle += wheelSpinDelta;
+          for (const w of actor.wheels) {
+            w.rotation.x = -actor.wheelAngle;
+          }
+
+          const baseHumanGlow = p.isHuman ? 1.55 : 0;
+          const flameMat = actor.flameMesh.material as THREE.MeshBasicMaterial;
+          if (p.isBoosting && !isReplayMode) {
+            const flicker = 0.85 + Math.sin(nowMs * 0.05) * 0.22;
+            flameMat.opacity = 0.86;
+            actor.flameMesh.scale.set(1, flicker, 1);
+            actor.underglowLight.intensity = 3.8;
+          } else {
+            flameMat.opacity = THREE.MathUtils.lerp(flameMat.opacity, 0, dt * 12);
+            actor.underglowLight.intensity = THREE.MathUtils.lerp(
+              actor.underglowLight.intensity,
+              baseHumanGlow,
+              dt * 10
+            );
+          }
         } else {
-          // Articulated Sprinter & Hurdler animation
-          const jumpHeight = p.jumpPhase * 1.15;
-          actor.root.position.set(laneX, jumpHeight, zPos);
+          // Articulated Sprinter animation
+          actor.root.position.set(laneX, 0, zPos);
 
           const cadenceSpeed =
             state.status === "playing" && !isReplayMode
@@ -1260,7 +1424,6 @@ export function ThreeRaceViewport({
     discipline,
     trackDistanceM,
     laneCount,
-    hurdlePositionsM,
     matchRef,
     isReplayMode,
     matchInstanceKey,

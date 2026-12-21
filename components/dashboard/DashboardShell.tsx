@@ -12,9 +12,9 @@ import {
   SFBooksIcon,
   SFBrainIcon,
   SFChevronRightIcon,
-  SFFlameIcon,
   SFHouseIcon,
   SFMoonIcon,
+  SFPersonIcon,
   SFSidebarIcon,
   SFSunIcon,
 } from "@/components/icons/SFSymbols";
@@ -57,9 +57,9 @@ const PRIMARY_SIDEBAR_LINKS: SidebarLink[] = [
 
 const REWARDS_SIDEBAR_LINKS: SidebarLink[] = [
   {
-    href: "/streaks",
-    label: "Daily Streaks",
-    Icon: SFFlameIcon,
+    href: "/profile",
+    label: "Profile",
+    Icon: SFPersonIcon,
   },
   // {
   //   href: "/challenges",
@@ -226,7 +226,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
         <div>
           {!isCompact && (
             <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
-              Rewards
+              Account
             </p>
           )}
           <div className="space-y-1 rounded-2xl bg-[var(--ios-elevated)]/55 p-1 border border-[var(--ios-glass-border)]">
@@ -341,7 +341,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
   );
 
   return (
-    <div className="min-h-dvh bg-[var(--ios-bg-app)] text-[var(--ios-label)] flex flex-col lg:flex-row">
+    <div className="min-h-dvh oxyain-gamified-bg text-[var(--ios-label)] flex flex-col lg:flex-row">
       {/* Desktop Split Sidebar (lg and up) */}
       <aside
         aria-label="Oxyain Application Sidebar"

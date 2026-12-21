@@ -4,11 +4,8 @@ import React from "react";
 import { SPORT_CONFIGS, type MatchState } from "@/lib/game/rules";
 import {
   SFArrowCounterClockwiseIcon,
-  SFBoltIcon,
-  SFCheckSealIcon,
   SFPlayIcon,
   SFSparklesIcon,
-  SFTrophyIcon,
 } from "@/components/icons/SFSymbols";
 
 interface ArenaStatusSheetProps {
@@ -49,21 +46,9 @@ export function ArenaStatusSheet({
       aria-label={isFinished ? "Tournament Results" : "Match Paused"}
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/68 backdrop-blur-md p-3 xs:p-4"
     >
-      <div className="w-full max-w-lg max-h-[88dvh] overflow-y-auto no-scrollbar rounded-[28px] bg-[#101824] border border-white/16 p-5 sm:p-6 text-white shadow-[0_28px_80px_rgba(0,0,0,0.72)]">
+      <div className="w-full max-w-lg max-h-[88dvh] overflow-y-auto no-scrollbar rounded-[28px] bg-[#000000] border border-white/16 p-5 sm:p-6 text-white shadow-[0_28px_80px_rgba(0,0,0,0.85)]">
         {/* Header */}
         <div className="text-center">
-          <div className="mx-auto mb-3 inline-flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#0A84FF]/18 border border-[#0A84FF]/40 text-[#0A84FF]">
-            {isFinished ? (
-              isWinner ? (
-                <SFTrophyIcon className="w-7 h-7" />
-              ) : (
-                <SFCheckSealIcon className="w-7 h-7" />
-              )
-            ) : (
-              <SFBoltIcon className="w-7 h-7" />
-            )}
-          </div>
-
           <p className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
             {SPORT_CONFIGS[match.discipline].title}
           </p>
