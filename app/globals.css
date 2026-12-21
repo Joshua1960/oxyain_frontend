@@ -4,16 +4,16 @@
 [data-theme="dark"] {
   color-scheme: dark;
   --ios-bg: #000000;
-  --ios-bg-secondary: #0b141e;
-  --ios-bg-app: #0c1621;
-  --ios-bg-sidebar: #09131d;
-  --ios-elevated: #14202c;
-  --ios-elevated-secondary: #1c2b3a;
-  --ios-elevated-card: #1c1c1e;
-  --ios-elevated-card-hover: #2c2c2e;
-  --ios-surface-pill: rgba(28, 28, 30, 0.84);
-  --ios-glass-bg: rgba(20, 24, 30, 0.74);
-  --ios-glass-border: rgba(255, 255, 255, 0.1);
+  --ios-bg-secondary: #000000;
+  --ios-bg-app: #000000;
+  --ios-bg-sidebar: #000000;
+  --ios-elevated: #121214;
+  --ios-elevated-secondary: #1c1c1e;
+  --ios-elevated-card: #141416;
+  --ios-elevated-card-hover: #242426;
+  --ios-surface-pill: rgba(28, 28, 30, 0.88);
+  --ios-glass-bg: rgba(10, 10, 12, 0.82);
+  --ios-glass-border: rgba(255, 255, 255, 0.11);
   --ios-glass-highlight: rgba(255, 255, 255, 0.06);
   --ios-label: #ffffff;
   --ios-label-secondary: rgba(235, 235, 245, 0.7);
@@ -94,7 +94,7 @@ body {
 }
 
 .ios-tab-bar {
-  background: rgba(12, 16, 22, 0.86);
+  background: rgba(0, 0, 0, 0.88);
   backdrop-filter: saturate(180%) blur(28px);
   -webkit-backdrop-filter: saturate(180%) blur(28px);
   border-top: 1px solid rgba(255, 255, 255, 0.12);

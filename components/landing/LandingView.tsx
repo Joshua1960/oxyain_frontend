@@ -854,7 +854,7 @@ export function LandingView() {
           </div>
         </footer>
 
-        <IOSTabBar />
+        <IOSTabBar hideAt="md" />
       </div>
     </MotionConfig>
   );

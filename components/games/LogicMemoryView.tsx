@@ -111,11 +111,11 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "number-series": {
     bgClass: "bg-[linear-gradient(160deg,#F5A623_0%,#C97600_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-2 gap-3 drop-shadow-[0_16px_26px_rgba(0,0,0,0.32)]">
+      <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 sm:gap-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.3)]">
         {["2", "6", "18", "?"].map((n, i) => (
           <span
             key={i}
-            className={`h-16 w-16 rounded-2xl flex items-center justify-center font-mono text-[1.625rem] font-extrabold ${
+            className={`h-10 w-10 sm:h-16 sm:w-16 rounded-xl sm:rounded-2xl flex items-center justify-center font-mono text-[1rem] sm:text-[1.625rem] font-extrabold ${
               n === "?"
                 ? "bg-white text-[#C97600]"
                 : "bg-black/25 text-white border border-white/25"
@@ -130,11 +130,11 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "numerical-matrix": {
     bgClass: "bg-[linear-gradient(160deg,#2D6DF6_0%,#153B96_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-3 gap-2 drop-shadow-[0_16px_26px_rgba(0,0,0,0.34)]">
+      <div aria-hidden="true" className="grid grid-cols-3 gap-1 sm:gap-2 drop-shadow-[0_14px_22px_rgba(0,0,0,0.32)]">
         {["3", "5", "8", "4", "6", "10", "7", "2", "?"].map((v, i) => (
           <span
             key={i}
-            className={`h-11 w-11 rounded-xl flex items-center justify-center font-mono text-[1.125rem] font-extrabold ${
+            className={`h-7 w-7 sm:h-11 sm:w-11 rounded-md sm:rounded-xl flex items-center justify-center font-mono text-[0.75rem] sm:text-[1.125rem] font-extrabold ${
               v === "?"
                 ? "bg-[#FFD60A] text-[#0B1620]"
                 : "bg-white/20 text-white border border-white/20"
@@ -149,18 +149,18 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "backward-span": {
     bgClass: "bg-[linear-gradient(160deg,#8A4EC2_0%,#52257D_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="flex flex-col items-center gap-3 drop-shadow-[0_16px_26px_rgba(0,0,0,0.34)]">
-        <div className="flex items-center gap-2">
+      <div aria-hidden="true" className="flex flex-col items-center gap-1.5 sm:gap-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.32)]">
+        <div className="flex items-center gap-1 sm:gap-2">
           {["9", "4", "7"].map((d, i) => (
             <span
               key={i}
-              className="h-12 w-12 rounded-2xl bg-white text-[#52257D] font-mono text-[1.5rem] font-extrabold flex items-center justify-center"
+              className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-2xl bg-white text-[#52257D] font-mono text-[0.9375rem] sm:text-[1.5rem] font-extrabold flex items-center justify-center"
             >
               {d}
             </span>
           ))}
         </div>
-        <span className="text-[1.375rem] font-bold tracking-widest text-white/90">
+        <span className="text-[0.875rem] sm:text-[1.375rem] font-bold tracking-widest text-white/90">
           ← ← ←
         </span>
       </div>
@@ -169,11 +169,11 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "pattern-pulse": {
     bgClass: "bg-[linear-gradient(160deg,#E63958_0%,#9E1B36_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-2 gap-3 rotate-45 p-3 drop-shadow-[0_16px_26px_rgba(0,0,0,0.34)]">
+      <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 sm:gap-3 rotate-45 p-1.5 sm:p-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.32)]">
         {[true, false, false, true].map((lit, i) => (
           <span
             key={i}
-            className={`h-12 w-12 rounded-xl border-2 ${
+            className={`h-7 w-7 sm:h-12 sm:w-12 rounded-md sm:rounded-xl border-2 ${
               lit
                 ? "bg-[#FFE082] border-white"
                 : "bg-white/20 border-white/30"
@@ -186,16 +186,16 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "number-analogies": {
     bgClass: "bg-[linear-gradient(160deg,#0EA5E9_0%,#0369A1_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="flex flex-col items-center gap-2.5 drop-shadow-[0_16px_24px_rgba(0,0,0,0.32)]">
-        <div className="flex items-center gap-2 font-mono font-extrabold">
-          <span className="h-12 w-12 rounded-2xl bg-white/20 border border-white/25 text-white text-[1.375rem] flex items-center justify-center">3</span>
-          <span className="text-white/80 text-[1.5rem]">:</span>
-          <span className="h-12 w-12 rounded-2xl bg-white text-[#0369A1] text-[1.375rem] flex items-center justify-center">9</span>
+      <div aria-hidden="true" className="flex flex-col items-center gap-1.5 sm:gap-2.5 drop-shadow-[0_14px_22px_rgba(0,0,0,0.3)]">
+        <div className="flex items-center gap-1 sm:gap-2 font-mono font-extrabold">
+          <span className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-2xl bg-white/20 border border-white/25 text-white text-[0.9375rem] sm:text-[1.375rem] flex items-center justify-center">3</span>
+          <span className="text-white/80 text-[1rem] sm:text-[1.5rem]">:</span>
+          <span className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-2xl bg-white text-[#0369A1] text-[0.9375rem] sm:text-[1.375rem] flex items-center justify-center">9</span>
         </div>
-        <div className="flex items-center gap-2 font-mono font-extrabold">
-          <span className="h-12 w-12 rounded-2xl bg-white/20 border border-white/25 text-white text-[1.375rem] flex items-center justify-center">5</span>
-          <span className="text-white/80 text-[1.5rem]">:</span>
-          <span className="h-12 w-12 rounded-2xl bg-[#FFD60A] text-[#0B1620] text-[1.375rem] flex items-center justify-center">?</span>
+        <div className="flex items-center gap-1 sm:gap-2 font-mono font-extrabold">
+          <span className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-2xl bg-white/20 border border-white/25 text-white text-[0.9375rem] sm:text-[1.375rem] flex items-center justify-center">5</span>
+          <span className="text-white/80 text-[1rem] sm:text-[1.5rem]">:</span>
+          <span className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-2xl bg-[#FFD60A] text-[#0B1620] text-[0.9375rem] sm:text-[1.375rem] flex items-center justify-center">?</span>
         </div>
       </div>
     ),
@@ -203,18 +203,18 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "digit-span": {
     bgClass: "bg-[linear-gradient(160deg,#10B981_0%,#047857_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="flex flex-col items-center gap-3 drop-shadow-[0_16px_24px_rgba(0,0,0,0.32)]">
-        <div className="flex items-center gap-2">
+      <div aria-hidden="true" className="flex flex-col items-center gap-1.5 sm:gap-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.3)]">
+        <div className="flex items-center gap-1 sm:gap-2">
           {["1", "5", "8"].map((d, i) => (
             <span
               key={i}
-              className="h-12 w-12 rounded-2xl bg-white text-[#047857] font-mono text-[1.5rem] font-extrabold flex items-center justify-center"
+              className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-2xl bg-white text-[#047857] font-mono text-[0.9375rem] sm:text-[1.5rem] font-extrabold flex items-center justify-center"
             >
               {d}
             </span>
           ))}
         </div>
-        <span className="text-[1.375rem] font-bold tracking-widest text-white/90">
+        <span className="text-[0.875rem] sm:text-[1.375rem] font-bold tracking-widest text-white/90">
           → → →
         </span>
       </div>
@@ -223,22 +223,22 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "odd-one-out": {
     bgClass: "bg-[linear-gradient(160deg,#EC4899_0%,#9D174D_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-2 gap-3 drop-shadow-[0_16px_24px_rgba(0,0,0,0.32)]">
-        <span className="h-14 w-14 rounded-full bg-white/25 border border-white/30" />
-        <span className="h-14 w-14 rounded-full bg-white/25 border border-white/30" />
-        <span className="h-14 w-14 rounded-full bg-white/25 border border-white/30" />
-        <span className="h-14 w-14 rounded-2xl bg-[#FFD60A] border-2 border-white rotate-12" />
+      <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 sm:gap-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.3)]">
+        <span className="h-9 w-9 sm:h-14 sm:w-14 rounded-full bg-white/25 border border-white/30" />
+        <span className="h-9 w-9 sm:h-14 sm:w-14 rounded-full bg-white/25 border border-white/30" />
+        <span className="h-9 w-9 sm:h-14 sm:w-14 rounded-full bg-white/25 border border-white/30" />
+        <span className="h-9 w-9 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl bg-[#FFD60A] border-2 border-white rotate-12" />
       </div>
     ),
   },
   "missing-operator": {
     bgClass: "bg-[linear-gradient(160deg,#1E293B_0%,#0F172A_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-2 gap-3 drop-shadow-[0_16px_24px_rgba(0,0,0,0.38)]">
+      <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 sm:gap-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.35)]">
         {["+", "−", "×", "÷"].map((op, i) => (
           <span
             key={op}
-            className={`h-14 w-14 rounded-2xl flex items-center justify-center font-mono text-[1.875rem] font-extrabold ${
+            className={`h-9 w-9 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl flex items-center justify-center font-mono text-[1.125rem] sm:text-[1.875rem] font-extrabold ${
               i === 2
                 ? "bg-[#FF9F0A] text-[#0B0D12]"
                 : "bg-white/15 text-white border border-white/20"
@@ -335,22 +335,22 @@ export function LogicMemoryView() {
               <Link
                 key={game.slug}
                 href={`/games/${game.slug}`}
-                className={`group aspect-[9/16] rounded-[22px] p-5 sm:p-6 flex flex-col justify-between text-center shadow-[0_16px_40px_rgba(0,0,0,0.26)] transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${visual.bgClass}`}
+                className={`group aspect-[9/16] rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-6 flex flex-col justify-between text-center shadow-[0_16px_40px_rgba(0,0,0,0.26)] transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${visual.bgClass}`}
               >
-                <div className="space-y-1">
-                  <h2 className="font-display text-[1.25rem] font-bold tracking-tight text-white leading-tight">
+                <div className="space-y-0.5">
+                  <h2 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-bold tracking-tight text-white leading-tight">
                     {game.title}
                   </h2>
-                  <p className="text-[0.75rem] font-medium text-white/70">
-                    {game.category} · +{game.xpReward} XP
+                  <p className="text-[0.75rem] font-medium text-white/75">
+                    {game.category}
                   </p>
                 </div>
 
-                <div className="my-auto py-4 flex items-center justify-center transition-transform duration-300 ios-spring group-hover:scale-105">
+                <div className="my-auto py-2 sm:py-4 flex items-center justify-center transition-transform duration-300 ios-spring group-hover:scale-105">
                   {visual.renderArt()}
                 </div>
 
-                <p className="text-[0.8125rem] leading-relaxed text-white/85 text-left line-clamp-3">
+                <p className="text-[0.75rem] sm:text-[0.8125rem] leading-relaxed text-white/85 text-left line-clamp-3">
                   {game.description}
                 </p>
               </Link>

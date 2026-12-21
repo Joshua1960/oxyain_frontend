@@ -170,7 +170,7 @@ export function SubjectGamesView() {
                     {game.title}
                   </h2>
                   <p className="text-[0.75rem] font-medium text-white/75">
-                    {game.category} · +{game.xpReward} XP
+                    {game.category}
                   </p>
                 </div>
 

@@ -610,7 +610,7 @@ export function WaitlistView() {
           </div>
         </footer>
 
-        <IOSTabBar />
+        <IOSTabBar hideAt="md" />
       </div>
     </MotionConfig>
   );
