@@ -499,14 +499,14 @@ export function DashboardView() {
                       <button
                         type="button"
                         onClick={() => claimChallenge(ch.id, ch.xpReward)}
-                        className="min-h-[40px] rounded-full bg-[#FF9F0A] hover:bg-[#FFB340] text-[#0B0D12] px-4 text-[0.8125rem] font-bold shrink-0 cursor-pointer"
+                        className="oxyain-btn-play min-h-[40px] px-4 text-[0.8125rem] shrink-0 cursor-pointer"
                       >
                         Claim +{ch.xpReward}
                       </button>
                     ) : (
                       <Link
                         href={`/games/${ch.gameSlug}`}
-                        className="min-h-[40px] inline-flex items-center rounded-full bg-[var(--ios-elevated-secondary)] hover:bg-[#FF9F0A] hover:text-[#0B0D12] text-[var(--ios-label)] px-4 text-[0.8125rem] font-semibold shrink-0 transition-colors"
+                        className="oxyain-btn-play min-h-[40px] px-4 text-[0.8125rem] shrink-0"
                       >
                         Play
                       </Link>

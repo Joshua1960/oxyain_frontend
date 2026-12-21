@@ -26,14 +26,6 @@ import {
   SFSearchIcon,
 } from "@/components/icons/SFSymbols";
 
-const NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/subjects", label: "Subjects" },
-  { href: "/games", label: "Games" },
-  { href: "/waitlist", label: "Waitlist" },
-  { href: "/about", label: "About" },
-];
-
 export function LandingView() {
   const { setSpotlightOpen, user } = useOxyain();
   const [activeFanIdx, setActiveFanIdx] = useState(2);
@@ -77,30 +69,6 @@ export function LandingView() {
                 <span className="h-1 w-1 rounded-full bg-current" />
               </div>
             </div>
-
-            {/* Center: Floating Apple Glass Pill Nav */}
-            <nav
-              aria-label="Primary navigation"
-              className="hidden md:flex items-center gap-1 rounded-full bg-[#1C1C1E]/90 border border-white/[0.1] px-1.5 py-1 shadow-[0_8px_30px_rgba(0,0,0,0.45)]"
-            >
-              {NAV_LINKS.map((link) => {
-                const isHome = link.href === "/";
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    aria-current={isHome ? "page" : undefined}
-                    className={`rounded-full px-5 py-1.5 text-[13px] font-medium transition-colors ${
-                      isHome
-                        ? "bg-white/[0.12] text-white"
-                        : "text-white/70 hover:text-white hover:bg-white/[0.06]"
-                    }`}
-                  >
-                    {link.label}
-                  </Link>
-                );
-              })}
-            </nav>
 
             {/* Right: Dots + Dashboard link + Signup pill + Search */}
             <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
@@ -191,18 +159,10 @@ export function LandingView() {
               >
                 <Link
                   href={user.isSignedIn ? "/dashboard" : "/auth?mode=signup"}
-                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-semibold text-[0.9375rem] sm:text-[1rem] px-7 min-h-[48px] shadow-[0_12px_32px_rgba(10,132,255,0.4)] transition-transform duration-200 ios-spring active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="oxyain-btn-play ios-touch w-full xs:w-auto text-[0.9375rem] sm:text-[1rem] px-8 min-h-[48px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  <SFPlayIcon className="w-4 h-4" />
+                  <SFPlayIcon className="w-4 h-4 text-[#FF9F0A]" />
                   <span>Start Playing</span>
-                </Link>
-
-                <Link
-                  href="/play"
-                  className="ios-touch w-full xs:w-auto inline-flex items-center justify-center gap-1.5 rounded-full bg-white/[0.1] hover:bg-white/[0.16] border border-white/[0.16] text-white font-semibold text-[0.9375rem] px-6 min-h-[48px] backdrop-blur-md transition-transform duration-200 ios-spring active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-                >
-                  <span>3D Racing Games</span>
-                  <SFArrowUpRightIcon className="w-4 h-4 text-white/75" />
                 </Link>
               </motion.div>
 

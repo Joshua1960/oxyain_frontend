@@ -227,9 +227,9 @@ export function StreaksView() {
 
           <Link
             href="/games/number-rush"
-            className="ios-touch w-full xs:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] px-6 min-h-[46px] transition-transform duration-200 ios-spring active:scale-95"
+            className="oxyain-btn-play ios-touch w-full xs:w-auto text-[0.9375rem] px-6 min-h-[46px]"
           >
-            <SFPlayIcon className="w-4 h-4" />
+            <SFPlayIcon className="w-4 h-4 text-[#FF9F0A]" />
             <span>Play Today</span>
           </Link>
         </div>

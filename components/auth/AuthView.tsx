@@ -134,7 +134,7 @@ export function AuthView({
   };
 
   return (
-    <div className="relative min-h-dvh w-full overflow-hidden bg-[#020A0D] text-white flex flex-col">
+    <div className="relative h-dvh w-full overflow-hidden bg-[#020A0D] text-white flex flex-col">
       {/* Moody Teal Atmospheric Background & Overhead Light Rays */}
       <div
         aria-hidden="true"
@@ -146,39 +146,39 @@ export function AuthView({
       />
 
       {/* Top Bar: Oxyain Logo */}
-      <header className="relative z-10 w-full max-w-[1280px] mx-auto ios-px-responsive pt-[max(20px,env(safe-area-inset-top))] pb-2 flex items-center justify-between">
+      <header className="relative z-10 w-full max-w-[1280px] mx-auto ios-px-responsive pt-[max(12px,env(safe-area-inset-top))] pb-1 flex items-center justify-between shrink-0">
         <Link
           href="/"
           aria-label="Oxyain Home"
-          className="ios-touch inline-flex items-center text-[19px] sm:text-[21px] font-extrabold text-white hover:opacity-90 transition-opacity"
+          className="ios-touch inline-flex items-center text-[17px] sm:text-[19px] font-extrabold text-white hover:opacity-90 transition-opacity"
         >
           <OxyainLogo forceDark />
         </Link>
 
         <Link
           href="/dashboard"
-          className="text-[0.875rem] font-medium text-white/65 hover:text-white transition-colors min-h-[44px] inline-flex items-center"
+          className="text-[0.8125rem] font-medium text-white/65 hover:text-white transition-colors min-h-[40px] inline-flex items-center"
         >
           Continue as Guest
         </Link>
       </header>
 
       {/* Center Stage */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center ios-px-responsive py-8 sm:py-12">
+      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center ios-px-responsive py-2 sm:py-4">
         {/* Custom Gradient Headline */}
-        <div className="text-center max-w-2xl mb-8 sm:mb-10">
-          <h1 className="font-display font-bold tracking-tight leading-[1.08] text-[clamp(2rem,6vw,3.35rem)]">
+        <div className="text-center max-w-xl mb-4 sm:mb-6">
+          <h1 className="font-display font-bold tracking-tight leading-[1.08] text-[clamp(1.5rem,3.6vw,2.45rem)]">
             <span className="block bg-gradient-to-b from-white via-[#D8F3F4] to-[#58AEB3] bg-clip-text text-transparent">
               Play with Focus
             </span>
-            <span className="block bg-gradient-to-r from-[#22B8CF] via-[#3CD2D8] to-[#1FA3A8] bg-clip-text text-transparent mt-0.5">
+            <span className="block bg-gradient-to-r from-[#22B8CF] via-[#3CD2D8] to-[#1FA3A8] bg-clip-text text-transparent">
               Master Every Mind
             </span>
           </h1>
         </div>
 
         {/* Auth Card + Subtle Flanking Circuit Lines */}
-        <div className="relative w-full max-w-[400px] flex items-center justify-center">
+        <div className="relative w-full max-w-[368px] flex items-center justify-center">
           {/* Left decorative line */}
           <svg
             aria-hidden="true"
@@ -234,13 +234,13 @@ export function AuthView({
           {/* Card */}
           <form
             onSubmit={handleSubmit}
-            className="w-full rounded-[24px] bg-[#0B1014]/92 backdrop-blur-xl border border-teal-400/22 shadow-[0_24px_80px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.06)] p-6 sm:p-8 space-y-4"
+            className="w-full rounded-[22px] bg-[#0B1014]/92 backdrop-blur-xl border border-teal-400/22 shadow-[0_24px_80px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.06)] p-5 sm:p-6 space-y-3"
           >
-            <div className="text-center space-y-1 pb-2">
-              <h2 className="font-display text-[1.5rem] font-bold tracking-tight text-white">
+            <div className="text-center space-y-0.5 pb-1">
+              <h2 className="font-display text-[1.25rem] sm:text-[1.375rem] font-bold tracking-tight text-white">
                 {isSignUp ? "Create Account" : "Welcome Back"}
               </h2>
-              <p className="text-[0.8125rem] text-white/60">
+              <p className="text-[0.75rem] text-white/60">
                 {isSignUp
                   ? "Join Oxyain to save XP, streaks & compete"
                   : "Login to your account to continue"}
@@ -255,7 +255,7 @@ export function AuthView({
                 >
                   Full Name
                 </label>
-                <div className="flex items-center gap-2.5 min-h-[46px] rounded-[12px] bg-[#182026]/90 border border-white/10 px-3.5 focus-within:border-[#1BB5BA] transition-colors">
+                <div className="flex items-center gap-2.5 min-h-[42px] rounded-[11px] bg-[#182026]/90 border border-white/10 px-3 focus-within:border-[#1BB5BA] transition-colors">
                   <SFPersonIcon className="w-[18px] h-[18px] text-white/50 shrink-0" />
                   <input
                     id="auth-name"
@@ -276,7 +276,7 @@ export function AuthView({
               >
                 Email
               </label>
-              <div className="flex items-center gap-2.5 min-h-[46px] rounded-[12px] bg-[#182026]/90 border border-white/10 px-3.5 focus-within:border-[#1BB5BA] transition-colors">
+              <div className="flex items-center gap-2.5 min-h-[42px] rounded-[11px] bg-[#182026]/90 border border-white/10 px-3 focus-within:border-[#1BB5BA] transition-colors">
                 <MailIcon className="w-[18px] h-[18px] text-white/50 shrink-0" />
                 <input
                   id="auth-email"
@@ -297,7 +297,7 @@ export function AuthView({
               >
                 Password
               </label>
-              <div className="flex items-center gap-2.5 min-h-[46px] rounded-[12px] bg-[#182026]/90 border border-white/10 px-3.5 focus-within:border-[#1BB5BA] transition-colors">
+              <div className="flex items-center gap-2.5 min-h-[42px] rounded-[11px] bg-[#182026]/90 border border-white/10 px-3 focus-within:border-[#1BB5BA] transition-colors">
                 <LockIcon className="w-[18px] h-[18px] text-white/50 shrink-0" />
                 <input
                   id="auth-password"
@@ -341,7 +341,7 @@ export function AuthView({
             <button
               type="submit"
               disabled={submitting}
-              className="ios-touch w-full min-h-[46px] rounded-[12px] bg-[#14A3A8] hover:bg-[#19B8BE] disabled:opacity-60 text-white font-semibold text-[0.9375rem] shadow-[0_10px_28px_rgba(20,163,168,0.35)] transition-transform duration-200 ios-spring active:scale-[0.98] cursor-pointer mt-1"
+              className="ios-touch w-full min-h-[42px] rounded-[11px] bg-[#14A3A8] hover:bg-[#19B8BE] disabled:opacity-60 text-white font-semibold text-[0.875rem] shadow-[0_10px_28px_rgba(20,163,168,0.35)] transition-transform duration-200 ios-spring active:scale-[0.98] cursor-pointer mt-0.5"
             >
               {submitting
                 ? "Connecting…"

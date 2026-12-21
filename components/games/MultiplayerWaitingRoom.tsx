@@ -289,9 +289,9 @@ export function MultiplayerWaitingRoom({
               type="button"
               disabled={!canStart}
               onClick={onStartRace}
-              className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-[0.9375rem] px-7 shadow-[0_10px_28px_rgba(10,132,255,0.35)] transition-transform duration-200 ios-spring active:scale-95 cursor-pointer"
+              className="oxyain-btn-play ios-touch disabled:opacity-45 disabled:cursor-not-allowed text-[0.9375rem] px-7 cursor-pointer"
             >
-              <SFPlayIcon className="w-4 h-4" />
+              <SFPlayIcon className="w-4 h-4 text-[#FF9F0A]" />
               <span>Start Race</span>
             </button>
           )}

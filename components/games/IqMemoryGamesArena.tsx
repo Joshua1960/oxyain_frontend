@@ -266,7 +266,7 @@ function FinishCard({
       <button
         type="button"
         onClick={onRestart}
-        className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] px-7 min-h-[48px] transition-transform duration-200 ios-spring active:scale-95 cursor-pointer"
+        className="oxyain-btn-play ios-touch text-[0.9375rem] px-7 min-h-[48px] cursor-pointer"
       >
         <SFArrowCounterClockwiseIcon className="w-4 h-4" />
         <span>Play Again</span>
@@ -432,7 +432,7 @@ function NumberSeriesArena({
         <button
           type="button"
           onClick={start}
-          className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] px-8 min-h-[48px] transition-transform duration-200 ios-spring active:scale-95 cursor-pointer"
+          className="oxyain-btn-play ios-touch text-[0.9375rem] px-8 min-h-[48px] cursor-pointer"
         >
           <SFPlayIcon className="w-4 h-4" />
           <span>Start Session</span>
@@ -627,7 +627,7 @@ function NumericalMatrixArena({
         <button
           type="button"
           onClick={start}
-          className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] px-8 min-h-[48px] transition-transform duration-200 ios-spring active:scale-95 cursor-pointer"
+          className="oxyain-btn-play ios-touch text-[0.9375rem] px-8 min-h-[48px] cursor-pointer"
         >
           <SFPlayIcon className="w-4 h-4" />
           <span>Start Matrix</span>
@@ -908,7 +908,7 @@ function SequenceSpanArena({
         <button
           type="button"
           onClick={start}
-          className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] px-8 min-h-[48px] transition-transform duration-200 ios-spring active:scale-95 cursor-pointer"
+          className="oxyain-btn-play ios-touch text-[0.9375rem] px-8 min-h-[48px] cursor-pointer"
         >
           <SFPlayIcon className="w-4 h-4" />
           <span>Start Span</span>
@@ -1022,7 +1022,7 @@ function SequenceSpanArena({
               type="button"
               onClick={submit}
               disabled={input.length !== sequence.length}
-              className="ios-touch rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] disabled:opacity-40 cursor-pointer"
+              className="oxyain-btn-play ios-touch text-[0.9375rem] disabled:opacity-40 cursor-pointer"
             >
               Submit
             </button>
@@ -1720,7 +1720,7 @@ function LetterMemoryTaskArena({
         <button
           type="button"
           onClick={restart}
-          className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] px-8 min-h-[48px] transition-transform duration-200 ios-spring active:scale-95 cursor-pointer"
+          className="oxyain-btn-play ios-touch text-[0.9375rem] px-8 min-h-[48px] cursor-pointer"
         >
           <SFPlayIcon className="w-4 h-4" />
           <span>Start Task</span>
@@ -1777,7 +1777,7 @@ function LetterMemoryTaskArena({
         <button
           type="button"
           onClick={restart}
-          className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] px-7 min-h-[48px] transition-transform duration-200 ios-spring active:scale-95 cursor-pointer"
+          className="oxyain-btn-play ios-touch text-[0.9375rem] px-7 min-h-[48px] cursor-pointer"
         >
           <SFArrowCounterClockwiseIcon className="w-4 h-4" />
           <span>Play Again</span>

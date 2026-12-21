@@ -86,6 +86,29 @@ body {
 }
 
 /* Native Apple Vibrancy & Glass */
+.oxyain-btn-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  border-radius: 9999px;
+  background-color: var(--ios-elevated);
+  border: 1px solid var(--ios-glass-border);
+  color: var(--ios-label);
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  transition: background-color 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.oxyain-btn-play:hover {
+  background-color: var(--ios-elevated-secondary);
+}
+
+.oxyain-btn-play:active {
+  transform: scale(0.97);
+}
+
 .ios-glass {
   background: var(--ios-glass-bg);
   backdrop-filter: saturate(180%) blur(24px);
