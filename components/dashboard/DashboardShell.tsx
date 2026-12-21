@@ -354,16 +354,31 @@ export function DashboardShell({ children }: DashboardShellProps) {
 
       {/* Main Content Column */}
       <div className="flex-1 min-w-0 flex flex-col pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-10">
-        {/* Minimal Mobile & Tablet Brand Header (Logo only; bottom tab bar handles nav) */}
+        {/* Minimal Mobile & Tablet Brand Header (Logo + theme toggle; bottom tab bar handles nav) */}
         <header className="lg:hidden sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[var(--ios-bg-app)]/85 backdrop-blur-2xl border-b border-[var(--ios-separator)]">
-          <div className="mx-auto max-w-[1220px] ios-px-responsive h-14 flex items-center justify-center">
+          <div className="mx-auto max-w-[1220px] ios-px-responsive h-14 flex items-center justify-between gap-3">
             <Link
               href="/dashboard"
               aria-label="Oxyain Home"
-              className="ios-touch inline-flex items-center text-[18px] font-extrabold text-[var(--ios-label)]"
+              className="ios-touch inline-flex items-center text-[18px] font-extrabold text-[var(--ios-label)] shrink-0"
             >
               <OxyainLogo />
             </Link>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
+              className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-accent)] transition-transform duration-200 ios-spring active:scale-90 cursor-pointer shrink-0"
+            >
+              {theme === "dark" ? (
+                <SFMoonIcon className="w-[18px] h-[18px]" />
+              ) : (
+                <SFSunIcon className="w-[18px] h-[18px]" />
+              )}
+            </button>
           </div>
         </header>
 
