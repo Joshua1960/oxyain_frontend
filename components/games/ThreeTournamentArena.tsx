@@ -803,11 +803,11 @@ export function ThreeTournamentArena({
   return (
     <section
       aria-label="3D Games Configurator"
-      className="space-y-7 pb-4"
+      className="space-y-6 pb-4"
     >
       {/* Top Row: "3D Games" + Single Player / Multi Player Segmented Switch */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-[1.75rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
+        <h1 className="font-display text-[1.375rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
           3D Games
         </h1>
 
@@ -918,7 +918,7 @@ export function ThreeTournamentArena({
 
       {/* Step 2 (mobile/tablet) / Always visible (desktop): Subject, Difficulty, Distance & Launch */}
       <div
-        className={`space-y-6 sm:space-y-7 ${
+        className={`space-y-6 ${
           mobileSetupStep === "category" ? "hidden lg:block" : "block"
         }`}
       >
@@ -998,7 +998,7 @@ export function ThreeTournamentArena({
       </div>
 
       {/* Bottom 2-Column Controls: Difficulty + Distance */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-3">
           <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]">
             Select game difficulty

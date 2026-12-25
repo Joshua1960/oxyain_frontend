@@ -274,7 +274,7 @@ export function LogicMemoryView() {
       {/* Header Row matching reference design */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-0.5">
-          <h1 className="font-display text-[1.75rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
+          <h1 className="font-display text-[1.375rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
             Logic &amp; Memory Games
           </h1>
           <p className="text-[0.875rem] text-[var(--ios-label-secondary)]">

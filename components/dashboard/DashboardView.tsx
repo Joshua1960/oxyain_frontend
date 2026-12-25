@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   DAILY_CHALLENGES,
   OXYAIN_GAMES,
-  SUBJECT_DISCIPLINES,
+  type LeaderboardScholar,
 } from "@/lib/oxyain-data";
+import { challengesApi } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { ArenaSportArtwork } from "@/components/games/ArenaSportArt";
 import {
@@ -147,6 +148,30 @@ export function DashboardView() {
   const { user, claimedChallenges, claimChallenge, setSpotlightOpen } =
     useOxyain();
   const [query, setQuery] = useState("");
+  const [scholars, setScholars] = useState<LeaderboardScholar[]>([]);
+  const [loadingBoard, setLoadingBoard] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await challengesApi.getLeaderboard("All");
+        if (!active) return;
+        const ranked = [...(res.scholars ?? [])]
+          .sort((a, b) => b.xp - a.xp)
+          .slice(0, 5)
+          .map((s, idx) => ({ ...s, rank: idx + 1 }));
+        setScholars(ranked);
+      } catch {
+        // Offline or backend unavailable — show graceful empty/local state
+      } finally {
+        if (active) setLoadingBoard(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -160,12 +185,12 @@ export function DashboardView() {
   }, [query]);
 
   return (
-    <div className="space-y-8 pb-4">
+    <div className="space-y-6 pb-4">
       {/* ==================== TOP HEADER + SEARCH ==================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="font-display text-[1.75rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight truncate">
+            <h1 className="font-display text-[1.375rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight truncate">
               {user.isSignedIn ? `Welcome back, ${user.name.split(" ")[0]}` : "Oxyain Hub"}
             </h1>
             {user.isSignedIn && (
@@ -278,7 +303,7 @@ export function DashboardView() {
       )}
 
       {/* ==================== 3D RACING GAMES (from /play reference) ==================== */}
-      <section aria-labelledby="home-3d-heading" className="space-y-3.5">
+      <section aria-labelledby="home-3d-heading" className="space-y-3">
         <div className="flex items-end justify-between gap-2 px-0.5">
           <h2
             id="home-3d-heading"
@@ -317,7 +342,7 @@ export function DashboardView() {
       </section>
 
       {/* ==================== LOGIC & MEMORY GAMES (from /games/logic-memory reference) ==================== */}
-      <section aria-labelledby="home-logic-heading" className="space-y-3.5">
+      <section aria-labelledby="home-logic-heading" className="space-y-3">
         <div className="flex items-end justify-between gap-2 px-0.5">
           <h2
             id="home-logic-heading"
@@ -357,18 +382,18 @@ export function DashboardView() {
         </div>
       </section>
 
-      {/* ==================== SUBJECT GAMES & DAILY CHALLENGES ==================== */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-5">
-        <section aria-labelledby="subjects-heading" className="xl:col-span-7">
+      {/* ==================== GLOBAL LEADERBOARD & DAILY CHALLENGES ==================== */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <section aria-labelledby="leaderboard-heading" className="xl:col-span-7">
           <div className="flex items-end justify-between gap-2 mb-2.5 px-0.5">
             <h2
-              id="subjects-heading"
+              id="leaderboard-heading"
               className="font-display text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]"
             >
-              Subject Games
+              Global Leaderboard
             </h2>
             <Link
-              href="/games/subject"
+              href="/challenges"
               className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[36px]"
             >
               <span>See All</span>
@@ -376,41 +401,85 @@ export function DashboardView() {
             </Link>
           </div>
 
-          <ul className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] overflow-hidden">
-            {SUBJECT_DISCIPLINES.slice(0, 4).map((sub, i) => (
-              <li key={sub.id}>
-                <Link
-                  href={`/games/${sub.featuredGameSlug}`}
-                  className="group flex items-center gap-3 pl-3.5 min-h-[68px] transition-colors hover:bg-[var(--ios-glass-highlight)] active:bg-[var(--ios-elevated-secondary)]"
-                >
-                  <div className="relative h-11 w-11 shrink-0 rounded-[12px] overflow-hidden bg-[#0A111A] border border-[var(--ios-glass-border)]">
-                    <Image
-                      src={sub.image}
-                      alt=""
-                      fill
-                      sizes="44px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div
-                    className={`flex-1 min-w-0 self-stretch flex items-center gap-3 pr-3.5 ${
-                      i > 0 ? "border-t border-[var(--ios-separator)]" : ""
-                    }`}
-                  >
-                    <div className="flex-1 min-w-0 py-3">
-                      <h3 className="text-[1rem] font-semibold leading-snug text-[var(--ios-label)] truncate">
-                        {sub.name}
-                      </h3>
-                      <p className="text-[0.8125rem] text-[var(--ios-label-secondary)] truncate">
-                        {sub.modulesCount} modules
-                      </p>
-                    </div>
-                    <SFChevronRightIcon className="w-4 h-4 shrink-0 text-[var(--ios-label-tertiary)] transition-transform duration-200 ios-spring group-hover:translate-x-0.5" />
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] overflow-hidden">
+            {loadingBoard ? (
+              <div className="p-6 text-center text-[0.875rem] text-[var(--ios-label-secondary)]">
+                Loading global rankings…
+              </div>
+            ) : scholars.length === 0 ? (
+              <div className="p-6 text-center space-y-2">
+                <span className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--ios-accent-tint)] text-[var(--ios-accent)]">
+                  <SFTrophyIcon className="w-5 h-5" />
+                </span>
+                <p className="text-[0.875rem] text-[var(--ios-label-secondary)]">
+                  {user.isSignedIn
+                    ? `You have ${user.xp.toLocaleString()} XP. Keep playing to climb the global leaderboard!`
+                    : "Sign in and play games to earn XP and appear on the global leaderboard."}
+                </p>
+              </div>
+            ) : (
+              <ul>
+                {scholars.map((s, i) => {
+                  const rankBadgeClass =
+                    s.rank === 1
+                      ? "bg-[#FFD60A]/20 text-[#FFD60A] border-[#FFD60A]/40"
+                      : s.rank === 2
+                      ? "bg-slate-300/20 text-slate-300 border-slate-300/35"
+                      : s.rank === 3
+                      ? "bg-[#FF9F0A]/20 text-[#FF9F0A] border-[#FF9F0A]/35"
+                      : "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label-secondary)] border-[var(--ios-glass-border)]";
+                  const initials = s.name
+                    .split(" ")
+                    .map((p) => p[0])
+                    .join("")
+                    .slice(0, 2)
+                    .toUpperCase();
+
+                  return (
+                    <li
+                      key={`${s.handle}-${s.rank}`}
+                      className="flex items-center gap-3 px-3.5 min-h-[64px]"
+                    >
+                      <span
+                        className={`h-8 w-8 shrink-0 rounded-full border text-[0.8125rem] font-extrabold tabular-nums inline-flex items-center justify-center ${rankBadgeClass}`}
+                      >
+                        {s.rank}
+                      </span>
+
+                      <div
+                        className={`flex-1 min-w-0 self-stretch flex items-center gap-3 py-2.5 ${
+                          i > 0 ? "border-t border-[var(--ios-separator)]" : ""
+                        }`}
+                      >
+                        <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--ios-accent-tint)] border border-[var(--ios-accent)]/25 text-[var(--ios-accent)] text-[0.75rem] font-bold inline-flex items-center justify-center">
+                          {initials}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[0.9375rem] font-semibold text-[var(--ios-label)] truncate">
+                            {s.name}
+                          </p>
+                          <p className="text-[0.75rem] text-[var(--ios-label-secondary)] truncate">
+                            {s.league} League
+                            {s.streak > 0 ? ` • ${s.streak}d streak` : ""}
+                          </p>
+                        </div>
+
+                        <div className="shrink-0 text-right tabular-nums">
+                          <p className="text-[0.9375rem] font-extrabold text-[var(--ios-label)]">
+                            {s.xp.toLocaleString()}
+                          </p>
+                          <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[#FF9F0A]">
+                            XP
+                          </p>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </section>
 
         <section aria-labelledby="challenges-heading" className="xl:col-span-5">

@@ -188,33 +188,30 @@ export function PlayableGameArena({
           <button
             type="button"
             onClick={() => setArenaMode("game3d")}
-            className={`min-h-[38px] rounded-lg px-2 xs:px-3.5 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${
-              arenaMode === "game3d"
-                ? "bg-[var(--ios-accent)] text-white shadow-sm"
-                : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-            }`}
+            className={`min-h-[38px] rounded-lg px-2 xs:px-3.5 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "game3d"
+              ? "bg-[var(--ios-accent)] text-white shadow-sm"
+              : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+              }`}
           >
             3D Studio
           </button>
           <button
             type="button"
             onClick={() => setArenaMode("race3d")}
-            className={`min-h-[38px] rounded-lg px-2 xs:px-3.5 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${
-              arenaMode === "race3d"
-                ? "bg-[var(--ios-accent)] text-white shadow-sm"
-                : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-            }`}
+            className={`min-h-[38px] rounded-lg px-2 xs:px-3.5 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "race3d"
+              ? "bg-[var(--ios-accent)] text-white shadow-sm"
+              : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+              }`}
           >
             3D Race
           </button>
           <button
             type="button"
             onClick={() => setArenaMode("drill")}
-            className={`min-h-[38px] rounded-lg px-2 xs:px-3.5 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${
-              arenaMode === "drill"
-                ? "bg-[var(--ios-accent)] text-white shadow-sm"
-                : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-            }`}
+            className={`min-h-[38px] rounded-lg px-2 xs:px-3.5 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "drill"
+              ? "bg-[var(--ios-accent)] text-white shadow-sm"
+              : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+              }`}
           >
             Quick 2D
           </button>
@@ -259,166 +256,166 @@ export function PlayableGameArena({
           aria-label={`${game.title} arena`}
           className="rounded-[24px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-4 sm:p-6 shadow-xl"
         >
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--ios-separator)]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--ios-accent)] text-white">
-            <SFBoltIcon className="w-5 h-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
-              Arena
-            </p>
-            <h2 className="text-[17px] sm:text-[19px] font-bold tracking-tight text-[var(--ios-label)] truncate">
-              {game.title}
-            </h2>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
-            <SFTrophyIcon className="w-4 h-4 text-[var(--ios-accent)]" />
-            <span>{score} pts</span>
-          </div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
-            <SFFlameIcon className="w-4 h-4 text-[var(--ios-accent)]" />
-            <span>{streak}×</span>
-          </div>
-        </div>
-      </div>
-
-      {phase === "ready" && (
-        <div className="py-8 sm:py-10 text-center max-w-md mx-auto">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-accent-tint)] text-[var(--ios-accent)] px-3 py-1 text-[12px] font-semibold mb-4">
-            <SFSparklesIcon className="w-4 h-4" />
-            <span>+{game.xpReward} XP</span>
-          </div>
-          <h3 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[var(--ios-label)] mb-2">
-            Ready to play?
-          </h3>
-          <p className="text-[14px] sm:text-[15px] leading-relaxed text-[var(--ios-label-secondary)] mb-6">
-            {game.description}
-          </p>
-          <button
-            type="button"
-            onClick={resetArena}
-            className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold px-7 py-3 text-[15px] transition-transform active:scale-95 cursor-pointer"
-          >
-            <SFPlayIcon className="w-4 h-4" />
-            <span>Start</span>
-          </button>
-        </div>
-      )}
-
-      {phase === "playing" && (
-        <div className="pt-5">
-          {game.engineType === "math-sprint" && (
-            <MathSprintEngine
-              onScore={(pts, nextStreak, msg) => {
-                setScore((s) => s + pts);
-                setStreak(nextStreak);
-                setBestStreak((b) => Math.max(b, nextStreak));
-                setFeedback(msg);
-              }}
-              onFinish={finishGame}
-              currentScore={score}
-            />
-          )}
-
-          {game.engineType === "memory-matrix" && (
-            <MemoryMatrixEngine
-              onScore={(pts, nextStreak, msg) => {
-                setScore((s) => s + pts);
-                setStreak(nextStreak);
-                setBestStreak((b) => Math.max(b, nextStreak));
-                setFeedback(msg);
-              }}
-              onFinish={finishGame}
-              currentScore={score}
-            />
-          )}
-
-          {game.engineType === "quiz-arena" && (
-            <QuizArenaEngine
-              questions={game.questions ?? []}
-              onScore={(pts, nextStreak, msg) => {
-                setScore((s) => s + pts);
-                setStreak(nextStreak);
-                setBestStreak((b) => Math.max(b, nextStreak));
-                setFeedback(msg);
-              }}
-              onFinish={finishGame}
-              currentScore={score}
-            />
-          )}
-
-          {feedback && (
-            <p
-              role="status"
-              aria-live="polite"
-              className="mt-4 text-center text-[13px] font-medium text-[var(--ios-label-secondary)]"
-            >
-              {feedback}
-            </p>
-          )}
-        </div>
-      )}
-
-      {phase === "finished" && (
-        <div className="py-8 text-center max-w-md mx-auto">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ios-green)]/20 text-[var(--ios-green)]">
-            <SFCheckSealIcon className="w-8 h-8" />
-          </div>
-          <h3 className="text-[24px] font-bold tracking-tight text-[var(--ios-label)] mb-1">
-            Complete
-          </h3>
-          <p className="text-[14px] text-[var(--ios-label-secondary)] mb-5">
-            XP added to your Oxyain profile.
-          </p>
-
-          <div className="grid grid-cols-3 gap-1.5 xs:gap-2.5 mb-6">
-            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
-              <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
-                Score
-              </p>
-              <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-label)]">
-                {score}
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--ios-separator)]">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--ios-accent)] text-white">
+                <SFBoltIcon className="w-5 h-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
+                  Arena
+                </p>
+                <h2 className="text-[17px] sm:text-[19px] font-bold tracking-tight text-[var(--ios-label)] truncate">
+                  {game.title}
+                </h2>
+              </div>
             </div>
-            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
-              <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
-                Streak
-              </p>
-              <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-accent)]">
-                {bestStreak}×
-              </p>
-            </div>
-            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
-              <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
-                XP
-              </p>
-              <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-green)]">
-                +{Math.max(40, Math.round(game.xpReward * 0.6 + score / 15))}
-              </p>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
+                <SFTrophyIcon className="w-4 h-4 text-[var(--ios-accent)]" />
+                <span>{score} pts</span>
+              </div>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
+                <SFFlameIcon className="w-4 h-4 text-[var(--ios-accent)]" />
+                <span>{streak}×</span>
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={resetArena}
-              className="ios-touch w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold px-6 py-2.5 text-[15px] cursor-pointer"
-            >
-              Play Again
-            </button>
-            <Link
-              href="/dashboard"
-              className="ios-touch w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)] font-semibold px-6 py-2.5 text-[15px]"
-            >
-              Dashboard
-            </Link>
-          </div>
-        </div>
-      )}
+          {phase === "ready" && (
+            <div className="py-8 sm:py-10 text-center max-w-md mx-auto">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-accent-tint)] text-[var(--ios-accent)] px-3 py-1 text-[12px] font-semibold mb-4">
+                <SFSparklesIcon className="w-4 h-4" />
+                <span>+{game.xpReward} XP</span>
+              </div>
+              <h3 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[var(--ios-label)] mb-2">
+                Ready to play?
+              </h3>
+              <p className="text-[14px] sm:text-[15px] leading-relaxed text-[var(--ios-label-secondary)] mb-6">
+                {game.description}
+              </p>
+              <button
+                type="button"
+                onClick={resetArena}
+                className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold px-7 py-3 text-[15px] transition-transform active:scale-95 cursor-pointer"
+              >
+                <SFPlayIcon className="w-4 h-4" />
+                <span>Start</span>
+              </button>
+            </div>
+          )}
+
+          {phase === "playing" && (
+            <div className="pt-5">
+              {game.engineType === "math-sprint" && (
+                <MathSprintEngine
+                  onScore={(pts, nextStreak, msg) => {
+                    setScore((s) => s + pts);
+                    setStreak(nextStreak);
+                    setBestStreak((b) => Math.max(b, nextStreak));
+                    setFeedback(msg);
+                  }}
+                  onFinish={finishGame}
+                  currentScore={score}
+                />
+              )}
+
+              {game.engineType === "memory-matrix" && (
+                <MemoryMatrixEngine
+                  onScore={(pts, nextStreak, msg) => {
+                    setScore((s) => s + pts);
+                    setStreak(nextStreak);
+                    setBestStreak((b) => Math.max(b, nextStreak));
+                    setFeedback(msg);
+                  }}
+                  onFinish={finishGame}
+                  currentScore={score}
+                />
+              )}
+
+              {game.engineType === "quiz-arena" && (
+                <QuizArenaEngine
+                  questions={game.questions ?? []}
+                  onScore={(pts, nextStreak, msg) => {
+                    setScore((s) => s + pts);
+                    setStreak(nextStreak);
+                    setBestStreak((b) => Math.max(b, nextStreak));
+                    setFeedback(msg);
+                  }}
+                  onFinish={finishGame}
+                  currentScore={score}
+                />
+              )}
+
+              {feedback && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="mt-4 text-center text-[13px] font-medium text-[var(--ios-label-secondary)]"
+                >
+                  {feedback}
+                </p>
+              )}
+            </div>
+          )}
+
+          {phase === "finished" && (
+            <div className="py-8 text-center max-w-md mx-auto">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ios-green)]/20 text-[var(--ios-green)]">
+                <SFCheckSealIcon className="w-8 h-8" />
+              </div>
+              <h3 className="text-[24px] font-bold tracking-tight text-[var(--ios-label)] mb-1">
+                Complete
+              </h3>
+              <p className="text-[14px] text-[var(--ios-label-secondary)] mb-5">
+                XP added to your Oxyain profile.
+              </p>
+
+              <div className="grid grid-cols-3 gap-1.5 xs:gap-2.5 mb-6">
+                <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
+                  <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
+                    Score
+                  </p>
+                  <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-label)]">
+                    {score}
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
+                  <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
+                    Streak
+                  </p>
+                  <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-accent)]">
+                    {bestStreak}×
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
+                  <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
+                    XP
+                  </p>
+                  <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-green)]">
+                    +{Math.max(40, Math.round(game.xpReward * 0.6 + score / 15))}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={resetArena}
+                  className="ios-touch w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold px-6 py-2.5 text-[15px] cursor-pointer"
+                >
+                  Play Again
+                </button>
+                <Link
+                  href="/dashboard"
+                  className="ios-touch w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)] font-semibold px-6 py-2.5 text-[15px]"
+                >
+                  Dashboard
+                </Link>
+              </div>
+            </div>
+          )}
         </section>
       )}
     </div>
@@ -662,22 +659,21 @@ function MemoryMatrixEngine({
             wrongTile !== null
               ? "text-[var(--ios-red)]"
               : showingPattern
-              ? "text-[var(--ios-accent)]"
-              : "text-[var(--ios-green)]"
+                ? "text-[var(--ios-accent)]"
+                : "text-[var(--ios-green)]"
           }
         >
           {wrongTile !== null
             ? "Game Over!"
             : showingPattern
-            ? "Watch pattern..."
-            : `Tap ${targetTiles.length - picked.length} more`}
+              ? "Watch pattern..."
+              : `Tap ${targetTiles.length - picked.length} more`}
         </span>
       </div>
 
       <div
-        className={`grid gap-2.5 sm:gap-3 w-full max-w-[300px] sm:max-w-[360px] mx-auto ${
-          round.gridSize === 4 ? "grid-cols-4" : "grid-cols-3"
-        }`}
+        className={`grid gap-2.5 sm:gap-3 w-full max-w-[300px] sm:max-w-[360px] mx-auto ${round.gridSize === 4 ? "grid-cols-4" : "grid-cols-3"
+          }`}
       >
         {Array.from({ length: totalCells }).map((_, idx) => {
           const isTarget = targetTiles.includes(idx);
@@ -691,13 +687,12 @@ function MemoryMatrixEngine({
               aria-label={`Memory tile ${idx + 1}`}
               disabled={showingPattern || wrongTile !== null}
               onClick={() => handleTileTap(idx)}
-              className={`aspect-square min-h-[60px] sm:min-h-[72px] rounded-2xl border transition-all duration-200 cursor-pointer active:scale-95 disabled:cursor-default ${
-                isWrong
-                  ? "bg-[#FF453A] border-white/60 shadow-[0_0_24px_rgba(255,69,58,0.55)]"
-                  : lit
+              className={`aspect-square min-h-[60px] sm:min-h-[72px] rounded-2xl border transition-all duration-200 cursor-pointer active:scale-95 disabled:cursor-default ${isWrong
+                ? "bg-[#FF453A] border-white/60 shadow-[0_0_24px_rgba(255,69,58,0.55)]"
+                : lit
                   ? "bg-[var(--ios-accent)] border-white/60 shadow-[0_0_24px_rgba(10,132,255,0.5)]"
                   : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] hover:border-white/30"
-              }`}
+                }`}
             />
           );
         })}

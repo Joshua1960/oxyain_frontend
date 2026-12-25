@@ -322,6 +322,57 @@ body {
   }
 }
 
+/* Uniform 3-size typography scale on mobile & tablet (< 1024px)
+   1. Titles (h1, h2):        1.25rem (20px)
+   2. Body / controls:        0.875rem (14px)  [inputs stay 16px to prevent iOS zoom]
+   3. Captions / meta:        0.75rem (12px) */
+@media (max-width: 1023px) {
+  main h1,
+  main h2 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+
+  main h3,
+  main p {
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  main small {
+    font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  main input,
+  main select,
+  main textarea {
+    font-size: 1rem;
+  }
+}
+
+/* Keep button labels crisp, centered, and free from squeezing or stacking */
+button:not([role="radio"]),
+.oxyain-btn-play {
+  line-height: 1.25;
+}
+
+button[role="radio"],
+button[role="tab"] {
+  line-height: 1.25;
+  white-space: nowrap;
+  padding-inline: 0.75rem;
+}
+
+@media (max-width: 639px) {
+  button[role="tab"],
+  .oxyain-btn-play {
+    white-space: nowrap;
+    gap: 0.5rem;
+    padding-inline: 1rem;
+  }
+}
+
 
 /* Native mobile game viewport feel & zero bounce/double-tap zoom delay */
 .ios-game-stage {

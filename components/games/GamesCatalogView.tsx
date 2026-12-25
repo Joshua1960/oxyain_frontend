@@ -118,7 +118,7 @@ export function GamesCatalogView({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[28px] sm:text-[34px] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
+          <h1 className="font-display text-[22px] sm:text-[34px] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
             {groupMeta ? groupMeta.label : "All Games"}
           </h1>
           <p className="mt-1 text-[14px] sm:text-[16px] text-[var(--ios-label-secondary)]">

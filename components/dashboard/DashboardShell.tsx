@@ -449,7 +449,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           )}
 
         {/* Main View Content */}
-        <main className="flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive py-4 sm:py-6">
+        <main className="flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive pt-6 pb-5 sm:pt-8 sm:pb-7">
           {children}
         </main>
       </div>

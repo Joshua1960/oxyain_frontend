@@ -71,7 +71,7 @@ export function ChallengesView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[28px] sm:text-[34px] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
+        <h1 className="font-display text-[22px] sm:text-[34px] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
           Challenges
         </h1>
         <p className="mt-1 text-[14px] sm:text-[16px] text-[var(--ios-label-secondary)]">
