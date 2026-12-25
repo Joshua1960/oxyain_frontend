@@ -166,23 +166,6 @@ const CARD_VISUALS: Record<string, CardVisual> = {
       </div>
     ),
   },
-  "pattern-pulse": {
-    bgClass: "bg-[linear-gradient(160deg,#E63958_0%,#9E1B36_100%)] border border-white/15",
-    renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 sm:gap-3 rotate-45 p-1.5 sm:p-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.32)]">
-        {[true, false, false, true].map((lit, i) => (
-          <span
-            key={i}
-            className={`h-7 w-7 sm:h-12 sm:w-12 rounded-md sm:rounded-xl border-2 ${
-              lit
-                ? "bg-[#FFE082] border-white"
-                : "bg-white/20 border-white/30"
-            }`}
-          />
-        ))}
-      </div>
-    ),
-  },
   "number-analogies": {
     bgClass: "bg-[linear-gradient(160deg,#0EA5E9_0%,#0369A1_100%)] border border-white/15",
     renderArt: () => (
@@ -260,7 +243,6 @@ const DISPLAY_ORDER = [
   "number-series",
   "numerical-matrix",
   "backward-span",
-  "pattern-pulse",
   "number-analogies",
   "digit-span",
   "odd-one-out",

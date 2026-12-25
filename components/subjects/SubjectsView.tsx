@@ -36,7 +36,7 @@ const EDUGAMES_FORMATS = [
     label: "Memory Grid",
     headline: "Spatial Matrix Recall",
     summary: "Memorize glowing concept nodes and rebuild the pattern.",
-    gameSlug: "pattern-pulse",
+    gameSlug: "recall-grid",
   },
   {
     id: "team",

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import type { OxyainGame, QuizQuestion } from "@/lib/oxyain-data";
@@ -560,12 +560,34 @@ function MathSprintEngine({
 
 /* ---------------- 2. Memory Matrix Engine ---------------- */
 
-const MATRIX_LEVELS: number[][] = [
-  [0, 4, 8],
-  [1, 3, 5, 7],
-  [0, 2, 4, 6, 8],
-  [0, 1, 5, 6, 7],
-];
+function generateRandomMatrixRound(
+  levelIdx: number,
+  seen: Set<string>
+): { gridSize: 3 | 4; tiles: number[] } {
+  const gridSize: 3 | 4 = levelIdx < 2 ? 3 : 4;
+  const total = gridSize * gridSize;
+  const targetCount = Math.min(total - 2, 3 + Math.floor(levelIdx * 0.85));
+
+  let tiles: number[] = [];
+  let sig = "";
+
+  for (let attempt = 0; attempt < 32; attempt += 1) {
+    const pool = Array.from({ length: total }, (_, i) => i);
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+    tiles = pool.slice(0, targetCount);
+    sig = `${gridSize}:${[...tiles].sort((a, b) => a - b).join("-")}`;
+    if (!seen.has(sig)) break;
+  }
+
+  if (seen.size > 120) seen.clear();
+  seen.add(sig);
+  return { gridSize, tiles };
+}
 
 function MemoryMatrixEngine({
   onScore,
@@ -576,43 +598,38 @@ function MemoryMatrixEngine({
   onFinish: (finalScore: number) => void;
   currentScore: number;
 }) {
+  const seenRef = useRef<Set<string>>(new Set());
   const [levelIdx, setLevelIdx] = useState(0);
+  const [round, setRound] = useState<{ gridSize: 3 | 4; tiles: number[] }>(() =>
+    generateRandomMatrixRound(0, new Set())
+  );
   const [showingPattern, setShowingPattern] = useState(true);
   const [picked, setPicked] = useState<number[]>([]);
+  const [wrongTile, setWrongTile] = useState<number | null>(null);
   const [streak, setStreak] = useState(0);
 
-  const targetTiles = MATRIX_LEVELS[levelIdx] ?? MATRIX_LEVELS[0];
+  const targetTiles = round.tiles;
+  const totalCells = round.gridSize * round.gridSize;
 
   useEffect(() => {
     if (!showingPattern) return;
+    const durationMs = Math.max(900, 1500 - levelIdx * 65);
     const timer = setTimeout(() => {
       setShowingPattern(false);
-    }, 1500);
+    }, durationMs);
     return () => clearTimeout(timer);
   }, [levelIdx, showingPattern]);
 
-  const advanceToNextLevel = useCallback(
-    (finalScore: number) => {
-      if (levelIdx + 1 >= MATRIX_LEVELS.length) {
-        onFinish(finalScore);
-      } else {
-        setPicked([]);
-        setShowingPattern(true);
-        setLevelIdx((l) => l + 1);
-      }
-    },
-    [levelIdx, onFinish]
-  );
-
   const handleTileTap = (tile: number) => {
-    if (showingPattern || picked.includes(tile)) return;
+    if (showingPattern || wrongTile !== null || picked.includes(tile)) return;
 
     if (!targetTiles.includes(tile)) {
+      setWrongTile(tile);
       setStreak(0);
-      onScore(0, 0, "Missed tile — moving to next round.");
+      onScore(0, 0, "Wrong tile — Game Over!");
       setTimeout(() => {
-        advanceToNextLevel(currentScore);
-      }, 650);
+        onFinish(currentScore);
+      }, 700);
       return;
     }
 
@@ -625,7 +642,11 @@ function MemoryMatrixEngine({
       setStreak(nextStreak);
       onScore(pts, nextStreak, `+${pts} pts`);
       setTimeout(() => {
-        advanceToNextLevel(currentScore + pts);
+        const nextLevel = levelIdx + 1;
+        setLevelIdx(nextLevel);
+        setRound(generateRandomMatrixRound(nextLevel, seenRef.current));
+        setPicked([]);
+        setShowingPattern(true);
       }, 650);
     }
   };
@@ -634,32 +655,46 @@ function MemoryMatrixEngine({
     <div className="space-y-4">
       <div className="flex items-center justify-between text-[13px] font-semibold">
         <span className="text-[var(--ios-label-secondary)]">
-          Level {levelIdx + 1} / {MATRIX_LEVELS.length}
+          Level {levelIdx + 1} • {round.gridSize}×{round.gridSize}
         </span>
         <span
           className={
-            showingPattern ? "text-[var(--ios-accent)]" : "text-[var(--ios-green)]"
+            wrongTile !== null
+              ? "text-[var(--ios-red)]"
+              : showingPattern
+              ? "text-[var(--ios-accent)]"
+              : "text-[var(--ios-green)]"
           }
         >
-          {showingPattern
+          {wrongTile !== null
+            ? "Game Over!"
+            : showingPattern
             ? "Watch pattern..."
             : `Tap ${targetTiles.length - picked.length} more`}
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
-        {Array.from({ length: 9 }).map((_, idx) => {
+      <div
+        className={`grid gap-2.5 sm:gap-3 w-full max-w-[300px] sm:max-w-[360px] mx-auto ${
+          round.gridSize === 4 ? "grid-cols-4" : "grid-cols-3"
+        }`}
+      >
+        {Array.from({ length: totalCells }).map((_, idx) => {
           const isTarget = targetTiles.includes(idx);
           const isPicked = picked.includes(idx);
+          const isWrong = wrongTile === idx;
           const lit = (showingPattern && isTarget) || isPicked;
           return (
             <button
               key={idx}
               type="button"
               aria-label={`Memory tile ${idx + 1}`}
+              disabled={showingPattern || wrongTile !== null}
               onClick={() => handleTileTap(idx)}
-              className={`aspect-square min-h-[64px] rounded-2xl border transition-all duration-200 cursor-pointer active:scale-95 ${
-                lit
+              className={`aspect-square min-h-[60px] sm:min-h-[72px] rounded-2xl border transition-all duration-200 cursor-pointer active:scale-95 disabled:cursor-default ${
+                isWrong
+                  ? "bg-[#FF453A] border-white/60 shadow-[0_0_24px_rgba(255,69,58,0.55)]"
+                  : lit
                   ? "bg-[var(--ios-accent)] border-white/60 shadow-[0_0_24px_rgba(10,132,255,0.5)]"
                   : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] hover:border-white/30"
               }`}

@@ -47,7 +47,7 @@ export default async function GameDetailPage({
   const groupId = getGameGroup(game);
   const groupMeta =
     GAME_GROUPS.find((g) => g.id === groupId) ?? GAME_GROUPS[0];
-  const isLogicMemory = groupId === "logic-memory";
+  const isDirectPlay = groupId === "logic-memory" || groupId === "subject";
 
   const related = OXYAIN_GAMES.filter(
     (g) => g.slug !== game.slug && getGameGroup(g) === groupMeta.id,
@@ -55,8 +55,8 @@ export default async function GameDetailPage({
     .concat(OXYAIN_GAMES.filter((g) => getGameGroup(g) !== groupMeta.id))
     .slice(0, 3);
 
-  // Logic & Memory games launch straight into gameplay (like AZTest)
-  if (isLogicMemory) {
+  // Logic & Memory and Subject games launch straight into gameplay (like AZTest)
+  if (isDirectPlay) {
     return (
       <DashboardShell>
         <div className="max-w-3xl mx-auto space-y-5">

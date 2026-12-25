@@ -154,6 +154,9 @@ export function ThreeTournamentArena({
 
   // Play Mode State (Single player vs Shared-room multiplayer)
   const [playMode, setPlayMode] = useState<"single" | "multiplayer">("single");
+  const [mobileSetupStep, setMobileSetupStep] = useState<"category" | "options">(
+    "category",
+  );
   const [localPlayerId] = useState<string>(() => getOrCreateLocalPlayerId());
   const [customDisplayName, setCustomDisplayName] = useState<string | null>(
     null,
@@ -523,22 +526,13 @@ export function ThreeTournamentArena({
     setPhase("active");
   }, []);
 
-  // Live 60fps simulation ticker while phase === "active"
-  useEffect(() => {
-    if (phase !== "active") return;
+  const lastUiSyncMsRef = useRef(0);
+  const lastUiSignatureRef = useRef("");
 
-    let rafId = 0;
-    let lastFrameMs = performance.now();
-    let lastUiSyncMs = 0;
-
-    const tick = (nowMs: number) => {
-      rafId = requestAnimationFrame(tick);
-      const dtSec = Math.min(
-        0.05,
-        Math.max(0.001, (nowMs - lastFrameMs) / 1000),
-      );
-      lastFrameMs = nowMs;
-
+  // Unified simulation step called directly from ThreeRaceViewport's single rAF loop
+  const handleStepFrame = useCallback(
+    (dtSec: number, nowMs: number) => {
+      if (phase !== "active") return;
       const current = matchRef.current;
       if (!current || current.status !== "playing") return;
 
@@ -550,6 +544,7 @@ export function ThreeTournamentArena({
 
       if (humanJustFinished) {
         recordedFinishStateRef.current = nextState;
+        lastUiSyncMsRef.current = nowMs;
         setMatchUi(nextState);
 
         const human =
@@ -601,37 +596,37 @@ export function ThreeTournamentArena({
         return;
       }
 
-      if (nowMs - lastUiSyncMs >= 75) {
-        lastUiSyncMs = nowMs;
+      const localRacer = nextState.players.find((p) => p.isHuman);
+      const uiSignature = `${nextState.status}:${nextState.currentQuestionIndex}:${localRacer?.rank ?? 0}:${localRacer?.streak ?? 0}`;
+      const importantChange = uiSignature !== lastUiSignatureRef.current;
+
+      if (importantChange || nowMs - lastUiSyncMsRef.current >= 220) {
+        lastUiSyncMsRef.current = nowMs;
+        lastUiSignatureRef.current = uiSignature;
         setMatchUi(nextState);
 
         const activeRoom = activeRoomRef.current;
-        if (activeRoom) {
-          const localRacer = nextState.players.find((p) => p.isHuman);
-          if (localRacer) {
-            multiplayerRoomClient.broadcastProgress(activeRoom.code, {
-              playerId: localPlayerId,
-              distanceM: localRacer.distanceM,
-              lane: localRacer.lane,
-              speedKmh: localRacer.speedKmh,
-              peakSpeedKmh: localRacer.peakSpeedKmh,
-              streak: localRacer.streak,
-              bestStreak: localRacer.bestStreak,
-              correctCount: localRacer.correctCount,
-              answeredCount: localRacer.answeredCount,
-              isBoosting: localRacer.isBoosting,
-              stumbleTimerSec: localRacer.stumbleTimerSec,
-              finished: localRacer.finished,
-              finishTimeSec: localRacer.finishTimeSec,
-            });
-          }
+        if (activeRoom && localRacer) {
+          multiplayerRoomClient.broadcastProgress(activeRoom.code, {
+            playerId: localPlayerId,
+            distanceM: localRacer.distanceM,
+            lane: localRacer.lane,
+            speedKmh: localRacer.speedKmh,
+            peakSpeedKmh: localRacer.peakSpeedKmh,
+            streak: localRacer.streak,
+            bestStreak: localRacer.bestStreak,
+            correctCount: localRacer.correctCount,
+            answeredCount: localRacer.answeredCount,
+            isBoosting: localRacer.isBoosting,
+            stumbleTimerSec: localRacer.stumbleTimerSec,
+            finished: localRacer.finished,
+            finishTimeSec: localRacer.finishTimeSec,
+          });
         }
       }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [gameSlug, localPlayerId, phase, recordGameSession, xpReward]);
+    },
+    [gameSlug, localPlayerId, phase, recordGameSession, xpReward],
+  );
 
   // Replay Auto-Step Interval
   useEffect(() => {
@@ -746,6 +741,7 @@ export function ThreeTournamentArena({
             hurdlePositionsM={matchUi.hurdlePositionsM}
             isReplayMode={phase === "replay"}
             matchInstanceKey={matchInstanceKey}
+            onStepFrame={handleStepFrame}
           />
 
           {phase === "active" ? (
@@ -855,61 +851,103 @@ export function ThreeTournamentArena({
         </div>
       </div>
 
-      {/* 3 Sport Cards: Car Racing | Sprints | Bike Racing */}
+      {/* Step 1: Select game category (3 Sport Cards: Car Racing | Sprints | Bike Racing) */}
       <div
-        role="radiogroup"
-        aria-label="Select 3D sport"
-        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+        className={`space-y-3 ${
+          mobileSetupStep === "options" ? "hidden lg:block" : "block"
+        }`}
       >
-        {SPORT_CARDS.map((card) => {
-          const selected = discipline === card.id;
-          return (
-            <button
-              key={card.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => setDiscipline(card.id)}
-              className={`group relative overflow-hidden rounded-[12px] min-h-[156px] sm:min-h-[168px] p-5 text-left flex flex-col justify-center transition-all duration-200 ios-spring active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${card.gradientClass} ${
-                selected
-                  ? "ring-2 ring-[var(--ios-label)] ring-offset-2 ring-offset-[var(--ios-bg-app)] shadow-[0_14px_34px_rgba(0,0,0,0.28)]"
-                  : "border border-white/10 opacity-92 hover:opacity-100"
-              }`}
-            >
-              {/* Selection dot */}
-              {selected && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-3.5 right-3.5 z-20 h-2.5 w-2.5 rounded-full bg-white shadow-sm"
-                />
-              )}
-
-              <div className="relative z-10 max-w-[60%] space-y-1.5">
-                <h2 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-tight text-white leading-tight">
-                  {card.title}
-                </h2>
-                <p className="text-[0.75rem] leading-snug text-white/80">
-                  {card.subtitle}
-                </p>
-              </div>
-
-              <ArenaSportArtwork discipline={card.id} />
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Select game category (6 vibrant tiles) */}
-      <div className="space-y-3">
-        <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]">
-          Select game category
-        </h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]">
+            Select game category
+          </h2>
+          <span className="lg:hidden text-[0.75rem] font-semibold text-[var(--ios-label-tertiary)]">
+            Step 1 of 2
+          </span>
+        </div>
 
         <div
           role="radiogroup"
           aria-label="Select game category"
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"
+          className="grid grid-cols-1 md:grid-cols-3 gap-4"
         >
+          {SPORT_CARDS.map((card) => {
+            const selected = discipline === card.id;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => {
+                  setDiscipline(card.id);
+                  setMobileSetupStep("options");
+                  if (typeof window !== "undefined") {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                }}
+                className={`group relative overflow-hidden rounded-[12px] min-h-[156px] sm:min-h-[168px] p-5 text-left flex flex-col justify-center transition-all duration-200 ios-spring active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${card.gradientClass} ${
+                  selected
+                    ? "ring-2 ring-[var(--ios-label)] ring-offset-2 ring-offset-[var(--ios-bg-app)] shadow-[0_14px_34px_rgba(0,0,0,0.28)]"
+                    : "border border-white/10 opacity-92 hover:opacity-100"
+                }`}
+              >
+                {/* Selection dot */}
+                {selected && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-3.5 right-3.5 z-20 h-2.5 w-2.5 rounded-full bg-white shadow-sm"
+                  />
+                )}
+
+                <div className="relative z-10 max-w-[60%] space-y-1.5">
+                  <h3 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-tight text-white leading-tight">
+                    {card.title}
+                  </h3>
+                  <p className="text-[0.75rem] leading-snug text-white/80">
+                    {card.subtitle}
+                  </p>
+                </div>
+
+                <ArenaSportArtwork discipline={card.id} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Step 2 (mobile/tablet) / Always visible (desktop): Subject, Difficulty, Distance & Launch */}
+      <div
+        className={`space-y-6 sm:space-y-7 ${
+          mobileSetupStep === "category" ? "hidden lg:block" : "block"
+        }`}
+      >
+        {/* Mobile/Tablet back to category bar */}
+        <div className="lg:hidden flex items-center justify-between gap-2 pb-1">
+          <button
+            type="button"
+            onClick={() => setMobileSetupStep("category")}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-2 text-[0.8125rem] font-semibold text-[var(--ios-label)] active:scale-95 transition-transform cursor-pointer"
+          >
+            <span aria-hidden="true">←</span>
+            <span>{activeSportCard.title}</span>
+          </button>
+          <span className="text-[0.75rem] font-semibold text-[var(--ios-label-tertiary)]">
+            Step 2 of 2
+          </span>
+        </div>
+
+        {/* Select game subject (6 vibrant tiles) */}
+        <div className="space-y-3">
+          <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]">
+            Select game subject
+          </h2>
+
+          <div
+            role="radiogroup"
+            aria-label="Select game subject"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"
+          >
           {CATEGORY_CARDS.map((cat) => {
             const selected = subject === cat.id;
             return (
@@ -1137,6 +1175,7 @@ export function ThreeTournamentArena({
           </button>
         </div>
       )}
+      </div>
     </section>
   );
 }

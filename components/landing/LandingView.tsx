@@ -760,14 +760,11 @@ export function LandingView() {
                 <Link href="/about#terms" className="hover:text-white py-1">
                   Terms and Conditions
                 </Link>
-                <Link href="/community" className="hover:text-white py-1">
-                  Community
-                </Link>
                 <Link href="/dashboard" className="hover:text-white py-1">
                   Dashboard
                 </Link>
-                <Link href="/waitlist" className="hover:text-white py-1">
-                  Waitlist
+                <Link href="/challenges" className="hover:text-white py-1">
+                  Challenges
                 </Link>
               </nav>
 
@@ -792,7 +789,7 @@ export function LandingView() {
                 ].map((social) => (
                   <Link
                     key={social.label}
-                    href="/community"
+                    href="/about"
                     aria-label={`Oxyain on ${social.label}`}
                     className="ios-touch inline-flex items-center justify-center rounded-full text-white/75 hover:text-white hover:bg-white/10 transition-colors"
                   >

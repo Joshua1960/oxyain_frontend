@@ -34,21 +34,57 @@ interface LevelSpec {
   stepMs: number;
 }
 
-const LEVELS_PATTERN: LevelSpec[] = [
-  { gridSize: 3, sequence: [0, 4, 8], stepMs: 650 },
-  { gridSize: 3, sequence: [2, 4, 6, 7], stepMs: 580 },
-  { gridSize: 3, sequence: [1, 3, 5, 7, 4], stepMs: 520 },
-  { gridSize: 4, sequence: [0, 5, 10, 15, 12], stepMs: 490 },
-  { gridSize: 4, sequence: [1, 2, 6, 9, 13, 14], stepMs: 440 },
-];
+/**
+ * Generates a randomized tile sequence that avoids repeating previously seen patterns
+ * and never repeats the exact same tile back-to-back.
+ */
+function generateRandomLevel(
+  levelIndex: number,
+  seenSignatures: Set<string>
+): LevelSpec {
+  const gridSize: 3 | 4 = levelIndex < 2 ? 3 : 4;
+  const totalTiles = gridSize * gridSize;
+  const seqLength = Math.min(14, 3 + levelIndex);
+  const stepMs = Math.max(340, 620 - levelIndex * 32);
 
-const LEVELS_RECALL: LevelSpec[] = [
-  { gridSize: 3, sequence: [1, 4, 7], stepMs: 620 },
-  { gridSize: 3, sequence: [0, 2, 8, 6], stepMs: 550 },
-  { gridSize: 4, sequence: [3, 6, 9, 12, 13], stepMs: 500 },
-  { gridSize: 4, sequence: [0, 3, 5, 10, 12, 15], stepMs: 460 },
-  { gridSize: 4, sequence: [2, 5, 6, 9, 11, 14, 7], stepMs: 420 },
-];
+  let sequence: number[] = [];
+  let signature = "";
+
+  for (let attempt = 0; attempt < 32; attempt += 1) {
+    const picked: number[] = [];
+    const pool = Array.from({ length: totalTiles }, (_, i) => i);
+
+    // Shuffle pool using Fisher-Yates for even spatial distribution
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+
+    for (let step = 0; step < seqLength; step += 1) {
+      if (step < pool.length) {
+        picked.push(pool[step]);
+      } else {
+        const prev = picked[picked.length - 1];
+        const candidates = pool.filter((t) => t !== prev);
+        picked.push(candidates[Math.floor(Math.random() * candidates.length)]);
+      }
+    }
+
+    signature = `${gridSize}:${picked.join("-")}`;
+    sequence = picked;
+    if (!seenSignatures.has(signature)) break;
+  }
+
+  // Keep memory bounded while preventing recent pattern repeats
+  if (seenSignatures.size > 120) {
+    seenSignatures.clear();
+  }
+  seenSignatures.add(signature);
+
+  return { gridSize, sequence, stepMs };
+}
 
 function createBevelTileGeometry(size: number, depth: number): THREE.ExtrudeGeometry {
   const s = size * 0.46;
@@ -80,15 +116,17 @@ export function MemoryCube3DArena({
   gameSlug,
   gameTitle,
   xpReward,
-  variant = "pattern",
 }: MemoryCube3DArenaProps) {
   const { recordGameSession } = useOxyain();
-  const levels = variant === "recall" ? LEVELS_RECALL : LEVELS_PATTERN;
+  const seenSignaturesRef = useRef<Set<string>>(new Set());
 
   const [isOpen, setIsOpen] = useState(false);
   const [levelIdx, setLevelIdx] = useState(0);
+  const [currentLevel, setCurrentLevel] = useState<LevelSpec>(() =>
+    generateRandomLevel(0, new Set())
+  );
   const [playPhase, setPlayPhase] = useState<
-    "memorize" | "recall" | "success" | "mistake" | "finished"
+    "memorize" | "recall" | "success" | "mistake" | "gameover"
   >("memorize");
   const [activeLitIdx, setActiveLitIdx] = useState<number | null>(null);
   const [pickedSeq, setPickedSeq] = useState<number[]>([]);
@@ -113,13 +151,24 @@ export function MemoryCube3DArena({
   });
 
   const xpAwardedRef = useRef(false);
-  const handleTileTapRef = useRef<(idx: number) => void>(() => {});
+  const transitionTimerRef = useRef<number | null>(null);
+  const handleTileTapRef = useRef<(idx: number) => void>(() => { });
 
-  const currentLevel = levels[levelIdx] ?? levels[0];
+  const clearTransitionTimer = useCallback(() => {
+    if (transitionTimerRef.current !== null) {
+      window.clearTimeout(transitionTimerRef.current);
+      transitionTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearTransitionTimer, [clearTransitionTimer]);
 
   const startSession = useCallback(() => {
+    clearTransitionTimer();
     xpAwardedRef.current = false;
+    const nextLevel = generateRandomLevel(0, seenSignaturesRef.current);
     setLevelIdx(0);
+    setCurrentLevel(nextLevel);
     setPickedSeq([]);
     setActiveLitIdx(null);
     setScore(0);
@@ -128,7 +177,7 @@ export function MemoryCube3DArena({
     setEarnedXp(0);
     setPlayPhase("memorize");
     setIsOpen(true);
-  }, []);
+  }, [clearTransitionTimer]);
 
   const handleToggleMute = useCallback(() => {
     setMuted((prev) => {
@@ -137,6 +186,28 @@ export function MemoryCube3DArena({
       return next;
     });
   }, []);
+
+  const finishGameOver = useCallback(
+    (finalScore: number, finalBestStreak: number) => {
+      setPlayPhase("gameover");
+      if (!xpAwardedRef.current) {
+        xpAwardedRef.current = true;
+        const awarded =
+          finalScore > 0
+            ? Math.max(40, Math.round(xpReward * 0.35 + finalScore / 12))
+            : 10;
+        setEarnedXp(awarded);
+        void recordGameSession({
+          slug: gameSlug,
+          mode: "game3d",
+          score: finalScore,
+          bestStreak: finalBestStreak,
+          xpEarned: awarded,
+        });
+      }
+    },
+    [gameSlug, recordGameSession, xpReward]
+  );
 
   const handleTileTap = useCallback(
     (tileIdx: number) => {
@@ -148,25 +219,21 @@ export function MemoryCube3DArena({
         soundFX.playWrongStumble();
         setStreak(0);
         setPlayPhase("mistake");
-        tileVisualRef.current.shakeUntilMs = performance.now() + 450;
+        tileVisualRef.current.shakeUntilMs = performance.now() + 500;
 
-        window.setTimeout(() => {
-          if (levelIdx + 1 >= levels.length) {
-            setPlayPhase("finished");
-          } else {
-            setPickedSeq([]);
-            setPlayPhase("memorize");
-            setLevelIdx((l) => l + 1);
-          }
-        }, 700);
+        clearTransitionTimer();
+        transitionTimerRef.current = window.setTimeout(() => {
+          finishGameOver(score, bestStreak);
+        }, 680);
         return;
       }
 
       const nextPicked = [...pickedSeq, tileIdx];
       setPickedSeq(nextPicked);
       const nextStreak = streak + 1;
+      const nextBest = Math.max(bestStreak, nextStreak);
       setStreak(nextStreak);
-      setBestStreak((b) => Math.max(b, nextStreak));
+      setBestStreak(nextBest);
       soundFX.playCorrectBoost(nextStreak);
 
       if (nextPicked.length === currentLevel.sequence.length) {
@@ -175,45 +242,26 @@ export function MemoryCube3DArena({
         setScore(nextTotal);
         setPlayPhase("success");
 
-        window.setTimeout(() => {
-          if (levelIdx + 1 >= levels.length) {
-            setPlayPhase("finished");
-            if (!xpAwardedRef.current) {
-              xpAwardedRef.current = true;
-              const awarded = Math.max(
-                100,
-                Math.round(xpReward * 0.8 + nextTotal / 14)
-              );
-              setEarnedXp(awarded);
-              void recordGameSession({
-                slug: gameSlug,
-                mode: "game3d",
-                score: nextTotal,
-                bestStreak: Math.max(bestStreak, nextStreak),
-                xpEarned: awarded,
-              });
-              soundFX.playVictoryFanfare(true);
-            }
-          } else {
-            setPickedSeq([]);
-            setPlayPhase("memorize");
-            setLevelIdx((l) => l + 1);
-          }
+        clearTransitionTimer();
+        transitionTimerRef.current = window.setTimeout(() => {
+          const nextIdx = levelIdx + 1;
+          setLevelIdx(nextIdx);
+          setCurrentLevel(generateRandomLevel(nextIdx, seenSignaturesRef.current));
+          setPickedSeq([]);
+          setPlayPhase("memorize");
         }, 720);
       }
     },
     [
       bestStreak,
+      clearTransitionTimer,
       currentLevel.sequence,
-      gameSlug,
+      finishGameOver,
       levelIdx,
-      levels.length,
       pickedSeq,
       playPhase,
-      recordGameSession,
       score,
       streak,
-      xpReward,
     ]
   );
 
@@ -386,7 +434,19 @@ export function MemoryCube3DArena({
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
 
-    camera.position.set(0, gridN === 4 ? 5.8 : 5.1, gridN === 4 ? 5.4 : 4.6);
+    const initW = Math.max(container.clientWidth, 240);
+    const initH = Math.max(container.clientHeight, 180);
+    const initAspect = initW / initH;
+    const isPortrait = initAspect < 0.85;
+    camera.aspect = initAspect;
+    camera.fov = computeAdaptiveFov(44, initAspect);
+    camera.updateProjectionMatrix();
+    const camScale = isPortrait ? 1.18 : 1.0;
+    camera.position.set(
+      0,
+      (gridN === 4 ? 5.8 : 5.1) * camScale,
+      (gridN === 4 ? 5.4 : 4.6) * camScale
+    );
     camera.lookAt(0, -0.1, 0);
 
     // Drag-to-tilt + accurate Raycast tap picking
@@ -432,7 +492,7 @@ export function MemoryCube3DArena({
     const onPointerUp = (e: PointerEvent) => {
       isDragging = false;
       pointerDownPos = null;
-      if (startDragTotalDist > 12) return;
+      if (startDragTotalDist > 16) return;
 
       const rect = canvas.getBoundingClientRect();
       pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -573,7 +633,7 @@ export function MemoryCube3DArena({
             {gameTitle} 3D
           </h2>
           <p className="text-[14px] text-[var(--ios-label-secondary)] leading-relaxed">
-            Tap glowing crystal tiles directly in 3D space. Expands from a 3×3 matrix into a 4×4 spatial deck across 5 progressive stages.
+            Tap glowing crystal tiles in order directly in 3D space. Every round generates a fresh randomized sequence — one wrong tile ends the run.
           </p>
         </div>
         <button
@@ -622,7 +682,7 @@ export function MemoryCube3DArena({
                   {currentLevel.gridSize}×{currentLevel.gridSize} Spatial Deck
                 </p>
                 <p className="text-[12px] xs:text-[13px] font-bold text-white tabular-nums truncate">
-                  Lv {levelIdx + 1}/{levels.length}
+                  Lv {levelIdx + 1}
                 </p>
               </div>
             </div>
@@ -656,20 +716,19 @@ export function MemoryCube3DArena({
       <footer className="shrink-0 w-full bg-[#090F1A] border-t border-white/12 px-3 py-2.5 pb-safe text-center space-y-1">
         <div className="inline-flex items-center gap-2 rounded-full bg-white/8 border border-white/12 px-3.5 py-1.5 text-[12px] xs:text-[13px] font-bold text-white">
           <span
-            className={`h-2 w-2 rounded-full shrink-0 ${
-              playPhase === "memorize"
-                ? "bg-[#0A84FF] animate-pulse"
-                : playPhase === "recall" || playPhase === "success"
+            className={`h-2 w-2 rounded-full shrink-0 ${playPhase === "memorize"
+              ? "bg-[#0A84FF] animate-pulse"
+              : playPhase === "recall" || playPhase === "success"
                 ? "bg-[#30D158]"
                 : "bg-[#FF453A]"
-            }`}
+              }`}
           />
           <span>
             {playPhase === "memorize" && "Watch the 3D pulse sequence..."}
             {playPhase === "recall" &&
               `Tap ${remaining} glowing tile${remaining === 1 ? "" : "s"} in order`}
             {playPhase === "success" && "Sequence Locked!"}
-            {playPhase === "mistake" && "Missed tile — advancing round"}
+            {playPhase === "mistake" && "Wrong tile — Game Over!"}
           </span>
         </div>
         <p className="text-[10.5px] font-medium text-white/45 truncate">
@@ -677,16 +736,16 @@ export function MemoryCube3DArena({
         </p>
       </footer>
 
-      {/* Finish Podium Modal */}
-      {playPhase === "finished" && (
+      {/* Game Over Modal */}
+      {playPhase === "gameover" && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="3D Matrix Completed"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-md p-3 xs:p-4"
+          aria-label="Game Over"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-md p-3 xs:p-4"
         >
-          <div className="w-full max-w-sm rounded-[28px] bg-[#101824] border border-white/16 p-6 text-center text-white shadow-2xl space-y-5">
-            <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#30D158]/20 border border-[#30D158]/40 text-[#30D158]">
+          <div className="w-full max-w-sm rounded-[28px] bg-[#000000] border border-white/16 p-6 text-center text-white shadow-2xl space-y-5">
+            <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF453A]/20 border border-[#FF453A]/40 text-[#FF453A]">
               {score >= 500 ? (
                 <SFTrophyIcon className="w-7 h-7" />
               ) : (
@@ -696,14 +755,20 @@ export function MemoryCube3DArena({
 
             <div>
               <h2 className="font-display text-[24px] font-extrabold tracking-tight">
-                Matrix Mastered
+                Game Over
               </h2>
               <p className="mt-1 text-[13px] text-white/65">
-                +{earnedXp} XP added to your Oxyain profile
+                You reached Level {levelIdx + 1} • +{earnedXp} XP earned
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
+              <div className="rounded-2xl bg-white/6 border border-white/10 p-3">
+                <p className="text-[11px] text-white/55">Level</p>
+                <p className="text-[20px] font-extrabold tabular-nums">
+                  {levelIdx + 1}
+                </p>
+              </div>
               <div className="rounded-2xl bg-white/6 border border-white/10 p-3">
                 <p className="text-[11px] text-white/55">Score</p>
                 <p className="text-[20px] font-extrabold tabular-nums">
@@ -711,7 +776,7 @@ export function MemoryCube3DArena({
                 </p>
               </div>
               <div className="rounded-2xl bg-white/6 border border-white/10 p-3">
-                <p className="text-[11px] text-white/55">Best Streak</p>
+                <p className="text-[11px] text-white/55">Streak</p>
                 <p className="text-[20px] font-extrabold tabular-nums text-[#64D2FF]">
                   {bestStreak}×
                 </p>
