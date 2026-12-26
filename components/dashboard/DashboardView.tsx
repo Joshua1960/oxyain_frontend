@@ -271,33 +271,69 @@ export function DashboardView() {
         </section>
       )}
 
-      {/* Retain Login / Sign In Prompt for Guests */}
+      {/* Retain Login / Sign In Prompt for Guests (matches Profile Quest Banner) */}
       {!user.isSignedIn && (
         <section
           aria-label="Sign in prompt"
-          className="rounded-[22px] bg-[linear-gradient(125deg,#0B63C7_0%,#0B3573_55%,#091E3C_100%)] border border-white/12 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_14px_38px_rgba(0,0,0,0.28)]"
+          className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#FFB86B_0%,#FF8243_58%,#F25C2A_100%)] p-5 sm:p-6 text-[#141416] shadow-[0_14px_38px_rgba(255,130,67,0.28)] ios-type-free"
         >
-          <div className="space-y-1 min-w-0">
-            <h2 className="font-display text-[1.25rem] sm:text-[1.375rem] font-bold tracking-tight text-white">
-              Play Smarter. Learn Faster.
-            </h2>
-            <p className="text-[0.875rem] text-white/80">
-              Sign in or create a free account to save XP, track streaks, and climb the leaderboard.
-            </p>
-          </div>
-          <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2.5 shrink-0">
-            <Link
-              href="/auth?mode=signup"
-              className="ios-touch inline-flex items-center justify-center rounded-full bg-[#FF9F0A] hover:bg-[#FFB340] text-[#0B0D12] font-bold text-[0.9375rem] px-6 min-h-[44px] transition-transform duration-200 ios-spring active:scale-95"
-            >
-              Register
-            </Link>
-            <Link
-              href="/auth?mode=signin"
-              className="ios-touch inline-flex items-center justify-center rounded-full bg-white/15 hover:bg-white/22 border border-white/20 text-white font-semibold text-[0.9375rem] px-6 min-h-[44px] transition-colors"
-            >
-              Sign In
-            </Link>
+          {/* Organic curved vector blob background */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 360 180"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 w-full h-full opacity-45"
+          >
+            <path
+              d="M210,0 C250,48 220,120 360,145 L360,0 Z"
+              fill="#FFFFFF"
+              fillOpacity="0.28"
+            />
+            <path
+              d="M0,128 C70,98 130,170 215,180 L0,180 Z"
+              fill="#FFFFFF"
+              fillOpacity="0.22"
+            />
+          </svg>
+
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0 max-w-xl">
+              <p className="text-[0.75rem] font-bold uppercase tracking-wider text-[#141416]/75">
+                Start Your Quest
+              </p>
+              <h2 className="font-poster uppercase text-[1.75rem] sm:text-[2.125rem] leading-[0.94] tracking-[0.01em] text-[#0B0D12]">
+                Play Smarter. Learn Faster.
+              </h2>
+              <p className="text-[0.875rem] sm:text-[0.9375rem] font-medium text-[#141416]/85 leading-relaxed">
+                Sign in or create a free account to save XP, track streaks, and climb the leaderboard.
+              </p>
+            </div>
+
+            <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2.5 shrink-0">
+              <Link
+                href="/auth?mode=signup"
+                className="ios-touch inline-flex items-center justify-center rounded-full bg-[#0B0D12] hover:bg-[#1D2028] text-white font-bold text-[0.9375rem] px-6 min-h-[44px] shadow-md transition-transform duration-200 ios-spring active:scale-95 whitespace-nowrap"
+              >
+                Register
+              </Link>
+              <Link
+                href="/auth?mode=signin"
+                className="ios-touch inline-flex items-center justify-center rounded-full bg-white/85 hover:bg-white border border-[#0B0D12]/12 text-[#0B0D12] font-semibold text-[0.9375rem] px-6 min-h-[44px] transition-colors whitespace-nowrap"
+              >
+                Sign In
+              </Link>
+              <div className="hidden md:block relative h-24 w-24 shrink-0 -my-3 -mr-1">
+                <Image
+                  src="/images/mario.png"
+                  alt=""
+                  fill
+                  loading="eager"
+                  sizes="96px"
+                  aria-hidden="true"
+                  className="object-contain object-bottom drop-shadow-[0_12px_18px_rgba(0,0,0,0.3)]"
+                />
+              </div>
+            </div>
           </div>
         </section>
       )}
