@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     agentFeedback: true,
+    optimizePackageImports: ["framer-motion", "lucide-react", "three"],
   },
   cacheComponents: true,
   partialPrefetching: true,

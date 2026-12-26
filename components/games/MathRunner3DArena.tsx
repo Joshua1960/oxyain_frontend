@@ -844,7 +844,7 @@ export function MathRunner3DArena({
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Exit 3D Runner"
-                className="min-h-[36px] min-w-[36px] sm:px-2.5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:px-2.5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
                 <SFChevronLeftIcon className="w-4 h-4" />
                 <span className="hidden sm:inline text-[12px] font-semibold ml-0.5 pr-0.5">
@@ -862,11 +862,11 @@ export function MathRunner3DArena({
             </div>
 
             <div className="flex items-center gap-1 xs:gap-1.5 shrink-0">
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-white/10 border border-white/12 px-2 py-1 text-[11px] xs:text-[12px] font-bold tabular-nums text-white">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-white/10 border border-white/12 px-2 py-1 text-[13px] font-bold tabular-nums text-white">
                 <SFFlameIcon className="w-3 h-3 text-[#FF9F0A]" />
                 {streak}×
               </span>
-              <span className="inline-flex items-center rounded-full bg-[#0A84FF]/28 border border-[#0A84FF]/50 px-2 py-1 text-[11px] xs:text-[12px] font-bold tabular-nums text-white">
+              <span className="inline-flex items-center rounded-full bg-[#0A84FF]/28 border border-[#0A84FF]/50 px-2 py-1 text-[13px] font-bold tabular-nums text-white">
                 {score}
               </span>
               <button
@@ -924,7 +924,7 @@ export function MathRunner3DArena({
                       : "bg-white/8 border-white/14 text-white hover:bg-white/15"
                   }`}
                 >
-                  <span className="block text-[9px] font-semibold uppercase tracking-wider opacity-70">
+                  <span className="block text-[12px] font-semibold uppercase tracking-wider opacity-70">
                     {laneName}
                   </span>
                   <span className="block font-mono text-[16px] xs:text-[19px] font-extrabold tabular-nums">
@@ -934,7 +934,7 @@ export function MathRunner3DArena({
               );
             })}
           </div>
-          <p className="text-center text-[10.5px] font-medium text-white/50 truncate">
+          <p className="text-center text-[12px] font-medium text-white/50 truncate">
             Swipe left/right in 3D or tap a gate number to boost
           </p>
         </div>
@@ -966,19 +966,19 @@ export function MathRunner3DArena({
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-2xl bg-white/6 border border-white/10 p-2.5">
-                <p className="text-[10px] text-white/55">Score</p>
+                <p className="text-[12px] text-white/55">Score</p>
                 <p className="text-[18px] font-extrabold tabular-nums">
                   {score}
                 </p>
               </div>
               <div className="rounded-2xl bg-white/6 border border-white/10 p-2.5">
-                <p className="text-[10px] text-white/55">Gates</p>
+                <p className="text-[12px] text-white/55">Gates</p>
                 <p className="text-[18px] font-extrabold tabular-nums">
                   {correctCount}/{TOTAL_ROUNDS}
                 </p>
               </div>
               <div className="rounded-2xl bg-white/6 border border-white/10 p-2.5">
-                <p className="text-[10px] text-white/55">Streak</p>
+                <p className="text-[12px] text-white/55">Streak</p>
                 <p className="text-[18px] font-extrabold tabular-nums text-[#64D2FF]">
                   {bestStreak}×
                 </p>

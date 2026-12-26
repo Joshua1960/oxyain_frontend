@@ -51,7 +51,7 @@ export function ArenaViewportHud({
   return (
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-2 sm:p-4 pt-safe">
       {/* Compact Single-Row Liquid Glass Telemetry Pill */}
-      <header className="pointer-events-auto w-full max-w-4xl mx-auto rounded-2xl bg-[#090F1A]/75 backdrop-blur-2xl border border-white/15 px-2 xs:px-3 py-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+      <header className="pointer-events-auto w-full max-w-4xl mx-auto rounded-2xl bg-[#0B1220]/82 backdrop-blur-2xl border border-white/20 px-2 xs:px-3 py-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
         <div className="flex items-center justify-between gap-1 xs:gap-2">
           {/* Left: Back + Distance */}
           <div className="flex items-center gap-1.5 xs:gap-2 min-w-0">
@@ -59,21 +59,21 @@ export function ArenaViewportHud({
               type="button"
               onClick={onQuitToLobby}
               aria-label="Exit to Arena Lobby"
-              className="min-h-[36px] min-w-[36px] sm:px-2.5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer shrink-0"
+              className="min-h-[44px] min-w-[44px] sm:px-3 inline-flex items-center justify-center rounded-full bg-white/12 hover:bg-white/22 text-white transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <SFChevronLeftIcon className="w-4 h-4" />
-              <span className="hidden sm:inline text-[12px] font-semibold ml-0.5 pr-0.5">
+              <SFChevronLeftIcon className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline text-[12px] font-semibold ml-1 pr-0.5">
                 Lobby
               </span>
             </button>
 
             <div className="min-w-0 leading-tight">
-              <p className="hidden sm:block text-[9px] font-semibold uppercase tracking-wider text-white/55 truncate">
+              <p className="hidden sm:block text-[12px] font-semibold uppercase tracking-wider text-white/65 truncate">
                 {sport.title}
               </p>
               <p className="text-[12px] xs:text-[13px] font-bold text-white tabular-nums truncate">
                 {Math.round(human.distanceM)}m
-                <span className="hidden sm:inline text-white/45 font-medium">
+                <span className="hidden sm:inline text-white/55 font-medium">
                   {" "}
                   / {match.trackDistanceM}m
                 </span>
@@ -84,33 +84,33 @@ export function ArenaViewportHud({
           {/* Right: Telemetry Pills & Controls */}
           <div className="flex items-center gap-1 xs:gap-1.5 shrink-0">
             <span
-              className={`inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-[11px] xs:text-[12px] font-bold tabular-nums border transition-colors ${
+              className={`inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-[13px] font-bold tabular-nums border transition-colors whitespace-nowrap ${
                 human.isBoosting
-                  ? "bg-[#30D158]/22 border-[#30D158]/50 text-[#5CE67E]"
+                  ? "bg-[#30D158]/26 border-[#30D158]/55 text-[#5CE67E]"
                   : human.stumbleTimerSec > 0
-                  ? "bg-[#FF453A]/22 border-[#FF453A]/50 text-[#FF6961]"
-                  : "bg-white/10 border-white/12 text-white"
+                  ? "bg-[#FF453A]/26 border-[#FF453A]/55 text-[#FF6961]"
+                  : "bg-white/12 border-white/16 text-white"
               }`}
             >
               <SFBoltIcon className="w-3 h-3 shrink-0" />
               <span>{Math.round(human.speedKmh)}</span>
-              <span className="hidden md:inline text-[10px] font-medium opacity-75">
+              <span className="hidden md:inline text-[12px] font-medium opacity-80">
                 km/h
               </span>
             </span>
 
-            <span className="inline-flex items-center gap-0.5 rounded-full bg-white/10 border border-white/12 px-2 py-1 text-[11px] xs:text-[12px] font-bold tabular-nums text-white">
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-white/12 border border-white/16 px-2 py-1 text-[13px] font-bold tabular-nums text-white whitespace-nowrap">
               <SFFlameIcon
                 className={`w-3 h-3 shrink-0 ${
-                  human.streak >= 2 ? "text-[#FF9F0A]" : "text-white/55"
+                  human.streak >= 2 ? "text-[#FF9F0A]" : "text-white/60"
                 }`}
               />
               <span>{human.streak}×</span>
             </span>
 
-            <span className="inline-flex items-center rounded-full bg-[#0A84FF]/28 border border-[#0A84FF]/50 px-2 py-1 text-[11px] xs:text-[12px] font-bold tabular-nums text-white">
+            <span className="inline-flex items-center rounded-full bg-[#0A84FF]/34 border border-[#0A84FF]/55 px-2 py-1 text-[13px] font-bold tabular-nums text-white whitespace-nowrap">
               #{human.rank}
-              <span className="hidden sm:inline text-white/60 text-[10px] ml-0.5">
+              <span className="hidden sm:inline text-white/70 text-[12px] ml-0.5">
                 /{match.players.length}
               </span>
             </span>
@@ -119,10 +119,10 @@ export function ArenaViewportHud({
               type="button"
               onClick={onToggleMute}
               aria-label={muted ? "Unmute sound" : "Mute sound"}
-              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              className="hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/12 hover:bg-white/22 text-white transition-colors cursor-pointer shrink-0"
             >
               {muted ? (
-                <SFSpeakerSlashIcon className="w-4 h-4 text-white/65" />
+                <SFSpeakerSlashIcon className="w-4 h-4 text-white/70" />
               ) : (
                 <SFSpeakerWaveIcon className="w-4 h-4" />
               )}
@@ -132,7 +132,7 @@ export function ArenaViewportHud({
               type="button"
               onClick={onRestart}
               aria-label="Restart race"
-              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              className="hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/12 hover:bg-white/22 text-white transition-colors cursor-pointer shrink-0"
             >
               <SFArrowCounterClockwiseIcon className="w-4 h-4" />
             </button>
@@ -141,7 +141,7 @@ export function ArenaViewportHud({
               type="button"
               onClick={onPause}
               aria-label="Pause match"
-              className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-white text-[#0B111C] hover:bg-white/90 transition-colors cursor-pointer shrink-0"
+              className="h-11 w-11 inline-flex items-center justify-center rounded-full bg-white text-[#0B111C] hover:bg-white/90 transition-colors cursor-pointer shrink-0 shadow-md"
             >
               <SFPauseIcon className="w-4 h-4" />
             </button>
@@ -151,7 +151,7 @@ export function ArenaViewportHud({
         {/* Hairline Gradient Progress Track */}
         <div
           aria-label="Race progress"
-          className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/12"
+          className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/16"
         >
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#0A84FF] via-[#38D1FA] to-[#30D158] transition-all duration-150"
@@ -166,7 +166,7 @@ export function ArenaViewportHud({
           type="button"
           onClick={() => onShiftLane(-1)}
           aria-label="Move lane left"
-          className="pointer-events-auto ios-touch h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#090F1A]/65 backdrop-blur-xl border border-white/16 text-white hover:bg-white/20 active:scale-90 transition-all cursor-pointer shadow-lg"
+          className="pointer-events-auto ios-touch h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/82 backdrop-blur-xl border border-white/22 text-white hover:bg-[#0B1220]/95 active:scale-90 transition-all cursor-pointer shadow-lg"
         >
           <SFChevronLeftIcon className="w-5 h-5" />
         </button>
@@ -176,10 +176,10 @@ export function ArenaViewportHud({
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? "Unmute sound" : "Mute sound"}
-            className="sm:hidden h-10 w-10 inline-flex items-center justify-center rounded-full bg-[#090F1A]/65 backdrop-blur-xl border border-white/16 text-white cursor-pointer"
+            className="sm:hidden h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/82 backdrop-blur-xl border border-white/22 text-white active:scale-90 transition-all cursor-pointer shadow-lg"
           >
             {muted ? (
-              <SFSpeakerSlashIcon className="w-4 h-4 text-white/65" />
+              <SFSpeakerSlashIcon className="w-4 h-4 text-white/70" />
             ) : (
               <SFSpeakerWaveIcon className="w-4 h-4" />
             )}
@@ -189,7 +189,7 @@ export function ArenaViewportHud({
             type="button"
             onClick={() => onShiftLane(1)}
             aria-label="Move lane right"
-            className="ios-touch h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#090F1A]/65 backdrop-blur-xl border border-white/16 text-white hover:bg-white/20 active:scale-90 transition-all cursor-pointer shadow-lg"
+            className="ios-touch h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/82 backdrop-blur-xl border border-white/22 text-white hover:bg-[#0B1220]/95 active:scale-90 transition-all cursor-pointer shadow-lg"
           >
             <SFChevronRightIcon className="w-5 h-5" />
           </button>
@@ -224,25 +224,25 @@ export function ArenaQuestionDock({
   return (
     <section
       aria-label="Tournament Question Deck"
-      className="shrink-0 w-full bg-[#090F1A] border-t border-white/14 px-2.5 xs:px-3.5 sm:px-5 pt-2 pb-safe shadow-[0_-10px_30px_rgba(0,0,0,0.45)]"
+      className="shrink-0 w-full bg-[#0B1220] border-t border-white/18 px-3 xs:px-4 sm:px-5 pt-2 pb-safe shadow-[0_-10px_30px_rgba(0,0,0,0.45)]"
     >
       <div className="max-w-3xl mx-auto">
         {/* Compact Header Strip + Inline Speed Feedback Pill */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 xs:gap-2 min-w-0">
-            <span className="inline-flex items-center rounded-full bg-[#0A84FF]/22 border border-[#0A84FF]/45 px-2 py-0.5 text-[10px] xs:text-[11px] font-bold text-[#64D2FF] tabular-nums shrink-0">
+            <span className="inline-flex items-center rounded-full bg-[#0A84FF]/24 border border-[#0A84FF]/50 px-2 py-0.5 text-[12px] font-bold text-[#64D2FF] tabular-nums shrink-0 whitespace-nowrap">
               Q{match.currentQuestionIndex + 1}
             </span>
-            <span className="text-[11px] font-semibold text-white/60 truncate">
+            <span className="text-[12px] font-semibold text-white/70 truncate">
               {SUBJECT_METADATA[currentQuestion.subject].shortLabel}
             </span>
 
             {feedback && (
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] xs:text-[11px] font-bold truncate border ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold truncate border whitespace-nowrap ${
                   feedback.isCorrect
-                    ? "bg-[#30D158]/16 border-[#30D158]/40 text-[#5CE67E]"
-                    : "bg-[#FF453A]/16 border-[#FF453A]/40 text-[#FF8A80]"
+                    ? "bg-[#30D158]/20 border-[#30D158]/45 text-[#5CE67E]"
+                    : "bg-[#FF453A]/20 border-[#FF453A]/45 text-[#FF8A80]"
                 }`}
               >
                 {feedback.isCorrect ? (
@@ -266,7 +266,7 @@ export function ArenaQuestionDock({
             aria-label={
               deckCollapsed ? "Expand question deck" : "Minimize question deck"
             }
-            className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 text-white transition-colors cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-white/12 hover:bg-white/22 text-white transition-colors cursor-pointer shrink-0"
           >
             {deckCollapsed ? (
               <SFChevronUpIcon className="w-4 h-4" />
@@ -279,22 +279,22 @@ export function ArenaQuestionDock({
         {/* Question Prompt & Compact 2x2 Option Grid */}
         {!deckCollapsed && (
           <div className="mt-1.5 space-y-2 pb-1">
-            <h2 className="text-[13px] xs:text-[14px] sm:text-[16px] font-bold leading-snug text-white tracking-tight line-clamp-2">
+            <h2 className="text-[14px] sm:text-[16px] font-bold leading-snug text-white tracking-tight line-clamp-2">
               {currentQuestion.prompt}
             </h2>
 
-            <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {currentQuestion.options.map((opt, idx) => (
                 <button
                   key={`${currentQuestion.id}-opt-${idx}`}
                   type="button"
                   onClick={() => onSubmitAnswer(idx)}
-                  className="group min-h-[44px] w-full flex items-center gap-1.5 xs:gap-2 rounded-xl bg-white/8 hover:bg-[#0A84FF]/25 border border-white/14 hover:border-[#0A84FF]/65 px-2 xs:px-3 py-1.5 text-left text-white active:scale-[0.98] transition-all cursor-pointer"
+                  className="group min-h-[44px] w-full flex items-center gap-2 rounded-xl bg-white/10 hover:bg-[#0A84FF]/28 border border-white/16 hover:border-[#0A84FF]/65 px-2.5 xs:px-3 py-2 text-left text-white active:scale-[0.98] transition-all cursor-pointer"
                 >
-                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/12 group-hover:bg-[#0A84FF] text-[10px] font-bold tabular-nums text-white transition-colors">
+                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/15 group-hover:bg-[#0A84FF] text-[12px] font-bold tabular-nums text-white transition-colors">
                     {idx + 1}
                   </span>
-                  <span className="text-[11.5px] xs:text-[13px] font-semibold leading-tight line-clamp-2 break-words">
+                  <span className="text-[12.5px] sm:text-[13px] font-semibold leading-snug line-clamp-2 break-words">
                     {opt}
                   </span>
                 </button>

@@ -728,7 +728,7 @@ function NumberSeriesArena({
                 setTimeLeftMs(SERIES_DIFFICULTY_META[lvl].timeSec * 1000);
               }
             }}
-            className={`flex-1 min-h-[38px] rounded-lg px-2 text-[0.8125rem] font-semibold transition-all cursor-pointer ${
+            className={`flex-1 min-h-[44px] rounded-lg px-2 text-[0.8125rem] font-semibold transition-all cursor-pointer ${
               active
                 ? "bg-[#FF9F0A] text-[#0B0D12] shadow-sm"
                 : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
@@ -1127,7 +1127,7 @@ function NumericalMatrixArena({
                 setTimeLeftMs(MATRIX_DIFFICULTY_META[lvl].timeSec * 1000);
               }
             }}
-            className={`flex-1 min-h-[38px] rounded-lg px-2 text-[0.8125rem] font-semibold transition-all cursor-pointer ${
+            className={`flex-1 min-h-[44px] rounded-lg px-2 text-[0.8125rem] font-semibold transition-all cursor-pointer ${
               active
                 ? "bg-[#FF9F0A] text-[#0B0D12] shadow-sm"
                 : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
@@ -2979,7 +2979,7 @@ function BackwardSpanArena({
               key={m.id}
               type="button"
               onClick={() => handleModeSelect(m.id)}
-              className={`flex-1 min-h-[38px] px-1.5 sm:px-2.5 py-2 text-[0.72rem] sm:text-[0.82rem] font-semibold rounded-lg border transition-all cursor-pointer ${
+              className={`flex-1 min-h-[44px] px-1.5 sm:px-2.5 py-2 text-[0.8125rem] font-semibold rounded-lg border transition-all cursor-pointer ${
                 active
                   ? "bg-[var(--ios-accent-tint)] border-[var(--ios-accent)] text-[var(--ios-accent)]"
                   : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-glass-border)] text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"

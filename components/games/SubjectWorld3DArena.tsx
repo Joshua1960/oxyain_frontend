@@ -773,7 +773,7 @@ export function SubjectWorld3DArena({
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Exit 3D Session"
-                className="min-h-[36px] min-w-[36px] sm:px-2.5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:px-2.5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
                 <SFChevronLeftIcon className="w-4 h-4" />
                 <span className="hidden sm:inline text-[12px] font-semibold ml-0.5 pr-0.5">
@@ -781,7 +781,7 @@ export function SubjectWorld3DArena({
                 </span>
               </button>
               <div className="min-w-0 leading-tight">
-                <p className="hidden sm:block text-[9px] font-semibold uppercase tracking-wider text-white/55 truncate">
+                <p className="hidden sm:block text-[12px] font-semibold uppercase tracking-wider text-white/55 truncate">
                   {copy.badge}
                 </p>
                 <p className="text-[12px] xs:text-[13px] font-bold text-white tabular-nums truncate">
@@ -791,11 +791,11 @@ export function SubjectWorld3DArena({
             </div>
 
             <div className="flex items-center gap-1 xs:gap-1.5 shrink-0">
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-white/10 border border-white/12 px-2 py-1 text-[11px] xs:text-[12px] font-bold tabular-nums text-white">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-white/10 border border-white/12 px-2 py-1 text-[13px] font-bold tabular-nums text-white">
                 <SFFlameIcon className="w-3 h-3 text-[#FF9F0A]" />
                 {streak}×
               </span>
-              <span className="inline-flex items-center rounded-full bg-[#0A84FF]/28 border border-[#0A84FF]/50 px-2 py-1 text-[11px] xs:text-[12px] font-bold tabular-nums text-white">
+              <span className="inline-flex items-center rounded-full bg-[#0A84FF]/28 border border-[#0A84FF]/50 px-2 py-1 text-[13px] font-bold tabular-nums text-white">
                 {score}
               </span>
               <button
@@ -830,7 +830,7 @@ export function SubjectWorld3DArena({
                 type="button"
                 onClick={() => setDeckCollapsed((c) => !c)}
                 aria-label={deckCollapsed ? "Expand quiz" : "Minimize quiz"}
-                className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
                 {deckCollapsed ? (
                   <SFChevronUpIcon className="w-4 h-4" />
@@ -872,7 +872,7 @@ export function SubjectWorld3DArena({
                         onClick={() => handleSelectOption(optIdx)}
                         className={`min-h-[44px] w-full flex items-center gap-1.5 xs:gap-2 rounded-xl border px-2 xs:px-3 py-1.5 text-left transition-all cursor-pointer ${cls}`}
                       >
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/12 text-[10px] font-bold tabular-nums">
+                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/12 text-[12px] font-bold tabular-nums">
                           {optIdx + 1}
                         </span>
                         <span className="text-[11.5px] xs:text-[13px] font-semibold leading-tight line-clamp-2 break-words">
@@ -899,7 +899,7 @@ export function SubjectWorld3DArena({
                     <button
                       type="button"
                       onClick={handleNextQuestion}
-                      className="min-h-[34px] shrink-0 rounded-full bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-bold text-[12px] px-4 py-1 cursor-pointer"
+                      className="min-h-[44px] shrink-0 rounded-full bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-bold text-[12px] px-4 py-1 cursor-pointer"
                     >
                       {index + 1 >= questions.length ? "Finish" : "Next →"}
                     </button>
@@ -933,13 +933,13 @@ export function SubjectWorld3DArena({
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-2xl bg-white/6 border border-white/10 p-2.5">
-                <p className="text-[10px] text-white/55">Score</p>
+                <p className="text-[12px] text-white/55">Score</p>
                 <p className="text-[18px] font-extrabold tabular-nums">
                   {score}
                 </p>
               </div>
               <div className="rounded-2xl bg-white/6 border border-white/10 p-2.5">
-                <p className="text-[10px] text-white/55">Accuracy</p>
+                <p className="text-[12px] text-white/55">Accuracy</p>
                 <p className="text-[18px] font-extrabold tabular-nums">
                   {questions.length > 0
                     ? Math.round((correctCount / questions.length) * 100)
@@ -948,7 +948,7 @@ export function SubjectWorld3DArena({
                 </p>
               </div>
               <div className="rounded-2xl bg-white/6 border border-white/10 p-2.5">
-                <p className="text-[10px] text-white/55">Streak</p>
+                <p className="text-[12px] text-white/55">Streak</p>
                 <p className="text-[18px] font-extrabold tabular-nums text-[#64D2FF]">
                   {bestStreak}×
                 </p>

@@ -43,8 +43,8 @@ export function IOSTabBar({ hideAt = "lg" }: { hideAt?: "md" | "lg" }) {
                   : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
               }`}
             >
-              <Icon className="w-[20px] h-[20px] xs:w-[22px] xs:h-[22px] shrink-0" />
-              <span className="text-[10px] font-semibold tracking-tight leading-none truncate max-w-full">
+              <Icon aria-hidden="true" className="w-[22px] h-[22px] shrink-0" />
+              <span className="text-[11px] font-semibold tracking-tight leading-none truncate max-w-full">
                 {label}
               </span>
             </Link>

@@ -211,7 +211,7 @@ export function GamesCatalogView({
                   key={diff}
                   type="button"
                   onClick={() => setDifficulty(diff)}
-                  className={`min-h-[36px] rounded-lg px-2 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${active
+                  className={`min-h-[44px] rounded-lg px-2 text-[13px] font-semibold transition-colors cursor-pointer truncate ${active
                     ? "bg-[var(--ios-accent)] text-white shadow-sm"
                     : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
                     }`}
@@ -231,7 +231,7 @@ export function GamesCatalogView({
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`min-h-[36px] shrink-0 rounded-full px-3.5 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-colors cursor-pointer ${active
+                className={`min-h-[44px] shrink-0 rounded-full px-3.5 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-colors cursor-pointer ${active
                   ? "bg-[var(--ios-accent)] text-white"
                   : "bg-[var(--ios-elevated-secondary)]/70 text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
                   }`}

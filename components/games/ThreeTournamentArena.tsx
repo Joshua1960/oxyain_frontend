@@ -1,9 +1,26 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useOxyain } from "@/components/providers/OxyainProvider";
-import { ThreeRaceViewport } from "@/components/games/ThreeRaceViewport";
+
+const ThreeRaceViewport = dynamic(
+  () =>
+    import("@/components/games/ThreeRaceViewport").then(
+      (m) => m.ThreeRaceViewport
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-full w-full bg-[#5BA3E0] flex items-center justify-center">
+        <span className="rounded-full bg-[#0B1220]/75 px-4 py-2 text-[13px] font-semibold text-white">
+          Preparing 3D circuit…
+        </span>
+      </div>
+    ),
+  }
+);
 import {
   ArenaQuestionDock,
   ArenaViewportHud,
@@ -129,7 +146,7 @@ const DIFFICULTY_TIERS: Array<{
   { id: "olympiad", rival: "elite", label: "Elite" },
 ];
 
-const DEFAULT_SOLO_COMPETITORS: CompetitorCount = 6;
+const DEFAULT_SOLO_COMPETITORS: CompetitorCount = 5;
 const DEFAULT_ROOM_MAX_PLAYERS: CompetitorCount = 8;
 const MATCH_LENGTH_IDS: MatchLengthId[] = ["sprint", "grand-prix", "endurance"];
 
@@ -717,10 +734,10 @@ export function ThreeTournamentArena({
     const activeEvent = matchUi.replayEvents[replayStep];
 
     return (
-      <div className="fixed inset-0 z-50 h-[100dvh] ios-game-stage bg-[#060B14] flex flex-col overflow-hidden">
+      <div className="fixed inset-0 z-50 h-[100dvh] ios-game-stage bg-[#5BA3E0] flex flex-col overflow-hidden">
         {/* Upper Zone: Unobstructed 3D Race Viewport */}
         <div
-          className="relative flex-1 min-h-[180px] w-full overflow-hidden"
+          className="relative flex-1 min-h-[210px] w-full overflow-hidden"
           onPointerDown={(e) => {
             swipeStartXRef.current = e.clientX;
           }}

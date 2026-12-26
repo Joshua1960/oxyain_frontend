@@ -188,7 +188,7 @@ export function PlayableGameArena({
           <button
             type="button"
             onClick={() => setArenaMode("game3d")}
-            className={`min-h-[38px] rounded-lg px-2 xs:px-3.5 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "game3d"
+            className={`min-h-[44px] rounded-lg px-2 xs:px-3.5 text-[13px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "game3d"
               ? "bg-[var(--ios-accent)] text-white shadow-sm"
               : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
               }`}
@@ -198,7 +198,7 @@ export function PlayableGameArena({
           <button
             type="button"
             onClick={() => setArenaMode("race3d")}
-            className={`min-h-[38px] rounded-lg px-2 xs:px-3.5 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "race3d"
+            className={`min-h-[44px] rounded-lg px-2 xs:px-3.5 text-[13px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "race3d"
               ? "bg-[var(--ios-accent)] text-white shadow-sm"
               : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
               }`}
@@ -208,7 +208,7 @@ export function PlayableGameArena({
           <button
             type="button"
             onClick={() => setArenaMode("drill")}
-            className={`min-h-[38px] rounded-lg px-2 xs:px-3.5 text-[11px] xs:text-[12px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "drill"
+            className={`min-h-[44px] rounded-lg px-2 xs:px-3.5 text-[13px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "drill"
               ? "bg-[var(--ios-accent)] text-white shadow-sm"
               : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
               }`}

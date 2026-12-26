@@ -8,7 +8,7 @@ import {
 
 export type SportDiscipline = "racing" | "sprinting" | "bike";
 export type MatchLengthId = "sprint" | "grand-prix" | "endurance";
-export type CompetitorCount = 2 | 4 | 6 | 8;
+export type CompetitorCount = 2 | 4 | 5 | 6 | 8;
 export type RivalDifficulty = "easy" | "normal" | "elite";
 export type VelocityPreset = "cruise" | "standard" | "turbo";
 
@@ -105,13 +105,13 @@ export const COMPETITOR_LIVERIES: ReadonlyArray<{
   accentHex: string;
   carNumber: number;
 }> = [
-  { name: "Laylo K.", colorHex: "#FF453A", accentHex: "#FF9F0A", carNumber: 7 },
-  { name: "Soren L.", colorHex: "#30D158", accentHex: "#64D2FF", carNumber: 14 },
-  { name: "Amira M.", colorHex: "#BF5AF2", accentHex: "#FFFFFF", carNumber: 22 },
-  { name: "Devon T.", colorHex: "#FF9F0A", accentHex: "#1C1C1E", carNumber: 33 },
+  { name: "Laylo K.", colorHex: "#DC2626", accentHex: "#FFFFFF", carNumber: 11 },
+  { name: "Soren L.", colorHex: "#FACC15", accentHex: "#18181B", carNumber: 14 },
+  { name: "Amira M.", colorHex: "#16A34A", accentHex: "#FFFFFF", carNumber: 22 },
+  { name: "Devon T.", colorHex: "#F4F6F8", accentHex: "#18181B", carNumber: 33 },
   { name: "Nadia O.", colorHex: "#64D2FF", accentHex: "#0A84FF", carNumber: 44 },
   { name: "Tariq S.", colorHex: "#FF375F", accentHex: "#FFD60A", carNumber: 55 },
-  { name: "Elena R.", colorHex: "#FFD60A", accentHex: "#1C1C1E", carNumber: 77 },
+  { name: "Elena R.", colorHex: "#BF5AF2", accentHex: "#FFFFFF", carNumber: 77 },
 ];
 
 export interface PlayerRaceState {
@@ -298,7 +298,7 @@ export function createMatchState(config: MatchConfig): MatchState {
           id: "human-1",
           name: config.playerName?.trim() || "You",
           isHuman: true,
-          colorHex: "#0A84FF",
+          colorHex: "#1565D8",
           accentHex: "#FFFFFF",
           carNumber: 1,
           lane,

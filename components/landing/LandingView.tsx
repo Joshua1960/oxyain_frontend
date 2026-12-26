@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
@@ -13,7 +14,14 @@ import { useOxyain } from "@/components/providers/OxyainProvider";
 import { IOSTabBar } from "@/components/navigation/IOSTabBar";
 import { OxyainLogo } from "@/components/brand/OxyainLogo";
 import { Focus3DIcon } from "@/components/icons/Focus3DIcon";
-import { CognitiveLabSection } from "@/components/landing/CognitiveLabSection";
+
+const CognitiveLabSection = dynamic(
+  () =>
+    import("@/components/landing/CognitiveLabSection").then(
+      (m) => m.CognitiveLabSection
+    ),
+  { ssr: false }
+);
 import {
   SFArrowUpRightIcon,
   SFChevronLeftIcon,
@@ -90,7 +98,7 @@ export function LandingView() {
 
               <Link
                 href={user.isSignedIn ? "/dashboard" : "/auth?mode=signup"}
-                className="inline-flex items-center justify-center rounded-full bg-white hover:bg-white/90 text-[#000000] font-semibold text-[12px] sm:text-[13px] px-3 xs:px-4 min-h-[38px] sm:min-h-[40px] transition-transform active:scale-95 whitespace-nowrap"
+                className="inline-flex items-center justify-center rounded-full bg-white hover:bg-white/90 text-[#000000] font-semibold text-[12px] sm:text-[13px] px-3 xs:px-4 min-h-[44px] sm:min-h-[40px] transition-transform active:scale-95 whitespace-nowrap"
               >
                 {user.isSignedIn ? `Lv.${user.level}` : "Signup"}
               </Link>
@@ -126,7 +134,7 @@ export function LandingView() {
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                className="font-poster uppercase tracking-[0.02em] leading-[0.9] text-[clamp(3.3rem,13.5vw,7.6rem)] text-white"
+                className="font-poster uppercase tracking-[0.02em] leading-[0.86] text-[clamp(4.25rem,17.5vw,10.5rem)] text-white"
               >
                 FUN GAMES
               </motion.h1>
@@ -138,7 +146,7 @@ export function LandingView() {
                   delay: 0.08,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="font-poster uppercase tracking-[0.03em] leading-[0.98] text-[clamp(1.9rem,7vw,4.1rem)] text-white/92 mt-1.5 sm:mt-2"
+                className="font-poster uppercase tracking-[0.03em] leading-[0.94] text-[clamp(2.45rem,10vw,5.6rem)] text-white/92 mt-2 sm:mt-2.5"
               >
                 EDUCATIVE MIND
               </motion.p>
@@ -284,7 +292,7 @@ export function LandingView() {
           {/* ==================== SECTION 2: 3 DARK ELEVATED CARDS + BESPOKE 3D ICONS ==================== */}
           <section
             aria-label="Core Features"
-            className="mx-auto max-w-[1160px] ios-px-responsive py-8 sm:py-16"
+            className="mx-auto max-w-[1160px] ios-px-responsive py-8 sm:py-16 [content-visibility:auto] [contain-intrinsic-size:auto_560px]"
           >
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6 items-center">
               <article className="order-2 sm:order-1 rounded-[28px] bg-[#0B1018] border border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] p-6 min-h-[290px] sm:min-h-[360px] flex flex-col justify-between">
@@ -420,7 +428,7 @@ export function LandingView() {
           {/* ==================== SECTION 3: WIDE, BIG, ARTISTICALLY ANIMATED 5-CARD FAN ==================== */}
           <section
             aria-label="Choose your mode"
-            className="mx-auto max-w-[1380px] ios-px-responsive py-16 sm:py-24 text-center overflow-hidden"
+            className="mx-auto max-w-[1380px] ios-px-responsive py-16 sm:py-24 text-center overflow-hidden [content-visibility:auto] [contain-intrinsic-size:auto_560px]"
           >
             <motion.div
               initial={{ opacity: 0, y: 18 }}
@@ -565,7 +573,7 @@ export function LandingView() {
           {/* ==================== SECTION 4: WIDE, BIG, LIVING "Learn and play" WAVEFORM ==================== */}
           <section
             aria-label="Learn and play"
-            className="mx-auto max-w-[1380px] ios-px-responsive py-14 sm:py-24 text-center"
+            className="mx-auto max-w-[1380px] ios-px-responsive py-14 sm:py-24 text-center [content-visibility:auto] [contain-intrinsic-size:auto_560px]"
           >
             <motion.div
               initial={{ opacity: 0, y: 18 }}
@@ -698,7 +706,7 @@ export function LandingView() {
           {/* ==================== SUBJECTS SHOWCASE WITH 3D ARTWORK ==================== */}
           <section
             aria-label="Subjects Showcase"
-            className="mx-auto max-w-[1240px] ios-px-responsive pt-4 pb-16 sm:pb-24"
+            className="mx-auto max-w-[1240px] ios-px-responsive pt-4 pb-16 sm:pb-24 [content-visibility:auto] [contain-intrinsic-size:auto_560px]"
           >
             <div className="flex items-center justify-between gap-3 mb-5">
               <h2 className="text-[20px] sm:text-[24px] font-semibold tracking-tight text-white">

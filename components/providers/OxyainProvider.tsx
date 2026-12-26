@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import {
@@ -356,40 +357,71 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const contextValue = useMemo<OxyainContextValue>(
+    () => ({
+      theme,
+      toggleTheme,
+      setTheme,
+      user,
+      bestStreakDays,
+      league,
+      authHydrated,
+      login,
+      register,
+      signOutDemo,
+      resendVerificationEmail,
+      verifyEmailCode,
+      verifyEmailLink,
+      addXp,
+      recordGameSession,
+      claimedChallenges,
+      claimChallenge,
+      completedGames,
+      markGameCompleted,
+      spotlightOpen,
+      setSpotlightOpen,
+      highContrast,
+      toggleHighContrast,
+      streakFreezeEnabled,
+      setStreakFreezeEnabled,
+      dailyStudyLimitMins,
+      setDailyStudyLimitMins,
+      offlineSimulated,
+      setOfflineSimulated,
+    }),
+    [
+      theme,
+      toggleTheme,
+      setTheme,
+      user,
+      bestStreakDays,
+      league,
+      authHydrated,
+      login,
+      register,
+      signOutDemo,
+      resendVerificationEmail,
+      verifyEmailCode,
+      verifyEmailLink,
+      addXp,
+      recordGameSession,
+      claimedChallenges,
+      claimChallenge,
+      completedGames,
+      markGameCompleted,
+      spotlightOpen,
+      highContrast,
+      toggleHighContrast,
+      streakFreezeEnabled,
+      setStreakFreezeEnabled,
+      dailyStudyLimitMins,
+      setDailyStudyLimitMins,
+      offlineSimulated,
+    ]
+  );
+
   return (
-    <OxyainContext.Provider
-      value={{
-        theme,
-        toggleTheme,
-        setTheme,
-        user,
-        bestStreakDays,
-        league,
-        authHydrated,
-        login,
-        register,
-        signOutDemo,
-        resendVerificationEmail,
-        verifyEmailCode,
-        verifyEmailLink,
-        addXp,
-        recordGameSession,
-        claimedChallenges,
-        claimChallenge,
-        completedGames,
-        markGameCompleted,
-        spotlightOpen,
-        setSpotlightOpen,
-        highContrast,
-        toggleHighContrast,
-        streakFreezeEnabled,
-        setStreakFreezeEnabled,
-        dailyStudyLimitMins,
-        setDailyStudyLimitMins,
-        offlineSimulated,
-        setOfflineSimulated,
-      }}
-    >
+    <OxyainContext.Provider value={contextValue}>
       <div className={highContrast ? "contrast-125 contents" : "contents"}>
         {children}
       </div>

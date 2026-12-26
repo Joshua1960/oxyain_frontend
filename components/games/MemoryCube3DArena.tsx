@@ -670,7 +670,7 @@ export function MemoryCube3DArena({
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Exit 3D Matrix"
-                className="min-h-[36px] min-w-[36px] sm:px-2.5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:px-2.5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
                 <SFChevronLeftIcon className="w-4 h-4" />
                 <span className="hidden sm:inline text-[12px] font-semibold ml-0.5 pr-0.5">
@@ -678,7 +678,7 @@ export function MemoryCube3DArena({
                 </span>
               </button>
               <div className="min-w-0 leading-tight">
-                <p className="hidden sm:block text-[9px] font-semibold uppercase tracking-wider text-white/55 truncate">
+                <p className="hidden sm:block text-[12px] font-semibold uppercase tracking-wider text-white/55 truncate">
                   {currentLevel.gridSize}×{currentLevel.gridSize} Spatial Deck
                 </p>
                 <p className="text-[12px] xs:text-[13px] font-bold text-white tabular-nums truncate">
@@ -688,11 +688,11 @@ export function MemoryCube3DArena({
             </div>
 
             <div className="flex items-center gap-1 xs:gap-1.5 shrink-0">
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-white/10 border border-white/12 px-2 py-1 text-[11px] xs:text-[12px] font-bold tabular-nums text-white">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-white/10 border border-white/12 px-2 py-1 text-[13px] font-bold tabular-nums text-white">
                 <SFFlameIcon className="w-3 h-3 text-[#FF9F0A]" />
                 {streak}×
               </span>
-              <span className="inline-flex items-center rounded-full bg-[#0A84FF]/28 border border-[#0A84FF]/50 px-2 py-1 text-[11px] xs:text-[12px] font-bold tabular-nums text-white">
+              <span className="inline-flex items-center rounded-full bg-[#0A84FF]/28 border border-[#0A84FF]/50 px-2 py-1 text-[13px] font-bold tabular-nums text-white">
                 {score}
               </span>
               <button
@@ -731,7 +731,7 @@ export function MemoryCube3DArena({
             {playPhase === "mistake" && "Wrong tile — Game Over!"}
           </span>
         </div>
-        <p className="text-[10.5px] font-medium text-white/45 truncate">
+        <p className="text-[12px] font-medium text-white/45 truncate">
           Tap cubes directly in 3D • Drag gently to tilt board
         </p>
       </footer>

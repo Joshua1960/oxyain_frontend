@@ -40,7 +40,7 @@ export function ArenaReplayTopBar({
         <button
           type="button"
           onClick={onExitReplay}
-          className="min-h-[34px] inline-flex items-center justify-center rounded-full bg-white/12 hover:bg-white/20 px-3 text-[12px] font-bold text-white transition-colors cursor-pointer shrink-0"
+          className="min-h-[44px] inline-flex items-center justify-center rounded-full bg-white/12 hover:bg-white/20 px-3 text-[12px] font-bold text-white transition-colors cursor-pointer shrink-0"
         >
           Done
         </button>

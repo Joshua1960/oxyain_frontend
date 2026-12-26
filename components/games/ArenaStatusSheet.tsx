@@ -72,35 +72,35 @@ export function ArenaStatusSheet({
         {/* 3-Card Telemetry Summary */}
         <div className="mt-5 grid grid-cols-3 gap-2">
           <div className="rounded-2xl bg-white/6 border border-white/10 p-3 text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-white/55">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-white/55">
               Peak Speed
             </p>
             <p className="mt-1 text-[17px] xs:text-[19px] font-extrabold tabular-nums text-white">
               {Math.round(human.peakSpeedKmh)}
             </p>
-            <p className="text-[10px] text-white/45">km/h</p>
+            <p className="text-[12px] text-white/45">km/h</p>
           </div>
 
           <div className="rounded-2xl bg-white/6 border border-white/10 p-3 text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-white/55">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-white/55">
               Accuracy
             </p>
             <p className="mt-1 text-[17px] xs:text-[19px] font-extrabold tabular-nums text-white">
               {accuracy}%
             </p>
-            <p className="text-[10px] text-white/45">
+            <p className="text-[12px] text-white/45">
               {human.correctCount}/{human.answeredCount}
             </p>
           </div>
 
           <div className="rounded-2xl bg-white/6 border border-white/10 p-3 text-center">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-white/55">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-white/55">
               Best Streak
             </p>
             <p className="mt-1 text-[17px] xs:text-[19px] font-extrabold tabular-nums text-white">
               {human.bestStreak}×
             </p>
-            <p className="text-[10px] text-white/45">combo</p>
+            <p className="text-[12px] text-white/45">combo</p>
           </div>
         </div>
 

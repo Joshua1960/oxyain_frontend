@@ -322,54 +322,47 @@ body {
   }
 }
 
-/* Uniform 3-size typography scale on mobile & tablet (< 1024px)
-   1. Titles (h1, h2):        1.25rem (20px)
-   2. Body / controls:        0.875rem (14px)  [inputs stay 16px to prevent iOS zoom]
-   3. Captions / meta:        0.75rem (12px) */
+/* Uniform 3-size typography scale on mobile & tablet (< 1024px).
+   Scoped to app pages (.ios-type-scale on the DashboardShell <main>) so it never
+   shrinks the landing hero, auth screens, game stages, or numeric stat readouts.
+   1. Titles (h1, h2):          1.25rem (20px)
+   2. Headlines / body (h3, p): 1rem / 0.875rem (16px / 14px)
+   3. Captions:                 0.75rem (12px)  [inputs stay 16px to prevent iOS zoom] */
 @media (max-width: 1023px) {
-  main h1,
-  main h2 {
+  .ios-type-scale :is(h1, h2):not(.ios-game-stage *, .ios-type-free *) {
     font-size: 1.25rem;
     line-height: 1.3;
+    letter-spacing: -0.02em;
   }
 
-  main h3,
-  main p {
+  .ios-type-scale h3:not(.ios-game-stage *, .ios-type-free *) {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .ios-type-scale p:not(.tabular-nums, .font-mono, .ios-game-stage *, .ios-type-free *) {
     font-size: 0.875rem;
     line-height: 1.45;
   }
 
-  main small {
+  .ios-type-scale small {
     font-size: 0.75rem;
     line-height: 1.35;
   }
+}
 
-  main input,
-  main select,
-  main textarea {
-    font-size: 1rem;
+/* Keep button labels crisp, centered, and free from squeezing or stacking.
+   Lives in the base layer so explicit Tailwind utilities (padding, leading) still win. */
+@layer base {
+  button,
+  [role="button"] {
+    line-height: 1.25;
+    text-wrap: balance;
   }
-}
 
-/* Keep button labels crisp, centered, and free from squeezing or stacking */
-button:not([role="radio"]),
-.oxyain-btn-play {
-  line-height: 1.25;
-}
-
-button[role="radio"],
-button[role="tab"] {
-  line-height: 1.25;
-  white-space: nowrap;
-  padding-inline: 0.75rem;
-}
-
-@media (max-width: 639px) {
   button[role="tab"],
   .oxyain-btn-play {
     white-space: nowrap;
-    gap: 0.5rem;
-    padding-inline: 1rem;
   }
 }
 

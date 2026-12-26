@@ -129,7 +129,7 @@ export function CognitiveLabSection() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setLensId(lens.id)}
-                    className="relative px-3.5 py-1.5 text-[12px] font-semibold rounded-full cursor-pointer transition-colors min-h-[36px]"
+                    className="relative px-3.5 py-1.5 text-[12px] font-semibold rounded-full cursor-pointer transition-colors min-h-[44px]"
                   >
                     {active && (
                       <motion.span

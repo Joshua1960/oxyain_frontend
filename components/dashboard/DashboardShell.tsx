@@ -395,7 +395,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
               <button
                 type="button"
                 onClick={() => setOfflineSimulated(false)}
-                className="rounded-full bg-[var(--ios-accent)] text-white px-4 py-1.5 text-[12px] font-semibold cursor-pointer min-h-[36px]"
+                className="rounded-full bg-[var(--ios-accent)] text-white px-4 py-1.5 text-[12px] font-semibold cursor-pointer min-h-[44px]"
               >
                 Reconnect
               </button>
@@ -429,7 +429,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
                         .then(() => setResendStatus("sent"))
                         .catch(() => setResendStatus("idle"));
                     }}
-                    className="rounded-full bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] px-3.5 py-1.5 text-[12px] font-semibold cursor-pointer min-h-[34px] disabled:opacity-60"
+                    className="rounded-full bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] px-3.5 py-1.5 text-[12px] font-semibold cursor-pointer min-h-[44px] disabled:opacity-60"
                   >
                     {resendStatus === "sending"
                       ? "Sending..."
@@ -439,7 +439,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
                   </button>
                   <Link
                     href="/verify-email"
-                    className="rounded-full bg-[var(--ios-accent)] text-white px-4 py-1.5 text-[12px] font-semibold min-h-[34px] inline-flex items-center"
+                    className="rounded-full bg-[var(--ios-accent)] text-white px-4 py-1.5 text-[12px] font-semibold min-h-[44px] inline-flex items-center"
                   >
                     Verify Email
                   </Link>
@@ -449,7 +449,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           )}
 
         {/* Main View Content */}
-        <main className="flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive pt-6 pb-5 sm:pt-8 sm:pb-7">
+        <main className="ios-type-scale flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive pt-6 pb-5 sm:pt-8 sm:pb-7">
           {children}
         </main>
       </div>

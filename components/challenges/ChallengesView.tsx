@@ -296,7 +296,7 @@ export function ChallengesView() {
                   key={lg}
                   type="button"
                   onClick={() => setLeague(lg)}
-                  className={`min-h-[34px] rounded-lg px-2 text-[11px] sm:text-[12px] font-semibold cursor-pointer ${
+                  className={`min-h-[44px] rounded-lg px-2 text-[13px] font-semibold cursor-pointer ${
                     active
                       ? "bg-[var(--ios-accent)] text-white"
                       : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"

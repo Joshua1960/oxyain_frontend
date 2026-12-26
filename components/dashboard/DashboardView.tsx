@@ -313,7 +313,7 @@ export function DashboardView() {
           </h2>
           <Link
             href="/play"
-            className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[36px]"
+            className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
           >
             <span>Open Arena</span>
             <SFChevronRightIcon className="w-4 h-4" />
@@ -352,7 +352,7 @@ export function DashboardView() {
           </h2>
           <Link
             href="/games/logic-memory"
-            className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[36px]"
+            className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
           >
             <span>See all 12</span>
             <SFChevronRightIcon className="w-4 h-4" />
@@ -394,7 +394,7 @@ export function DashboardView() {
             </h2>
             <Link
               href="/challenges"
-              className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[36px]"
+              className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
             >
               <span>See All</span>
               <SFChevronRightIcon className="w-4 h-4" />
@@ -492,7 +492,7 @@ export function DashboardView() {
             </h2>
             <Link
               href="/challenges"
-              className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[36px]"
+              className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
             >
               <span>Leaderboard</span>
               <SFChevronRightIcon className="w-4 h-4" />
