@@ -201,7 +201,7 @@ export function VerifyEmailView({
           <button
             type="button"
             onClick={() => router.push("/dashboard")}
-            className="ios-touch w-full rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[15px] py-3 cursor-pointer"
+            className="oxyain-btn-primary ios-touch w-full text-[0.9375rem] cursor-pointer"
           >
             Continue to Dashboard
           </button>
@@ -215,7 +215,7 @@ export function VerifyEmailView({
               </p>
               <Link
                 href="/auth?mode=signin"
-                className="ios-touch inline-flex w-full items-center justify-center rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[15px] py-3"
+                className="oxyain-btn-primary ios-touch w-full text-[0.9375rem]"
               >
                 Sign In
               </Link>
@@ -268,7 +268,7 @@ export function VerifyEmailView({
               <button
                 type="submit"
                 disabled={submitting}
-                className="ios-touch w-full rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] disabled:opacity-60 text-white font-semibold text-[15px] py-3 cursor-pointer"
+                className="oxyain-btn-primary ios-touch w-full text-[0.9375rem] cursor-pointer"
               >
                 {submitting ? "Verifying..." : "Verify Email"}
               </button>
@@ -277,7 +277,7 @@ export function VerifyEmailView({
                 type="button"
                 disabled={resending || cooldown > 0}
                 onClick={() => void handleResend()}
-                className="ios-touch w-full rounded-full bg-[var(--ios-elevated-secondary)] hover:bg-[var(--ios-elevated-card-hover)] disabled:opacity-60 border border-[var(--ios-glass-border)] text-[var(--ios-label)] font-semibold text-[14px] py-2.5 cursor-pointer"
+                className="oxyain-btn-secondary ios-touch w-full text-[0.875rem] cursor-pointer"
               >
                 {resending
                   ? "Sending..."

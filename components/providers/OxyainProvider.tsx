@@ -124,6 +124,13 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
     setLeague(u.league);
     setClaimedChallenges(snapshot.claimedChallenges ?? []);
     setCompletedGames(snapshot.completedGames ?? []);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem("oxyain_has_session", "1");
+      } catch {
+        // ignore storage errors
+      }
+    }
 
     if (u.preferences) {
       setThemeState(u.preferences.theme);
@@ -220,6 +227,13 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
     setLeague("Emerald");
     setClaimedChallenges([]);
     setCompletedGames([]);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.removeItem("oxyain_has_session");
+      } catch {
+        // ignore storage errors
+      }
+    }
 
     if (wasSignedIn && !offlineSimulated) {
       try {
@@ -318,9 +332,42 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
     [addXp, applySnapshot, offlineSimulated, user.isSignedIn]
   );
 
-  // Hydrate authenticated scholar from HttpOnly session cookie
+  // Hydrate authenticated scholar only when a session hint or private route is present
   useEffect(() => {
     let cancelled = false;
+
+    const shouldProbeSession = (() => {
+      if (typeof window === "undefined") return false;
+      const p = window.location.pathname;
+      if (
+        p.startsWith("/profile") ||
+        p.startsWith("/admin") ||
+        p.startsWith("/verify-email")
+      ) {
+        return true;
+      }
+      try {
+        if (window.localStorage.getItem("oxyain_has_session") === "1") {
+          return true;
+        }
+      } catch {
+        // ignore storage errors
+      }
+      return (
+        document.cookie.includes("XSRF-TOKEN=") ||
+        document.cookie.includes("oxyain_session=")
+      );
+    })();
+
+    if (!shouldProbeSession) {
+      queueMicrotask(() => {
+        if (!cancelled) setAuthHydrated(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+
     const hydrate = async () => {
       try {
         const snapshot = await authApi.me();
@@ -328,7 +375,12 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
           applySnapshot(snapshot);
         }
       } catch {
-        // Guest session or backend offline
+        // Guest session or backend offline — clear stale session hint
+        try {
+          window.localStorage.removeItem("oxyain_has_session");
+        } catch {
+          // ignore storage errors
+        }
       } finally {
         if (!cancelled) {
           setAuthHydrated(true);

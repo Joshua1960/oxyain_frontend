@@ -12,13 +12,11 @@ import {
 } from "@/lib/game/three-studio";
 import {
   SFArrowCounterClockwiseIcon,
-  SFBrainIcon,
   SFCheckSealIcon,
   SFChevronDownIcon,
   SFChevronLeftIcon,
   SFChevronUpIcon,
   SFFlameIcon,
-  SFPlayIcon,
   SFSparklesIcon,
   SFSpeakerSlashIcon,
   SFSpeakerWaveIcon,
@@ -34,6 +32,8 @@ interface SubjectWorld3DArenaProps {
   xpReward: number;
   theme: SubjectWorldTheme;
   questions: QuizQuestion[];
+  autoStart?: boolean;
+  onExit?: () => void;
 }
 
 const THEME_COPY: Record<
@@ -168,11 +168,21 @@ export function SubjectWorld3DArena({
   xpReward,
   theme,
   questions,
+  autoStart = false,
+  onExit,
 }: SubjectWorld3DArenaProps) {
   const { recordGameSession } = useOxyain();
   const copy = THEME_COPY[theme];
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(autoStart);
+
+  const handleExit = useCallback(() => {
+    if (onExit) {
+      onExit();
+    } else {
+      setIsOpen(false);
+    }
+  }, [onExit]);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -722,34 +732,17 @@ export function SubjectWorld3DArena({
   }, [copy.accentHex, isOpen, theme]);
 
   if (!isOpen) {
+    if (autoStart) return null;
     return (
-      <section
-        aria-label={`${gameTitle} ${copy.badge}`}
-        className="rounded-[24px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-5 sm:p-7 shadow-xl text-center space-y-5"
-      >
-        <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--ios-accent-tint)] text-[var(--ios-accent)]">
-          <SFBrainIcon className="w-7 h-7" />
-        </div>
-        <div className="max-w-md mx-auto space-y-2">
-          <span className="inline-flex items-center rounded-full bg-[var(--ios-accent-tint)] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--ios-accent)]">
-            {copy.badge}
-          </span>
-          <h2 className="font-display text-[22px] sm:text-[26px] font-extrabold tracking-tight text-[var(--ios-label)]">
-            {gameTitle} 3D
-          </h2>
-          <p className="text-[14px] text-[var(--ios-label-secondary)] leading-relaxed">
-            {copy.blurb}
-          </p>
-        </div>
+      <div className="py-6 flex justify-center">
         <button
           type="button"
           onClick={startSession}
-          className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-bold text-[15px] px-8 py-3.5 shadow-[0_10px_28px_rgba(10,132,255,0.35)] active:scale-95 transition-all cursor-pointer"
+          className="oxyain-btn-primary ios-touch text-[0.9375rem] px-8 min-h-[48px] cursor-pointer"
         >
-          <SFPlayIcon className="w-4 h-4" />
-          <span>{copy.cta}</span>
+          <span>Play {gameTitle}</span>
         </button>
-      </section>
+      </div>
     );
   }
 
@@ -771,7 +764,7 @@ export function SubjectWorld3DArena({
             <div className="flex items-center gap-1.5 xs:gap-2 min-w-0">
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={handleExit}
                 aria-label="Exit 3D Session"
                 className="min-h-[44px] min-w-[44px] sm:px-2.5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer shrink-0"
               >
@@ -965,7 +958,7 @@ export function SubjectWorld3DArena({
               </button>
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={handleExit}
                 className="ios-touch w-full inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/16 text-white font-semibold text-[14px] py-2.5 cursor-pointer"
               >
                 Back to Details

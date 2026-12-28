@@ -69,6 +69,38 @@ export async function ensureCsrfCookie(forceRefresh = false): Promise<void> {
   await csrfPromise;
 }
 
+const DEFAULT_TIMEOUT_MS = 12000;
+const GET_CACHE_TTL_MS = 20000;
+const MAX_CACHE_ENTRIES = 60;
+const CACHEABLE_GET_PREFIXES = ["/leaderboard", "/catalog", "/challenges"];
+
+const inflightGets = new Map<string, Promise<unknown>>();
+const getResponseCache = new Map<
+  string,
+  { expiresAt: number; payload: unknown }
+>();
+
+function isCacheableGet(path: string, method: string): boolean {
+  if (method !== "GET") return false;
+  return CACHEABLE_GET_PREFIXES.some((prefix) => path.startsWith(prefix));
+}
+
+function setGetCache(key: string, payload: unknown): void {
+  if (getResponseCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = getResponseCache.keys().next().value;
+    if (oldestKey !== undefined) getResponseCache.delete(oldestKey);
+  }
+  getResponseCache.set(key, {
+    expiresAt: Date.now() + GET_CACHE_TTL_MS,
+    payload,
+  });
+}
+
+function clearGetCache(): void {
+  getResponseCache.clear();
+  inflightGets.clear();
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
@@ -76,58 +108,112 @@ export async function apiFetch<T>(
 ): Promise<T> {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const method = (options.method ?? "GET").toUpperCase();
+  const cacheable = isCacheableGet(normalizedPath, method);
 
-  if (MUTATING_METHODS.has(method)) {
-    await ensureCsrfCookie();
-  }
-
-  const headers = new Headers(options.headers);
-  headers.set("Accept", "application/json");
-  headers.set("X-Requested-With", "XMLHttpRequest");
-
-  if (options.body && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
-
-  if (MUTATING_METHODS.has(method)) {
-    const xsrfToken = readCookie("XSRF-TOKEN");
-    if (xsrfToken && !headers.has("X-XSRF-TOKEN")) {
-      headers.set("X-XSRF-TOKEN", xsrfToken);
+  if (cacheable) {
+    const cached = getResponseCache.get(normalizedPath);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.payload as T;
+    }
+    const inflight = inflightGets.get(normalizedPath);
+    if (inflight) {
+      return inflight as Promise<T>;
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
-    ...options,
-    method,
-    credentials: "include",
-    headers,
-  });
+  const execute = async (): Promise<T> => {
+    if (MUTATING_METHODS.has(method)) {
+      await ensureCsrfCookie();
+    }
 
-  if (response.status === 419 && retryOnCsrf && MUTATING_METHODS.has(method)) {
-    await ensureCsrfCookie(true);
-    return apiFetch<T>(path, options, false);
+    const headers = new Headers(options.headers);
+    headers.set("Accept", "application/json");
+    headers.set("X-Requested-With", "XMLHttpRequest");
+
+    if (options.body && !headers.has("Content-Type")) {
+      headers.set("Content-Type", "application/json");
+    }
+
+    if (MUTATING_METHODS.has(method)) {
+      const xsrfToken = readCookie("XSRF-TOKEN");
+      if (xsrfToken && !headers.has("X-XSRF-TOKEN")) {
+        headers.set("X-XSRF-TOKEN", xsrfToken);
+      }
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+    const callerSignal = options.signal;
+    const onCallerAbort = () => controller.abort();
+    if (callerSignal) {
+      if (callerSignal.aborted) {
+        controller.abort();
+      } else {
+        callerSignal.addEventListener("abort", onCallerAbort, { once: true });
+      }
+    }
+
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
+        ...options,
+        method,
+        credentials: "include",
+        headers,
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+      callerSignal?.removeEventListener("abort", onCallerAbort);
+    }
+
+    if (response.status === 419 && retryOnCsrf && MUTATING_METHODS.has(method)) {
+      await ensureCsrfCookie(true);
+      return apiFetch<T>(path, options, false);
+    }
+
+    if (MUTATING_METHODS.has(method) && response.ok) {
+      clearGetCache();
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    const contentType = response.headers.get("content-type") ?? "";
+    const isJson = contentType.includes("application/json");
+    const payload = isJson
+      ? ((await response.json()) as Record<string, unknown>)
+      : null;
+
+    if (!response.ok) {
+      const message =
+        (payload && typeof payload.message === "string" && payload.message) ||
+        `Request failed (${response.status})`;
+      const errors =
+        payload && typeof payload.errors === "object" && payload.errors !== null
+          ? (payload.errors as Record<string, string[]>)
+          : undefined;
+      throw new ApiError(message, response.status, errors);
+    }
+
+    if (cacheable) {
+      setGetCache(normalizedPath, payload);
+    }
+
+    return payload as T;
+  };
+
+  const promise = execute();
+  if (cacheable) {
+    inflightGets.set(normalizedPath, promise);
+    promise.finally(() => {
+      if (inflightGets.get(normalizedPath) === promise) {
+        inflightGets.delete(normalizedPath);
+      }
+    });
   }
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  const contentType = response.headers.get("content-type") ?? "";
-  const isJson = contentType.includes("application/json");
-  const payload = isJson ? ((await response.json()) as Record<string, unknown>) : null;
-
-  if (!response.ok) {
-    const message =
-      (payload && typeof payload.message === "string" && payload.message) ||
-      `Request failed (${response.status})`;
-    const errors =
-      payload && typeof payload.errors === "object" && payload.errors !== null
-        ? (payload.errors as Record<string, string[]>)
-        : undefined;
-    throw new ApiError(message, response.status, errors);
-  }
-
-  return payload as T;
+  return promise;
 }
 
 export interface ApiUserPreferences {

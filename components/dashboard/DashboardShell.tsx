@@ -341,11 +341,18 @@ export function DashboardShell({ children }: DashboardShellProps) {
   );
 
   return (
-    <div className="min-h-dvh oxyain-gamified-bg text-[var(--ios-label)] flex flex-col lg:flex-row">
+    <div
+      style={
+        {
+          "--oxyain-sidebar-w": collapsed ? "76px" : "244px",
+        } as React.CSSProperties
+      }
+      className="min-h-dvh oxyain-gamified-bg text-[var(--ios-label)] flex flex-col lg:flex-row"
+    >
       {/* Desktop Split Sidebar (lg and up) */}
       <aside
         aria-label="Oxyain Application Sidebar"
-        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-dvh bg-[var(--ios-bg-sidebar)] border-r border-[var(--ios-separator)] transition-[width] duration-300 ios-spring ${
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 z-50 h-dvh bg-[var(--ios-bg-sidebar)] border-r border-[var(--ios-separator)] transition-[width] duration-300 ios-spring ${
           collapsed ? "w-[76px]" : "w-[244px]"
         }`}
       >

@@ -260,7 +260,7 @@ export function AdminLoginView() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[42px] rounded-lg bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] disabled:opacity-60 text-white font-semibold text-[14px] cursor-pointer"
+                className="oxyain-btn-primary w-full min-h-[44px] text-[0.875rem] cursor-pointer"
               >
                 {submitting ? "Verifying…" : "Continue to 2FA"}
               </button>
@@ -316,7 +316,7 @@ export function AdminLoginView() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[42px] rounded-lg bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] disabled:opacity-60 text-white font-semibold text-[14px] cursor-pointer"
+                className="oxyain-btn-primary w-full min-h-[44px] text-[0.875rem] cursor-pointer"
               >
                 {submitting ? "Activating 2FA…" : "Confirm & Activate 2FA"}
               </button>
@@ -344,7 +344,7 @@ export function AdminLoginView() {
               <button
                 type="button"
                 onClick={() => router.replace("/admin")}
-                className="w-full min-h-[42px] rounded-lg bg-[var(--ios-accent)] text-white font-semibold text-[14px] cursor-pointer inline-flex items-center justify-center gap-2"
+                className="oxyain-btn-primary w-full min-h-[44px] text-[0.875rem] cursor-pointer"
               >
                 <SFCheckSealIcon className="w-4 h-4" />
                 <span>Enter Super Admin Console</span>
@@ -405,7 +405,7 @@ export function AdminLoginView() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full min-h-[42px] rounded-lg bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] disabled:opacity-60 text-white font-semibold text-[14px] cursor-pointer"
+                className="oxyain-btn-primary w-full min-h-[44px] text-[0.875rem] cursor-pointer"
               >
                 {submitting ? "Verifying…" : "Verify & Enter Console"}
               </button>

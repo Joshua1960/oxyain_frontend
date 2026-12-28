@@ -249,7 +249,7 @@ export function ProfileView() {
                   href="/games/logic-memory"
                   className="oxyain-btn-play px-5 min-h-[42px] text-[0.875rem]"
                 >
-                  <SFPlayIcon className="w-3.5 h-3.5 text-[#FF9F0A]" />
+                  <SFPlayIcon className="w-3.5 h-3.5" />
                   <span>Play Game</span>
                 </Link>
               </div>

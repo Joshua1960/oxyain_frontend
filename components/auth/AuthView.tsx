@@ -134,15 +134,15 @@ export function AuthView({
   };
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden bg-[#020A0D] text-white flex flex-col">
-      {/* Moody Teal Atmospheric Background & Overhead Light Rays */}
+    <div className="relative min-h-dvh lg:h-dvh w-full overflow-y-auto lg:overflow-hidden bg-[#000000] text-white flex flex-col">
+      {/* OXYAIN Electric Blue Atmospheric Background & Overhead Light Rays */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(26,112,118,0.42),transparent_65%),radial-gradient(ellipse_50%_45%_at_20%_70%,rgba(14,72,78,0.3),transparent_70%),radial-gradient(ellipse_55%_45%_at_80%_75%,rgba(16,84,88,0.28),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(10,132,255,0.28),transparent_65%),radial-gradient(ellipse_50%_45%_at_20%_70%,rgba(46,150,255,0.18),transparent_70%),radial-gradient(ellipse_55%_45%_at_80%_75%,rgba(10,132,255,0.16),transparent_70%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-[420px] w-[720px] opacity-30 blur-3xl bg-[conic-gradient(from_180deg_at_50%_0%,transparent_0deg,rgba(190,245,248,0.55)_24deg,transparent_48deg,rgba(130,225,230,0.45)_68deg,transparent_96deg)]"
+        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-[420px] w-[720px] opacity-30 blur-3xl bg-[conic-gradient(from_180deg_at_50%_0%,transparent_0deg,rgba(100,190,255,0.42)_24deg,transparent_48deg,rgba(10,132,255,0.34)_68deg,transparent_96deg)]"
       />
 
       {/* Top Bar: Oxyain Logo */}
@@ -168,10 +168,10 @@ export function AuthView({
         {/* Custom Gradient Headline */}
         <div className="text-center max-w-xl mb-4 sm:mb-6">
           <h1 className="font-display font-bold tracking-tight leading-[1.08] text-[clamp(1.5rem,3.6vw,2.45rem)]">
-            <span className="block bg-gradient-to-b from-white via-[#D8F3F4] to-[#58AEB3] bg-clip-text text-transparent">
+            <span className="block bg-gradient-to-b from-white via-[#E6F1FF] to-[#8CC5FF] bg-clip-text text-transparent">
               Play with Focus
             </span>
-            <span className="block bg-gradient-to-r from-[#22B8CF] via-[#3CD2D8] to-[#1FA3A8] bg-clip-text text-transparent">
+            <span className="block bg-gradient-to-r from-[#0A84FF] via-[#4EA6FF] to-[#2E96FF] bg-clip-text text-transparent">
               Master Every Mind
             </span>
           </h1>
@@ -183,7 +183,7 @@ export function AuthView({
           <svg
             aria-hidden="true"
             viewBox="0 0 180 220"
-            className="hidden md:block pointer-events-none absolute right-full top-1/2 -translate-y-1/2 w-[160px] lg:w-[220px] h-auto text-teal-400/28"
+            className="hidden md:block pointer-events-none absolute right-full top-1/2 -translate-y-1/2 w-[160px] lg:w-[220px] h-auto text-[#0A84FF]/30"
           >
             <path
               d="M0 110 H148 Q166 110 166 92 V20"
@@ -199,8 +199,8 @@ export function AuthView({
             />
             <defs>
               <linearGradient id="authLineLeft" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="rgba(45,212,191,0)" />
-                <stop offset="100%" stopColor="rgba(45,212,191,0.45)" />
+                <stop offset="0%" stopColor="rgba(10,132,255,0)" />
+                <stop offset="100%" stopColor="rgba(10,132,255,0.48)" />
               </linearGradient>
             </defs>
           </svg>
@@ -209,7 +209,7 @@ export function AuthView({
           <svg
             aria-hidden="true"
             viewBox="0 0 180 220"
-            className="hidden md:block pointer-events-none absolute left-full top-1/2 -translate-y-1/2 w-[160px] lg:w-[220px] h-auto text-teal-400/28"
+            className="hidden md:block pointer-events-none absolute left-full top-1/2 -translate-y-1/2 w-[160px] lg:w-[220px] h-auto text-[#0A84FF]/30"
           >
             <path
               d="M180 110 H32 Q14 110 14 92 V20"
@@ -225,8 +225,8 @@ export function AuthView({
             />
             <defs>
               <linearGradient id="authLineRight" x1="1" y1="0" x2="0" y2="0">
-                <stop offset="0%" stopColor="rgba(45,212,191,0)" />
-                <stop offset="100%" stopColor="rgba(45,212,191,0.45)" />
+                <stop offset="0%" stopColor="rgba(10,132,255,0)" />
+                <stop offset="100%" stopColor="rgba(10,132,255,0.48)" />
               </linearGradient>
             </defs>
           </svg>
@@ -234,7 +234,7 @@ export function AuthView({
           {/* Card */}
           <form
             onSubmit={handleSubmit}
-            className="w-full rounded-[22px] bg-[#0B1014]/92 backdrop-blur-xl border border-teal-400/22 shadow-[0_24px_80px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.06)] p-5 sm:p-6 space-y-3"
+            className="w-full rounded-[22px] bg-[#09090B]/95 backdrop-blur-xl border border-white/[0.12] shadow-[0_24px_80px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.06)] p-5 sm:p-6 space-y-3"
           >
             <div className="text-center space-y-0.5 pb-1">
               <h2 className="font-display text-[1.25rem] sm:text-[1.375rem] font-bold tracking-tight text-white">
@@ -255,7 +255,7 @@ export function AuthView({
                 >
                   Full Name
                 </label>
-                <div className="flex items-center gap-2.5 min-h-[42px] rounded-[11px] bg-[#182026]/90 border border-white/10 px-3 focus-within:border-[#1BB5BA] transition-colors">
+                <div className="flex items-center gap-2.5 min-h-[42px] rounded-[11px] bg-[#121216] border border-white/10 px-3 focus-within:border-[#0A84FF] transition-colors">
                   <SFPersonIcon className="w-[18px] h-[18px] text-white/50 shrink-0" />
                   <input
                     id="auth-name"
@@ -276,7 +276,7 @@ export function AuthView({
               >
                 Email
               </label>
-              <div className="flex items-center gap-2.5 min-h-[42px] rounded-[11px] bg-[#182026]/90 border border-white/10 px-3 focus-within:border-[#1BB5BA] transition-colors">
+              <div className="flex items-center gap-2.5 min-h-[42px] rounded-[11px] bg-[#121216] border border-white/10 px-3 focus-within:border-[#0A84FF] transition-colors">
                 <MailIcon className="w-[18px] h-[18px] text-white/50 shrink-0" />
                 <input
                   id="auth-email"
@@ -297,7 +297,7 @@ export function AuthView({
               >
                 Password
               </label>
-              <div className="flex items-center gap-2.5 min-h-[42px] rounded-[11px] bg-[#182026]/90 border border-white/10 px-3 focus-within:border-[#1BB5BA] transition-colors">
+              <div className="flex items-center gap-2.5 min-h-[42px] rounded-[11px] bg-[#121216] border border-white/10 px-3 focus-within:border-[#0A84FF] transition-colors">
                 <LockIcon className="w-[18px] h-[18px] text-white/50 shrink-0" />
                 <input
                   id="auth-password"
@@ -321,7 +321,7 @@ export function AuthView({
                 <div className="flex justify-end pt-0.5">
                   <Link
                     href="/reset-password"
-                    className="text-[0.75rem] font-medium text-white/70 hover:text-[#3CD2D8] transition-colors"
+                    className="text-[0.75rem] font-medium text-white/70 hover:text-[#2E96FF] transition-colors"
                   >
                     Forgot password?
                   </Link>
@@ -332,7 +332,7 @@ export function AuthView({
             {errorMsg && (
               <p
                 role="alert"
-                className="rounded-xl bg-red-500/15 border border-red-400/35 px-3.5 py-2 text-[0.8125rem] font-medium text-red-300"
+                className="rounded-xl bg-[#FF453A]/15 border border-[#FF453A]/35 px-3.5 py-2 text-[0.8125rem] font-medium text-[#FF6961]"
               >
                 {errorMsg}
               </p>
@@ -341,7 +341,7 @@ export function AuthView({
             <button
               type="submit"
               disabled={submitting}
-              className="ios-touch w-full min-h-[42px] rounded-[11px] bg-[#14A3A8] hover:bg-[#19B8BE] disabled:opacity-60 text-white font-semibold text-[0.875rem] shadow-[0_10px_28px_rgba(20,163,168,0.35)] transition-transform duration-200 ios-spring active:scale-[0.98] cursor-pointer mt-0.5"
+              className="oxyain-btn-primary ios-touch w-full min-h-[44px] text-[0.9375rem] cursor-pointer mt-0.5"
             >
               {submitting
                 ? "Connecting…"
@@ -355,7 +355,7 @@ export function AuthView({
               <button
                 type="button"
                 onClick={() => switchMode(isSignUp ? "signin" : "signup")}
-                className="font-semibold text-[#3CD2D8] hover:underline cursor-pointer"
+                className="font-semibold text-[#0A84FF] hover:text-[#2E96FF] hover:underline cursor-pointer"
               >
                 {isSignUp ? "Login" : "Sign up"}
               </button>

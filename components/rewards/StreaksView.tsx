@@ -235,7 +235,7 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
             href="/games/number-rush"
             className="oxyain-btn-play ios-touch w-full xs:w-auto text-[0.9375rem] px-6 min-h-[46px]"
           >
-            <SFPlayIcon className="w-4 h-4 text-[#FF9F0A]" />
+            <SFPlayIcon className="w-4 h-4" />
             <span>Play Today</span>
           </Link>
         </div>

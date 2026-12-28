@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { OxyainGame, QuizQuestion } from "@/lib/oxyain-data";
 import { useOxyain } from "@/components/providers/OxyainProvider";
@@ -72,6 +73,8 @@ import {
 interface PlayableGameArenaProps {
   game: OxyainGame;
   autoStart?: boolean;
+  onExit?: () => void;
+  exitHref?: string;
 }
 
 type ArenaPhase = "ready" | "playing" | "finished";
@@ -110,12 +113,23 @@ function mapCategoryToWorldTheme(
 export function PlayableGameArena({
   game,
   autoStart = false,
+  onExit,
+  exitHref,
 }: PlayableGameArenaProps) {
+  const router = useRouter();
   const { recordGameSession } = useOxyain();
   const [arenaMode, setArenaMode] = useState<"game3d" | "race3d" | "drill">(
     game.engineType === "3d-arena" ? "race3d" : "game3d"
   );
-  const [phase, setPhase] = useState<ArenaPhase>("ready");
+  const [phase, setPhase] = useState<ArenaPhase>(autoStart ? "playing" : "ready");
+
+  const resolvedOnExit = useCallback(() => {
+    if (onExit) {
+      onExit();
+    } else if (exitHref) {
+      router.push(exitHref);
+    }
+  }, [exitHref, onExit, router]);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
@@ -225,6 +239,8 @@ export function PlayableGameArena({
             gameTitle={game.title}
             xpReward={game.xpReward}
             variant={game.slug === "recall-grid" ? "recall" : "pattern"}
+            autoStart={autoStart}
+            onExit={onExit || exitHref ? resolvedOnExit : undefined}
           />
         ) : game.engineType === "math-sprint" ? (
           <MathRunner3DArena
@@ -232,6 +248,8 @@ export function PlayableGameArena({
             gameTitle={game.title}
             xpReward={game.xpReward}
             variant={game.slug === "algebra-velocity" ? "algebra" : "arithmetic"}
+            autoStart={autoStart}
+            onExit={onExit || exitHref ? resolvedOnExit : undefined}
           />
         ) : (
           <SubjectWorld3DArena
@@ -240,6 +258,8 @@ export function PlayableGameArena({
             xpReward={game.xpReward}
             theme={mapCategoryToWorldTheme(game.category)}
             questions={game.questions ?? []}
+            autoStart={autoStart}
+            onExit={onExit || exitHref ? resolvedOnExit : undefined}
           />
         )
       ) : arenaMode === "race3d" ? (

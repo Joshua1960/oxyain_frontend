@@ -2613,7 +2613,7 @@ function LetterMemoryTaskArena({
           <button
             type="button"
             onClick={startGame}
-            className="flex-1 min-h-[50px] px-5 rounded-[10px] bg-[var(--ios-accent)] hover:brightness-110 text-white font-bold text-[1rem] transition-all active:scale-[0.97] cursor-pointer"
+            className="oxyain-btn-primary flex-1 min-h-[48px] px-5 text-[0.9375rem] cursor-pointer"
           >
             Start Task
           </button>
@@ -2623,7 +2623,7 @@ function LetterMemoryTaskArena({
           <button
             type="button"
             onClick={handleWarmupNext}
-            className="flex-1 min-h-[50px] px-5 rounded-[10px] bg-[var(--ios-accent)] hover:brightness-110 text-white font-bold text-[1rem] transition-all active:scale-[0.97] cursor-pointer"
+            className="oxyain-btn-primary flex-1 min-h-[48px] px-5 text-[0.9375rem] cursor-pointer"
           >
             Next Letter
           </button>
@@ -3101,7 +3101,7 @@ function BackwardSpanArena({
           <button
             type="button"
             onClick={() => startNewGame(mode)}
-            className="flex-1 min-h-[48px] px-5 rounded-[10px] bg-[var(--ios-accent)] hover:brightness-110 text-white font-bold text-[0.96rem] transition-all active:scale-[0.97] cursor-pointer"
+            className="oxyain-btn-primary flex-1 min-h-[48px] px-5 text-[0.9375rem] cursor-pointer"
           >
             {phase === "gameover" ? "Play Again" : "Start Game"}
           </button>
@@ -3112,7 +3112,7 @@ function BackwardSpanArena({
             type="button"
             disabled={phase !== "input"}
             onClick={checkAnswer}
-            className="flex-1 min-h-[48px] px-5 rounded-[10px] bg-[var(--ios-accent)] hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-[0.96rem] transition-all active:scale-[0.97] cursor-pointer"
+            className="oxyain-btn-primary flex-1 min-h-[48px] px-5 text-[0.9375rem] cursor-pointer"
           >
             Check Answer
           </button>
@@ -3122,7 +3122,7 @@ function BackwardSpanArena({
           <button
             type="button"
             onClick={() => startNewGame(mode)}
-            className="flex-1 min-h-[48px] px-5 rounded-[10px] bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] hover:brightness-110 text-[var(--ios-label)] font-bold text-[0.96rem] transition-all active:scale-[0.97] cursor-pointer"
+            className="oxyain-btn-secondary flex-1 min-h-[48px] px-5 text-[0.9375rem] cursor-pointer"
           >
             Restart
           </button>

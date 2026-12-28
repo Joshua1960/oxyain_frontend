@@ -147,26 +147,117 @@ body {
 }
 
 /* Native Apple Vibrancy & Glass */
+/* Uniform OXYAIN Button System */
+.oxyain-btn-primary,
 .oxyain-btn-play {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   min-height: 46px;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
   border-radius: 9999px;
-  background-color: var(--ios-elevated);
+  background-color: var(--ios-accent);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(10, 132, 255, 0.28);
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.oxyain-btn-primary:hover:not(:disabled),
+.oxyain-btn-play:hover:not(:disabled) {
+  background-color: var(--ios-accent-hover);
+  box-shadow: 0 10px 26px rgba(10, 132, 255, 0.36);
+}
+
+.oxyain-btn-primary:active:not(:disabled),
+.oxyain-btn-play:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.oxyain-btn-primary:focus-visible,
+.oxyain-btn-play:focus-visible {
+  outline: 2px solid var(--ios-accent);
+  outline-offset: 2px;
+}
+
+.oxyain-btn-primary:disabled,
+.oxyain-btn-play:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.oxyain-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding-left: 1.35rem;
+  padding-right: 1.35rem;
+  border-radius: 9999px;
+  background-color: var(--ios-elevated-secondary);
   border: 1px solid var(--ios-glass-border);
   color: var(--ios-label);
   font-weight: 600;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-  transition: background-color 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  white-space: nowrap;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
 }
 
-.oxyain-btn-play:hover {
-  background-color: var(--ios-elevated-secondary);
+.oxyain-btn-secondary:hover:not(:disabled) {
+  background-color: var(--ios-elevated-card-hover);
 }
 
-.oxyain-btn-play:active {
+.oxyain-btn-secondary:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.oxyain-btn-secondary:focus-visible {
+  outline: 2px solid var(--ios-accent);
+  outline-offset: 2px;
+}
+
+.oxyain-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.oxyain-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 46px;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+  border-radius: 9999px;
+  background-color: var(--ios-red);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    filter 180ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.oxyain-btn-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.oxyain-btn-danger:active:not(:disabled) {
   transform: scale(0.97);
 }
 

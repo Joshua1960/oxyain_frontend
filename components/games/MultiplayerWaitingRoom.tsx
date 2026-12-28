@@ -291,7 +291,7 @@ export function MultiplayerWaitingRoom({
               onClick={onStartRace}
               className="oxyain-btn-play ios-touch disabled:opacity-45 disabled:cursor-not-allowed text-[0.9375rem] px-7 cursor-pointer"
             >
-              <SFPlayIcon className="w-4 h-4 text-[#FF9F0A]" />
+              <SFPlayIcon className="w-4 h-4" />
               <span>Start Race</span>
             </button>
           )}

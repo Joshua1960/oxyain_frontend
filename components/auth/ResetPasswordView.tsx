@@ -189,7 +189,7 @@ export function ResetPasswordView({
         <button
           type="submit"
           disabled={submitting}
-          className="ios-touch w-full rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] disabled:opacity-60 text-white font-semibold text-[15px] py-3 cursor-pointer"
+          className="oxyain-btn-primary ios-touch w-full text-[0.9375rem] cursor-pointer"
         >
           {submitting
             ? "Submitting..."

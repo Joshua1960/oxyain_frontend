@@ -1131,7 +1131,7 @@ export function ThreeTournamentArena({
                 type="button"
                 disabled={roomBusy}
                 onClick={() => void handleCreateRoom()}
-                className="ios-touch w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#FF9F0A] hover:bg-[#FFB340] disabled:opacity-55 text-[#0B0D12] font-bold text-[0.875rem] px-5 transition-transform duration-200 ios-spring active:scale-[0.98] cursor-pointer"
+                className="oxyain-btn-primary ios-touch w-full text-[0.875rem] px-5 cursor-pointer"
               >
                 <SFUsersIcon className="w-4 h-4" />
                 <span>{roomBusy ? "Creating…" : "Create Room"}</span>
@@ -1164,12 +1164,12 @@ export function ThreeTournamentArena({
                   }
                   placeholder="Room code"
                   aria-label="Room code"
-                  className="flex-1 min-w-0 min-h-[44px] rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 text-center xs:text-left font-mono uppercase tracking-[0.2em] text-[0.875rem] font-semibold text-[var(--ios-label)] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:font-normal placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[#FF9F0A]"
+                  className="flex-1 min-w-0 min-h-[44px] rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 text-center xs:text-left font-mono uppercase tracking-[0.2em] text-[0.875rem] font-semibold text-[var(--ios-label)] placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:font-normal placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[var(--ios-accent)]"
                 />
                 <button
                   type="submit"
                   disabled={roomBusy || joinCodeInput.trim().length < 4}
-                  className="ios-touch shrink-0 inline-flex items-center justify-center rounded-full bg-[#FF9F0A] hover:bg-[#FFB340] text-[#0B0D12] font-bold text-[0.875rem] px-6 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className="oxyain-btn-primary ios-touch shrink-0 text-[0.875rem] px-6 cursor-pointer"
                 >
                   {roomBusy ? "Joining…" : "Join"}
                 </button>
@@ -1185,9 +1185,9 @@ export function ThreeTournamentArena({
           <button
             type="button"
             onClick={() => buildAndLaunchMatch()}
-            className="ios-touch w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] font-semibold text-[0.9375rem] px-8 min-h-[48px] shadow-md transition-transform duration-200 ios-spring active:scale-[0.97] cursor-pointer"
+            className="oxyain-btn-primary ios-touch w-full sm:w-auto text-[0.9375rem] px-8 min-h-[48px] cursor-pointer"
           >
-            <SFPlayIcon className="w-4 h-4 text-[#FF9F0A]" />
+            <SFPlayIcon className="w-4 h-4" />
             <span>Play Game</span>
           </button>
         </div>

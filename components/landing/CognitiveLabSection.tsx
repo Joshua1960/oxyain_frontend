@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 import {
   SFArrowUpRightIcon,
   SFCheckSealIcon,
@@ -85,7 +84,7 @@ export function CognitiveLabSection() {
   return (
     <section
       aria-label="Cognitive Growth Showcase"
-      className="mx-auto max-w-[1240px] ios-px-responsive py-14 sm:py-22"
+      className="mx-auto max-w-[1240px] ios-px-responsive py-14 sm:py-22 [content-visibility:auto] [contain-intrinsic-size:auto_560px]"
     >
       <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
         <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#0A84FF] mb-2">
@@ -102,8 +101,8 @@ export function CognitiveLabSection() {
 
       {/* Apple Bento Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
-        {/* Left Main Bento: Animated Apple-Watch-Inspired Mind Rings */}
-        <div className="lg:col-span-7 rounded-[28px] bg-[#0B1018] border border-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] p-5 sm:p-8 flex flex-col justify-between gap-6">
+        {/* Left Main Bento: Concentric Animated Mind Rings */}
+        <div className="lg:col-span-7 rounded-[28px] bg-[#0B1018]/85 backdrop-blur-md border border-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] p-5 sm:p-8 flex flex-col justify-between gap-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <span className="text-[12px] font-semibold text-[#0A84FF]">
@@ -114,7 +113,7 @@ export function CognitiveLabSection() {
               </h3>
             </div>
 
-            {/* Apple Segmented Lens Control */}
+            {/* Segmented Lens Control */}
             <div
               role="tablist"
               aria-label="Cognitive lens"
@@ -129,26 +128,13 @@ export function CognitiveLabSection() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setLensId(lens.id)}
-                    className="relative px-3.5 py-1.5 text-[12px] font-semibold rounded-full cursor-pointer transition-colors min-h-[44px]"
+                    className={`relative px-2.5 sm:px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap rounded-full cursor-pointer transition-colors min-h-[44px] ${
+                      active
+                        ? "bg-[#0A84FF] text-white shadow-sm"
+                        : "text-white/65 hover:text-white"
+                    }`}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="labLensPill"
-                        transition={{
-                          type: "spring",
-                          stiffness: 380,
-                          damping: 30,
-                        }}
-                        className="absolute inset-0 rounded-full bg-[#0A84FF]"
-                      />
-                    )}
-                    <span
-                      className={`relative z-10 ${
-                        active ? "text-white" : "text-white/65 hover:text-white"
-                      }`}
-                    >
-                      {lens.label}
-                    </span>
+                    {lens.label}
                   </button>
                 );
               })}
@@ -179,7 +165,7 @@ export function CognitiveLabSection() {
                         stroke="rgba(255,255,255,0.08)"
                         strokeWidth="13"
                       />
-                      <motion.circle
+                      <circle
                         cx="100"
                         cy="100"
                         r={radius}
@@ -188,13 +174,8 @@ export function CognitiveLabSection() {
                         strokeWidth="13"
                         strokeLinecap="round"
                         strokeDasharray={circumference}
-                        initial={false}
-                        animate={{ strokeDashoffset: targetOffset }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 120,
-                          damping: 20,
-                        }}
+                        strokeDashoffset={targetOffset}
+                        className="transition-[stroke-dashoffset] duration-700 ios-spring"
                       />
                     </g>
                   );
@@ -239,11 +220,11 @@ export function CognitiveLabSection() {
           </div>
         </div>
 
-        {/* Right Column: Two Stacked Apple Bento Panels */}
+        {/* Right Column: Two Stacked Bento Panels */}
         <div className="lg:col-span-5 flex flex-col gap-4 sm:gap-5">
           {/* Top Panel: Multi-Format Switcher */}
-          <div className="flex-1 rounded-[28px] bg-[#0F1520] border border-white/[0.11] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] p-5 sm:p-6 flex flex-col justify-between gap-4">
-            <div className="flex items-center justify-between gap-2">
+          <div className="flex-1 rounded-[28px] bg-[#0F1520]/85 backdrop-blur-md border border-white/[0.11] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <SFSparklesIcon className="w-4 h-4 text-[#0A84FF]" />
                 <span className="text-[13px] font-bold text-white">
@@ -268,30 +249,24 @@ export function CognitiveLabSection() {
               </div>
             </div>
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeFormat.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-2"
-              >
-                <h3 className="text-[19px] font-bold text-white">
-                  {activeFormat.title}
-                </h3>
-                <p className="text-[13px] text-white/60 leading-relaxed">
-                  {activeFormat.detail}
-                </p>
-                <div className="rounded-xl bg-black/40 border border-white/[0.08] px-3.5 py-2.5 text-[12px] font-mono text-[#5AC8FA]">
-                  {activeFormat.sample}
-                </div>
-              </motion.div>
-            </AnimatePresence>
+            <div
+              key={activeFormat.id}
+              className="space-y-2 transition-opacity duration-200"
+            >
+              <h3 className="text-[19px] font-bold text-white">
+                {activeFormat.title}
+              </h3>
+              <p className="text-[13px] text-white/60 leading-relaxed">
+                {activeFormat.detail}
+              </p>
+              <div className="rounded-xl bg-black/40 border border-white/[0.08] px-3.5 py-2.5 text-[12px] font-mono text-[#5AC8FA]">
+                {activeFormat.sample}
+              </div>
+            </div>
           </div>
 
           {/* Bottom Panel: Instant Interactive Warmup */}
-          <div className="rounded-[28px] bg-[#111824] border border-white/[0.13] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] p-5 sm:p-6 space-y-4">
+          <div className="rounded-[28px] bg-[#111824]/88 backdrop-blur-md border border-white/[0.13] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[12px] font-semibold text-[#30D158]">
                 Quick Warmup
@@ -317,8 +292,7 @@ export function CognitiveLabSection() {
                   "bg-white/[0.07] border-white/[0.1] text-white hover:bg-white/[0.14]";
                 if (warmupAnswer !== null) {
                   if (isCorrect) {
-                    style =
-                      "bg-[#30D158] border-[#30D158] text-black";
+                    style = "bg-[#30D158] border-[#30D158] text-black";
                   } else if (isChosen) {
                     style = "bg-[#FF453A] border-[#FF453A] text-white";
                   }

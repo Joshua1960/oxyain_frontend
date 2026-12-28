@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { PlayableGameArena } from "@/components/games/PlayableGameArena";
+import { LogicMemoryGameFlow } from "@/components/games/LogicMemoryGameFlow";
 import { GameCoverArtwork } from "@/components/games/GameCoverArtwork";
 import {
   GAME_GROUPS,
@@ -55,7 +56,8 @@ export default async function GameDetailPage({
     .concat(OXYAIN_GAMES.filter((g) => getGameGroup(g) !== groupMeta.id))
     .slice(0, 3);
 
-  // Logic & Memory and Subject games launch straight into gameplay (like AZTest)
+  // Logic & Memory games show a pre-game "How to Play" screen before launching,
+  // while Subject games launch straight into gameplay (like AZTest).
   if (isDirectPlay) {
     return (
       <DashboardShell>
@@ -88,7 +90,11 @@ export default async function GameDetailPage({
             </p>
           </div>
 
-          <PlayableGameArena game={game} autoStart />
+          {groupId === "logic-memory" ? (
+            <LogicMemoryGameFlow game={game} backHref={groupMeta.href} />
+          ) : (
+            <PlayableGameArena game={game} autoStart exitHref={groupMeta.href} />
+          )}
         </div>
       </DashboardShell>
     );
