@@ -133,11 +133,12 @@ export function Landing3DBackground() {
     const initScene = () => {
       if (cancelled || !canvasRef.current) return;
 
+      const isMobile = window.innerWidth < 768;
       let renderer: THREE.WebGLRenderer;
       try {
         renderer = new THREE.WebGLRenderer({
           canvas,
-          antialias: true,
+          antialias: !isMobile,
           alpha: true,
           powerPreference: "high-performance",
         });
@@ -145,17 +146,27 @@ export function Landing3DBackground() {
         return;
       }
 
-      const prefersReducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
+      const onWebglContextLost = (event: Event) => {
+        event.preventDefault();
+      };
+      canvas.addEventListener("webglcontextlost", onWebglContextLost);
+
+      const navConnection = (
+        navigator as Navigator & { connection?: { saveData?: boolean } }
+      ).connection;
+      const isLowPowerDevice =
+        (navigator.hardwareConcurrency ?? 4) <= 2 ||
+        navConnection?.saveData === true;
+
+      const prefersReducedMotion =
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        isLowPowerDevice;
       const isFinePointer = window.matchMedia("(pointer: fine)").matches;
 
-      const isMobile = window.innerWidth < 768;
       const getPixelRatio = () =>
-        Math.min(
-          window.devicePixelRatio || 1,
-          window.innerWidth < 768 ? 1.25 : 1.75,
-        );
+        window.innerWidth < 768
+          ? 1
+          : Math.min(window.devicePixelRatio || 1, 1.75);
 
       let layout = computeLayout(window.innerWidth, window.innerHeight);
 
@@ -718,9 +729,15 @@ export function Landing3DBackground() {
         mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
       };
 
+      let lastW = window.innerWidth;
+      let lastH = window.innerHeight;
       const handleResize = () => {
         const w = window.innerWidth;
         const h = Math.max(1, window.innerHeight);
+        // Ignore mobile address-bar show/hide height jitters during scroll
+        if (w === lastW && Math.abs(h - lastH) < 120) return;
+        lastW = w;
+        lastH = h;
         layout = computeLayout(w, h);
         camera.fov = layout.fov;
         camera.aspect = w / h;
@@ -751,6 +768,8 @@ export function Landing3DBackground() {
       // ==========================================================
       const startMs = performance.now();
       let prevMs = startMs;
+      let lastRenderMs = 0;
+      const minFrameMs = isMobile ? 33 : 0;
       let lastPulseTime = 0;
       let rafId = 0;
       let disposed = false;
@@ -761,6 +780,11 @@ export function Landing3DBackground() {
           return;
         }
         rafId = window.requestAnimationFrame(animate);
+
+        if (minFrameMs > 0 && now - lastRenderMs < minFrameMs) {
+          return;
+        }
+        lastRenderMs = now;
 
         const dt = Math.min(0.05, Math.max(0.001, (now - prevMs) / 1000));
         prevMs = now;
@@ -902,6 +926,7 @@ export function Landing3DBackground() {
           "visibilitychange",
           handleVisibilityChange,
         );
+        canvas.removeEventListener("webglcontextlost", onWebglContextLost);
 
         const disposedGeometries = new Set<THREE.BufferGeometry>();
         const disposedMaterials = new Set<THREE.Material>();

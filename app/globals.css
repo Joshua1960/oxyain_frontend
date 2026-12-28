@@ -83,7 +83,6 @@ body {
   font-size: 16px;
   line-height: 1.5;
   overflow-x: clip;
-  overscroll-behavior-y: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -395,8 +394,8 @@ body {
 
 /* Responsive horizontal margins: 4vw each side on mobile */
 .ios-px-responsive {
-  padding-left: 8vw;
-  padding-right: 8vw;
+  padding-left: 4vw;
+  padding-right: 4vw;
 }
 
 @media (min-width: 640px) {

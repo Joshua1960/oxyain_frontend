@@ -7,7 +7,6 @@ import { useOxyain } from "@/components/providers/OxyainProvider";
 import { OxyainLogo } from "@/components/brand/OxyainLogo";
 import { IOSTabBar } from "@/components/navigation/IOSTabBar";
 import {
-  SFArrowUpRightIcon,
   SFBoltIcon,
   SFBooksIcon,
   SFBrainIcon,
@@ -61,56 +60,6 @@ const REWARDS_SIDEBAR_LINKS: SidebarLink[] = [
     label: "Profile",
     Icon: SFPersonIcon,
   },
-  // {
-  //   href: "/challenges",
-  //   label: "Challenges",
-  //   Icon: SFTrophyIcon,
-  //   hasChevron: false,
-  // },
-  // {
-  //   href: "/mastery",
-  //   label: "Mastery Club",
-  //   Icon: SFSparklesIcon,
-  //   hasChevron: false,
-  // },
-];
-
-const INSIDE_OXYAIN_LINKS: SidebarLink[] = [
-  // {
-  //   href: "/invite",
-  //   label: "Invite Friends",
-  //   Icon: SFUsersIcon,
-  //   external: false,
-  //   hasChevron: false,
-  // },
-  // {
-  //   href: "/teams",
-  //   label: "School Teams",
-  //   Icon: SFChartBarIcon,
-  //   external: false,
-  //   hasChevron: true,
-  // },
-  // {
-  //   href: "/wellbeing",
-  //   label: "Healthy Play",
-  //   Icon: SFShieldCheckIcon,
-  //   external: false,
-  //   hasChevron: false,
-  // },
-  // {
-  //   href: "/blog",
-  //   label: "Learning Blog",
-  //   Icon: SFBrainIcon,
-  //   external: false,
-  //   hasChevron: false,
-  // },
-  // {
-  //   href: "/community",
-  //   label: "Community",
-  //   Icon: SFChatBubbleIcon,
-  //   external: true,
-  //   hasChevron: false,
-  // },
 ];
 
 export function DashboardShell({ children }: DashboardShellProps) {
@@ -151,46 +100,6 @@ export function DashboardShell({ children }: DashboardShellProps) {
             </span>
           )}
         </button>
-
-        {/* {!isCompact && !isMobileSheet && (
-          <div className="flex items-center gap-1 rounded-xl bg-[var(--ios-elevated)] p-1 border border-[var(--ios-glass-border)]">
-            <Link
-              href="/dashboard"
-              aria-label="Dashboard Home"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
-                pathname === "/dashboard"
-                  ? "bg-white text-[#0B1620] shadow-sm"
-                  : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-              }`}
-            >
-              <SFHouseIcon className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/games"
-              aria-label="Games Library"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
-                pathname.startsWith("/games")
-                  ? "bg-white text-[#0B1620] shadow-sm"
-                  : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-              }`}
-            >
-              <SFGameControllerIcon className="w-4 h-4" />
-            </Link>
-            <Link
-              href="/subjects"
-              aria-label="Subjects Explorer"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
-                pathname.startsWith("/subjects")
-                  ? "bg-white text-[#0B1620] shadow-sm"
-                  : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-              }`}
-            >
-              <SFBooksIcon className="w-4 h-4" />
-            </Link>
-          </div>
-        )} */}
-
-
       </div>
 
       {/* Scrollable Navigation Sections */}
@@ -256,51 +165,9 @@ export function DashboardShell({ children }: DashboardShellProps) {
             })}
           </div>
         </div>
-
-        {/* Inside Oxyain */}
-        {INSIDE_OXYAIN_LINKS.length > 0 && (
-        <div>
-          {!isCompact && (
-            <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
-              Inside Oxyain
-            </p>
-          )}
-          <div className="space-y-1 rounded-2xl bg-[var(--ios-elevated)]/55 p-1 border border-[var(--ios-glass-border)]">
-            {INSIDE_OXYAIN_LINKS.map(
-              ({ href, label, Icon, external, hasChevron }) => {
-                const active =
-                  pathname === href || pathname.startsWith(`${href}/`);
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                        title={isCompact ? label : undefined}
-                    className={`ios-touch flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2.5 rounded-xl px-2.5 py-2 text-[14px] font-medium transition-colors ${
-                      active
-                        ? "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]"
-                        : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated-secondary)]/60 hover:text-[var(--ios-label)]"
-                    }`}
-                  >
-                    <span className="flex items-center gap-3 min-w-0">
-                      <Icon className="w-[18px] h-[18px] shrink-0" />
-                      {!isCompact && <span className="truncate">{label}</span>}
-                    </span>
-                    {!isCompact && hasChevron && (
-                      <SFChevronRightIcon className="w-3.5 h-3.5 opacity-55 shrink-0" />
-                    )}
-                    {!isCompact && external && (
-                      <SFArrowUpRightIcon className="w-3.5 h-3.5 opacity-55 shrink-0" />
-                    )}
-                  </Link>
-                );
-              },
-            )}
-          </div>
-        </div>
-        )}
       </div>
 
-      {/* Bottom Controls: Appearance (Light/Dark) + Landing Link */}
+      {/* Bottom Controls: Appearance (Light/Dark) */}
       <div className="p-2.5 border-t border-[var(--ios-separator)] space-y-2">
         <button
           type="button"
@@ -326,16 +193,6 @@ export function DashboardShell({ children }: DashboardShellProps) {
             </span>
           )}
         </button>
-
-        {/* {!isCompact && (
-          <Link
-            href="/"
-            onClick={() => setMobileSheetOpen(false)}
-            className="ios-touch w-full flex items-center justify-center rounded-xl border border-[var(--ios-glass-border)] text-[13px] font-medium text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] py-2"
-          >
-            ← Home
-          </Link>
-        )} */}
       </div>
     </div>
   );

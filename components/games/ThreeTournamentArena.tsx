@@ -43,6 +43,7 @@ import {
   type RoomProgressUpdate,
   type RoomState,
 } from "@/lib/game/multiplayer-room";
+import { preloadRaceModel } from "@/lib/game/race-models";
 import {
   SUBJECT_METADATA,
   type QuestionDifficultyId,
@@ -211,6 +212,33 @@ export function ThreeTournamentArena({
   useEffect(() => {
     activeRoomRef.current = roomState;
   }, [roomState]);
+
+  // Preload the selected .glb model and warm the ThreeRaceViewport chunk while in lobby
+  useEffect(() => {
+    preloadRaceModel(discipline);
+  }, [discipline]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+    const warm = () => {
+      void import("@/components/games/ThreeRaceViewport");
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(warm, { timeout: 600 });
+    } else {
+      timerId = window.setTimeout(warm, 150);
+    }
+    return () => {
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, []);
 
   // Pre-fill room code from `?room=CODE` invite links
   useEffect(() => {

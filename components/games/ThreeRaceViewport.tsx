@@ -2,9 +2,16 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import type { MatchState, SportDiscipline } from "@/lib/game/rules";
 import { computeAdaptiveFov } from "@/lib/game/three-studio";
+import {
+  createRacerModelInstance,
+  getCachedRaceModel,
+  loadRaceModel,
+  type BikeRigHandles,
+  type CarRigHandles,
+  type SprinterRigHandles,
+} from "@/lib/game/race-models";
 
 interface ThreeRaceViewportProps {
   matchRef: React.MutableRefObject<MatchState | null>;
@@ -32,6 +39,12 @@ interface FormulaActor {
   tagBaseY: number;
   prevLane: number;
   wheelAngle: number;
+  colorHex: string;
+  accentHex: string;
+  modelHost: THREE.Group;
+  fallbackVisuals: THREE.Object3D[];
+  hasCustomModel: boolean;
+  customRig?: CarRigHandles;
 }
 
 interface SprinterActor {
@@ -55,6 +68,12 @@ interface SprinterActor {
   tagBaseY: number;
   stridePhase: number;
   prevLane: number;
+  colorHex: string;
+  accentHex: string;
+  modelHost: THREE.Group;
+  fallbackVisuals: THREE.Object3D[];
+  hasCustomModel: boolean;
+  customRig?: SprinterRigHandles;
 }
 
 interface BikeActor {
@@ -70,6 +89,12 @@ interface BikeActor {
   tagBaseY: number;
   prevLane: number;
   wheelAngle: number;
+  colorHex: string;
+  accentHex: string;
+  modelHost: THREE.Group;
+  fallbackVisuals: THREE.Object3D[];
+  hasCustomModel: boolean;
+  customRig?: BikeRigHandles;
 }
 
 type SceneActor = FormulaActor | SprinterActor | BikeActor;
@@ -152,6 +177,9 @@ let cachedDaylightSkyTex: THREE.CanvasTexture | null = null;
 let cachedGantryBannerTex: THREE.CanvasTexture | null = null;
 let cachedPaddockSandstoneTex: THREE.CanvasTexture | null = null;
 let cachedPaddockTerracottaTex: THREE.CanvasTexture | null = null;
+let cachedCheckerTex: THREE.CanvasTexture | null = null;
+const cachedTrackTexMap = new Map<string, THREE.CanvasTexture>();
+const cachedStartGridTexMap = new Map<number, THREE.CanvasTexture>();
 
 function createPaddockFacadeTexture(isTerracotta: boolean): THREE.CanvasTexture {
   if (isTerracotta && cachedPaddockTerracottaTex) return cachedPaddockTerracottaTex;
@@ -423,8 +451,12 @@ function createTrackSurfaceTexture(
   discipline: SportDiscipline,
   laneCount: number
 ): THREE.CanvasTexture {
-  const width = 1024;
-  const height = 1024;
+  const cacheKey = `${discipline}:${laneCount}`;
+  const existing = cachedTrackTexMap.get(cacheKey);
+  if (existing) return existing;
+
+  const width = 512;
+  const height = 512;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -435,7 +467,7 @@ function createTrackSurfaceTexture(
     ctx.fillStyle = "#5c6068";
     ctx.fillRect(0, 0, width, height);
 
-    const curbPx = 30;
+    const curbPx = 15;
     const innerWidth = width - curbPx * 2;
     const lanePx = innerWidth / laneCount;
 
@@ -459,10 +491,10 @@ function createTrackSurfaceTexture(
 
     // Light weathered aggregate grain
     let seed = 4242;
-    for (let i = 0; i < 1800; i += 1) {
+    for (let i = 0; i < 900; i += 1) {
       seed = (seed * 1664525 + 1013904223) >>> 0;
-      const x = seed & 1023;
-      const y = (seed >>> 10) & 1023;
+      const x = seed & 511;
+      const y = (seed >>> 9) & 511;
       ctx.fillStyle =
         (seed & 1) === 0 ? "rgba(255,255,255,0.045)" : "rgba(18,20,24,0.095)";
       ctx.fillRect(x, y, 2, 2);
@@ -476,29 +508,29 @@ function createTrackSurfaceTexture(
         ? "rgba(255,255,255,0.22)"
         : "rgba(255,255,255,0.42)";
       if (isSprinting) {
-        ctx.fillRect(x - 1.5, 0, 3, height);
+        ctx.fillRect(x - 1, 0, 2, height);
       } else {
-        for (let y = 0; y < height; y += 128) {
-          ctx.fillRect(x - 2, y + 18, 4, 52);
+        for (let y = 0; y < height; y += 64) {
+          ctx.fillRect(x - 1, y + 9, 2, 26);
         }
       }
     }
 
     // Crisp outer white track edge sidelines
     ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
-    ctx.fillRect(curbPx, 0, 6, height);
-    ctx.fillRect(width - curbPx - 6, 0, 6, height);
+    ctx.fillRect(curbPx, 0, 3, height);
+    ctx.fillRect(width - curbPx - 3, 0, 3, height);
 
     // Bold alternating red & white FIA rumble curbs on both edges
-    for (let y = 0; y < height; y += 64) {
-      const isRed = (y / 64) % 2 === 0;
+    for (let y = 0; y < height; y += 32) {
+      const isRed = (y / 32) % 2 === 0;
       ctx.fillStyle = isRed ? "#cc2929" : "#f4f6f8";
-      ctx.fillRect(0, y, curbPx, 64);
-      ctx.fillRect(width - curbPx, y, curbPx, 64);
+      ctx.fillRect(0, y, curbPx, 32);
+      ctx.fillRect(width - curbPx, y, curbPx, 32);
       // Subtle curb seam line
       ctx.fillStyle = "rgba(0,0,0,0.16)";
-      ctx.fillRect(0, y, curbPx, 2);
-      ctx.fillRect(width - curbPx, y, curbPx, 2);
+      ctx.fillRect(0, y, curbPx, 1);
+      ctx.fillRect(width - curbPx, y, curbPx, 1);
     }
   }
 
@@ -506,12 +538,16 @@ function createTrackSurfaceTexture(
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(1, 30);
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
+  cachedTrackTexMap.set(cacheKey, tex);
   return tex;
 }
 
 function createStartGridTexture(laneCount: number): THREE.CanvasTexture {
+  const existing = cachedStartGridTexMap.get(laneCount);
+  if (existing) return existing;
+
   const width = 512;
   const height = 512;
   const canvas = document.createElement("canvas");
@@ -544,10 +580,13 @@ function createStartGridTexture(laneCount: number): THREE.CanvasTexture {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  cachedStartGridTexMap.set(laneCount, tex);
   return tex;
 }
 
 function createCheckeredBannerTexture(): THREE.CanvasTexture {
+  if (cachedCheckerTex) return cachedCheckerTex;
+
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 128;
@@ -564,6 +603,7 @@ function createCheckeredBannerTexture(): THREE.CanvasTexture {
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  cachedCheckerTex = tex;
   return tex;
 }
 
@@ -1103,6 +1143,22 @@ function buildFormulaActor(
   root.add(nameTag);
   tagTextures.push(tagTex);
 
+  const fallbackVisuals: THREE.Object3D[] = bodyTiltGroup.children.filter(
+    (child) => child !== flameMesh && child !== underglowLight
+  );
+  for (const child of root.children) {
+    if (
+      child !== bodyTiltGroup &&
+      child !== underglowLight &&
+      child !== nameTag &&
+      child instanceof THREE.Group
+    ) {
+      fallbackVisuals.push(child);
+    }
+  }
+  const modelHost = new THREE.Group();
+  bodyTiltGroup.add(modelHost);
+
   return {
     kind: "racing",
     root,
@@ -1115,6 +1171,11 @@ function buildFormulaActor(
     tagBaseY,
     prevLane: 0,
     wheelAngle: 0,
+    colorHex,
+    accentHex,
+    modelHost,
+    fallbackVisuals,
+    hasCustomModel: false,
   };
 }
 
@@ -1358,6 +1419,9 @@ function buildSprinterActor(
   root.add(nameTag);
   tagTextures.push(tagTex);
 
+  const modelHost = new THREE.Group();
+  root.add(modelHost);
+
   return {
     kind: "sprinting",
     root,
@@ -1379,6 +1443,11 @@ function buildSprinterActor(
     tagBaseY,
     stridePhase: Math.random(),
     prevLane: 0,
+    colorHex,
+    accentHex,
+    modelHost,
+    fallbackVisuals: [pelvisGroup],
+    hasCustomModel: false,
   };
 }
 
@@ -1742,6 +1811,12 @@ function buildBikeActor(
   root.add(nameTag);
   tagTextures.push(tagTex);
 
+  const fallbackVisuals: THREE.Object3D[] = bodyTiltGroup.children.filter(
+    (child) => child !== flameMesh && child !== underglowLight
+  );
+  const modelHost = new THREE.Group();
+  bodyTiltGroup.add(modelHost);
+
   return {
     kind: "bike",
     root,
@@ -1755,6 +1830,11 @@ function buildBikeActor(
     tagBaseY,
     prevLane: 0,
     wheelAngle: 0,
+    colorHex,
+    accentHex,
+    modelHost,
+    fallbackVisuals,
+    hasCustomModel: false,
   };
 }
 
@@ -1815,31 +1895,31 @@ export function ThreeRaceViewport({
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
+    const onWebglContextLost = (event: Event) => {
+      event.preventDefault();
+    };
+    renderer.domElement.addEventListener("webglcontextlost", onWebglContextLost);
+
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x5ba3e0);
     scene.fog = new THREE.FogExp2(0xb8dcf5, 0.0022);
 
-    // Subtle IBL reflections on desktop only (skip PMREM stall on mobile GPUs)
-    let pmremGenerator: THREE.PMREMGenerator | null = null;
-    let envTarget: THREE.WebGLRenderTarget | null = null;
-    if (!isMobileViewport) {
-      pmremGenerator = new THREE.PMREMGenerator(renderer);
-      envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-      scene.environment = envTarget.texture;
-    }
-
     const camera = new THREE.PerspectiveCamera(56, width / height, 0.2, 420);
     camera.position.set(0, 3.2, 7.6);
 
-    // Sunny daylight outdoor lighting rig matching reference photos
-    const hemiLight = new THREE.HemisphereLight(0xaed8ff, 0x7a6f57, 1.15);
+    // Sunny daylight outdoor lighting rig (no synchronous PMREMGenerator bake)
+    const hemiLight = new THREE.HemisphereLight(0xaed8ff, 0x7a6f57, 1.38);
     scene.add(hemiLight);
+
+    const skyFillLight = new THREE.DirectionalLight(0xaed8ff, 0.52);
+    skyFillLight.position.set(-18, 22, 16);
+    scene.add(skyFillLight);
 
     const sunLight = new THREE.DirectionalLight(0xfff6e5, 2.55);
     sunLight.position.set(24, 34, -16);
     sunLight.castShadow = !isMobileViewport;
-    sunLight.shadow.mapSize.width = isMobileViewport ? 1024 : 2048;
-    sunLight.shadow.mapSize.height = isMobileViewport ? 1024 : 2048;
+    sunLight.shadow.mapSize.width = 1024;
+    sunLight.shadow.mapSize.height = 1024;
     sunLight.shadow.camera.near = 2;
     sunLight.shadow.camera.far = 140;
     sunLight.shadow.camera.left = -28;
@@ -2261,71 +2341,367 @@ export function ThreeRaceViewport({
       sceneryBlocks.push(block);
     }
 
-    // Shared racer materials
-    const carbonMat = new THREE.MeshStandardMaterial({
-      map: carbonTex,
-      bumpMap: carbonTex,
-      bumpScale: 0.02,
-      roughness: 0.42,
-      metalness: 0.35,
-      envMapIntensity: 0.45,
-    });
-    const tireMat = new THREE.MeshStandardMaterial({
-      color: 0x16181d,
-      roughness: 0.86,
-      metalness: 0.04,
-      envMapIntensity: 0.25,
-    });
-    const rimMat = new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
-      metalness: 0.88,
-      roughness: 0.22,
-      envMapIntensity: 0.95,
-    });
+    // Check if the rigged .glb template is already cached so we can skip building heavy fallback meshes
+    const cachedTemplate = getCachedRaceModel(discipline);
+
+    // Shared racer materials (only needed when spawning procedural fallback geometry)
+    const carbonMat = cachedTemplate
+      ? null
+      : new THREE.MeshStandardMaterial({
+          map: carbonTex,
+          bumpMap: carbonTex,
+          bumpScale: 0.02,
+          roughness: 0.42,
+          metalness: 0.35,
+          envMapIntensity: 0.45,
+        });
+    const tireMat = cachedTemplate
+      ? null
+      : new THREE.MeshStandardMaterial({
+          color: 0x16181d,
+          roughness: 0.86,
+          metalness: 0.04,
+          envMapIntensity: 0.25,
+        });
+    const rimMat = cachedTemplate
+      ? null
+      : new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          metalness: 0.88,
+          roughness: 0.22,
+          envMapIntensity: 0.95,
+        });
+
+    const buildLightFormulaActor = (
+      name: string,
+      colorHex: string,
+      accentHex: string,
+      isHuman: boolean,
+      template: THREE.Group
+    ): FormulaActor => {
+      const root = new THREE.Group();
+      const bodyTiltGroup = new THREE.Group();
+      root.add(bodyTiltGroup);
+
+      const flameMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(0.18, 1.35, 10),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      flameMesh.rotation.x = Math.PI / 2;
+      flameMesh.position.set(0, 0.34, 2.55);
+      bodyTiltGroup.add(flameMesh);
+
+      const underglowLight = isHuman
+        ? new THREE.PointLight(new THREE.Color(colorHex), 0, 7.5)
+        : null;
+      if (underglowLight) {
+        underglowLight.position.set(0, 0.35, 0.8);
+        root.add(underglowLight);
+      }
+      if (isMobileViewport) addBlobShadow(root, 2.45, 4.95);
+
+      const tagBaseY = isHuman ? 2.15 : 1.95;
+      const { sprite: nameTag, texture: tagTex } = createRacerTagSprite(
+        name,
+        isHuman,
+        colorHex
+      );
+      nameTag.position.set(0, tagBaseY, 0);
+      root.add(nameTag);
+      tagTextures.push(tagTex);
+
+      const modelHost = new THREE.Group();
+      bodyTiltGroup.add(modelHost);
+      const rig = createRacerModelInstance(
+        "racing",
+        template,
+        colorHex,
+        accentHex,
+        isMobileViewport
+      );
+      modelHost.add(rig.root);
+
+      return {
+        kind: "racing",
+        root,
+        bodyTiltGroup,
+        wheels: [],
+        frontSteerPivots: [],
+        flameMesh,
+        underglowLight,
+        nameTag,
+        tagBaseY,
+        prevLane: 0,
+        wheelAngle: 0,
+        colorHex,
+        accentHex,
+        modelHost,
+        fallbackVisuals: [],
+        hasCustomModel: true,
+        customRig: rig.kind === "racing" ? rig : undefined,
+      };
+    };
+
+    const buildLightBikeActor = (
+      name: string,
+      colorHex: string,
+      accentHex: string,
+      isHuman: boolean,
+      template: THREE.Group
+    ): BikeActor => {
+      const root = new THREE.Group();
+      const bodyTiltGroup = new THREE.Group();
+      root.add(bodyTiltGroup);
+
+      const flameMesh = new THREE.Mesh(
+        new THREE.ConeGeometry(0.15, 1.2, 10),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      flameMesh.rotation.x = Math.PI / 2;
+      flameMesh.position.set(0.24, 0.78, 1.72);
+      bodyTiltGroup.add(flameMesh);
+
+      const underglowLight = isHuman
+        ? new THREE.PointLight(new THREE.Color(colorHex), 0, 6.5)
+        : null;
+      if (underglowLight) {
+        underglowLight.position.set(0, 0.32, 0.6);
+        bodyTiltGroup.add(underglowLight);
+      }
+      if (isMobileViewport) addBlobShadow(root, 1.55, 2.85);
+
+      const tagBaseY = isHuman ? 2.45 : 2.25;
+      const { sprite: nameTag, texture: tagTex } = createRacerTagSprite(
+        name,
+        isHuman,
+        colorHex
+      );
+      nameTag.position.set(0, tagBaseY, 0);
+      root.add(nameTag);
+      tagTextures.push(tagTex);
+
+      const modelHost = new THREE.Group();
+      bodyTiltGroup.add(modelHost);
+      const rig = createRacerModelInstance(
+        "bike",
+        template,
+        colorHex,
+        accentHex,
+        isMobileViewport
+      );
+      modelHost.add(rig.root);
+
+      return {
+        kind: "bike",
+        root,
+        bodyTiltGroup,
+        frontSteerGroup: new THREE.Group(),
+        riderGroup: new THREE.Group(),
+        wheels: [],
+        flameMesh,
+        underglowLight,
+        nameTag,
+        tagBaseY,
+        prevLane: 0,
+        wheelAngle: 0,
+        colorHex,
+        accentHex,
+        modelHost,
+        fallbackVisuals: [],
+        hasCustomModel: true,
+        customRig: rig.kind === "bike" ? rig : undefined,
+      };
+    };
+
+    const buildLightSprinterActor = (
+      name: string,
+      colorHex: string,
+      accentHex: string,
+      isHuman: boolean,
+      template: THREE.Group
+    ): SprinterActor => {
+      const root = new THREE.Group();
+      const empty = () => new THREE.Group();
+
+      const boostRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.48, 0.72, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0x30d158,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
+        })
+      );
+      boostRing.rotation.x = -Math.PI / 2;
+      boostRing.position.y = 0.03;
+      root.add(boostRing);
+
+      if (isMobileViewport) addBlobShadow(root, 1.35, 1.35);
+
+      const tagBaseY = isHuman ? 2.55 : 2.35;
+      const { sprite: nameTag, texture: tagTex } = createRacerTagSprite(
+        name,
+        isHuman,
+        colorHex
+      );
+      nameTag.position.set(0, tagBaseY, 0);
+      root.add(nameTag);
+      tagTextures.push(tagTex);
+
+      const modelHost = new THREE.Group();
+      root.add(modelHost);
+      const rig = createRacerModelInstance(
+        "sprinting",
+        template,
+        colorHex,
+        accentHex,
+        isMobileViewport
+      );
+      modelHost.add(rig.root);
+
+      return {
+        kind: "sprinting",
+        root,
+        pelvisGroup: empty(),
+        torsoGroup: empty(),
+        headGroup: empty(),
+        leftShoulder: empty(),
+        rightShoulder: empty(),
+        leftElbow: empty(),
+        rightElbow: empty(),
+        leftHip: empty(),
+        rightHip: empty(),
+        leftKnee: empty(),
+        rightKnee: empty(),
+        leftAnkle: empty(),
+        rightAnkle: empty(),
+        boostRing,
+        nameTag,
+        tagBaseY,
+        stridePhase: Math.random(),
+        prevLane: 0,
+        colorHex,
+        accentHex,
+        modelHost,
+        fallbackVisuals: [],
+        hasCustomModel: true,
+        customRig: rig.kind === "sprinting" ? rig : undefined,
+      };
+    };
 
     // Spawn 3D Actors matching initial match state
     const actors = new Map<string, SceneActor>();
     const initialPlayers = matchRef.current?.players ?? [];
     for (const p of initialPlayers) {
-      const actor: SceneActor =
-        discipline === "racing"
-          ? buildFormulaActor(
+      const actor: SceneActor = cachedTemplate
+        ? discipline === "racing"
+          ? buildLightFormulaActor(
               p.name,
               p.colorHex,
               p.accentHex,
-              carbonMat,
-              tireMat,
-              rimMat,
               p.isHuman,
-              isMobileViewport,
-              tagTextures
+              cachedTemplate
             )
           : discipline === "bike"
-          ? buildBikeActor(
+          ? buildLightBikeActor(
               p.name,
               p.colorHex,
               p.accentHex,
-              carbonMat,
-              tireMat,
-              rimMat,
               p.isHuman,
-              isMobileViewport,
-              tagTextures
+              cachedTemplate
             )
-          : buildSprinterActor(
+          : buildLightSprinterActor(
               p.name,
               p.colorHex,
               p.accentHex,
               p.isHuman,
-              isMobileViewport,
-              tagTextures
-            );
+              cachedTemplate
+            )
+        : discipline === "racing"
+        ? buildFormulaActor(
+            p.name,
+            p.colorHex,
+            p.accentHex,
+            carbonMat!,
+            tireMat!,
+            rimMat!,
+            p.isHuman,
+            isMobileViewport,
+            tagTextures
+          )
+        : discipline === "bike"
+        ? buildBikeActor(
+            p.name,
+            p.colorHex,
+            p.accentHex,
+            carbonMat!,
+            tireMat!,
+            rimMat!,
+            p.isHuman,
+            isMobileViewport,
+            tagTextures
+          )
+        : buildSprinterActor(
+            p.name,
+            p.colorHex,
+            p.accentHex,
+            p.isHuman,
+            isMobileViewport,
+            tagTextures
+          );
 
       actor.prevLane = p.lane;
       const laneOffsetX = (p.lane - (laneCount - 1) / 2) * LANE_WIDTH;
       actor.root.position.set(laneOffsetX, 0, -p.distanceM);
       scene.add(actor.root);
       actors.set(p.id, actor);
+    }
+
+    // Swap procedural racer meshes once async .glb load completes (cold start only)
+    let modelCancelled = false;
+    const attachCustomModels = (template: THREE.Group) => {
+      if (modelCancelled) return;
+      for (const actor of actors.values()) {
+        if (actor.hasCustomModel) continue;
+        const rig = createRacerModelInstance(
+          discipline,
+          template,
+          actor.colorHex,
+          actor.accentHex,
+          isMobileViewport
+        );
+        actor.modelHost.add(rig.root);
+        if (actor.kind === "racing" && rig.kind === "racing") {
+          actor.customRig = rig;
+        } else if (actor.kind === "bike" && rig.kind === "bike") {
+          actor.customRig = rig;
+        } else if (actor.kind === "sprinting" && rig.kind === "sprinting") {
+          actor.customRig = rig;
+        }
+        for (const fb of actor.fallbackVisuals) {
+          fb.visible = false;
+        }
+        actor.hasCustomModel = true;
+      }
+    };
+    if (!cachedTemplate) {
+      void loadRaceModel(discipline)
+        .then(attachCustomModels)
+        .catch(() => {
+          // Keep procedural fallback visuals if the .glb cannot be loaded
+        });
     }
 
     // Scratch vectors for zero-GC animation loop
@@ -2433,19 +2809,33 @@ export function ThreeRaceViewport({
             Math.min(1, dt * 10)
           );
 
-          // Front wheel steering keyframe into lane changes
-          const targetSteer = THREE.MathUtils.clamp(-laneVel * 0.09, -0.26, 0.26);
-          for (const sp of actor.frontSteerPivots) {
-            sp.rotation.y = THREE.MathUtils.lerp(
-              sp.rotation.y,
-              targetSteer,
-              Math.min(1, dt * 14)
-            );
-          }
-
+          // Front wheel steering & 360° tire/rim spin (rigged GLB or procedural fallback)
           actor.wheelAngle += p.speedKmh * 0.18 * dt;
-          for (const w of actor.wheels) {
-            w.rotation.x = -actor.wheelAngle;
+          if (actor.customRig) {
+            const targetSteer = THREE.MathUtils.clamp(-laneVel * 0.11, -0.32, 0.32);
+            for (const sp of actor.customRig.frontSteerPivots) {
+              sp.rotation.y = THREE.MathUtils.lerp(
+                sp.rotation.y,
+                targetSteer,
+                Math.min(1, dt * 14)
+              );
+            }
+            for (const w of actor.customRig.wheels) {
+              // GLB faces +Z natively (parent rotated π), so +X rotation rolls forward down track
+              w.rotation.x = actor.wheelAngle;
+            }
+          } else {
+            const targetSteer = THREE.MathUtils.clamp(-laneVel * 0.09, -0.26, 0.26);
+            for (const sp of actor.frontSteerPivots) {
+              sp.rotation.y = THREE.MathUtils.lerp(
+                sp.rotation.y,
+                targetSteer,
+                Math.min(1, dt * 14)
+              );
+            }
+            for (const w of actor.wheels) {
+              w.rotation.x = -actor.wheelAngle;
+            }
           }
 
           const baseHumanGlow = p.isHuman ? 0.65 : 0;
@@ -2498,15 +2888,9 @@ export function ThreeRaceViewport({
             Math.min(1, dt * 9)
           );
 
-          // Front forks, wheel & handlebars subtly counter-steer into corners
+          // Front counter-steering, rider hang-off/tuck & wheel spin (rigged GLB or procedural)
+          actor.wheelAngle += p.speedKmh * 0.22 * dt;
           const counterSteer = THREE.MathUtils.clamp(laneVel * 0.05, -0.16, 0.16);
-          actor.frontSteerGroup.rotation.y = THREE.MathUtils.lerp(
-            actor.frontSteerGroup.rotation.y,
-            counterSteer,
-            Math.min(1, dt * 12)
-          );
-
-          // MotoGP hang-off body English + aerodynamic speed/boost tuck keyframe
           const hangOffX = THREE.MathUtils.clamp(laneVel * 0.045, -0.18, 0.18);
           const tuckY = p.isBoosting
             ? -0.09
@@ -2519,30 +2903,70 @@ export function ThreeRaceViewport({
             ? 0.08
             : -THREE.MathUtils.clamp((p.speedKmh - 100) / 240, 0, 1) * 0.1;
 
-          actor.riderGroup.position.x = THREE.MathUtils.lerp(
-            actor.riderGroup.position.x,
-            hangOffX,
-            Math.min(1, dt * 10)
-          );
-          actor.riderGroup.position.y = THREE.MathUtils.lerp(
-            actor.riderGroup.position.y,
-            tuckY,
-            Math.min(1, dt * 10)
-          );
-          actor.riderGroup.rotation.x = THREE.MathUtils.lerp(
-            actor.riderGroup.rotation.x,
-            tuckPitch,
-            Math.min(1, dt * 10)
-          );
-          actor.riderGroup.rotation.z = THREE.MathUtils.lerp(
-            actor.riderGroup.rotation.z,
-            targetRoll * 0.28,
-            Math.min(1, dt * 10)
-          );
-
-          actor.wheelAngle += p.speedKmh * 0.22 * dt;
-          for (const w of actor.wheels) {
-            w.rotation.x = -actor.wheelAngle;
+          if (actor.customRig) {
+            if (actor.customRig.frontSteerPivot) {
+              actor.customRig.frontSteerPivot.rotation.y = THREE.MathUtils.lerp(
+                actor.customRig.frontSteerPivot.rotation.y,
+                counterSteer,
+                Math.min(1, dt * 12)
+              );
+            }
+            if (actor.customRig.riderGroup) {
+              const rg = actor.customRig.riderGroup;
+              const base = actor.customRig.riderBasePos;
+              rg.position.x = THREE.MathUtils.lerp(
+                rg.position.x,
+                base.x - hangOffX,
+                Math.min(1, dt * 10)
+              );
+              rg.position.y = THREE.MathUtils.lerp(
+                rg.position.y,
+                base.y + tuckY * 0.65,
+                Math.min(1, dt * 10)
+              );
+              rg.rotation.x = THREE.MathUtils.lerp(
+                rg.rotation.x,
+                -tuckPitch * 1.15,
+                Math.min(1, dt * 10)
+              );
+              rg.rotation.z = THREE.MathUtils.lerp(
+                rg.rotation.z,
+                -targetRoll * 0.28,
+                Math.min(1, dt * 10)
+              );
+            }
+            for (const w of actor.customRig.wheels) {
+              w.rotation.x = actor.wheelAngle;
+            }
+          } else {
+            actor.frontSteerGroup.rotation.y = THREE.MathUtils.lerp(
+              actor.frontSteerGroup.rotation.y,
+              counterSteer,
+              Math.min(1, dt * 12)
+            );
+            actor.riderGroup.position.x = THREE.MathUtils.lerp(
+              actor.riderGroup.position.x,
+              hangOffX,
+              Math.min(1, dt * 10)
+            );
+            actor.riderGroup.position.y = THREE.MathUtils.lerp(
+              actor.riderGroup.position.y,
+              tuckY,
+              Math.min(1, dt * 10)
+            );
+            actor.riderGroup.rotation.x = THREE.MathUtils.lerp(
+              actor.riderGroup.rotation.x,
+              tuckPitch,
+              Math.min(1, dt * 10)
+            );
+            actor.riderGroup.rotation.z = THREE.MathUtils.lerp(
+              actor.riderGroup.rotation.z,
+              targetRoll * 0.28,
+              Math.min(1, dt * 10)
+            );
+            for (const w of actor.wheels) {
+              w.rotation.x = -actor.wheelAngle;
+            }
           }
 
           const baseHumanGlow = p.isHuman ? 0.65 : 0;
@@ -2579,77 +3003,155 @@ export function ThreeRaceViewport({
           const phaseR = (phaseL + 0.5) % 1;
           const amp = p.isBoosting ? 1.15 : 1.0;
 
-          // Double-peak flight bounce + hip roll
-          actor.pelvisGroup.position.y = sampleKeyframeTrack(
-            SPRINTER_PELVIS_Y_KEYS,
-            phaseL
-          );
-          actor.pelvisGroup.rotation.z =
-            Math.sin(phaseL * Math.PI * 2) * 0.085 * amp;
+          if (actor.customRig) {
+            // Drive the full hierarchical skeleton extracted from human_runner.glb
+            actor.modelHost.position.set(0, 0, 0);
+            actor.modelHost.rotation.set(0, 0, 0);
 
-          // Smooth boost lean & stumble recoil envelopes
-          const targetLean = p.isBoosting
-            ? -0.36
-            : p.stumbleTimerSec > 0
-            ? 0.16
-            : -0.24;
-          const stumbleSway =
-            !prefersReducedMotion && p.stumbleTimerSec > 0
-              ? Math.sin(nowMs * 0.03) * 0.12
-              : 0;
-          actor.torsoGroup.rotation.x = THREE.MathUtils.lerp(
-            actor.torsoGroup.rotation.x,
-            targetLean,
-            Math.min(1, dt * 10)
-          );
-          actor.torsoGroup.rotation.y =
-            Math.sin(phaseL * Math.PI * 2) * 0.22 * amp;
-          actor.torsoGroup.rotation.z = THREE.MathUtils.clamp(
-            -laneVel * 0.04 + stumbleSway,
-            -0.18,
-            0.18
-          );
+            const rig = actor.customRig;
+            const gaitPhaseL = prefersReducedMotion ? 0.12 : phaseL;
+            const gaitPhaseR = (gaitPhaseL + 0.5) % 1;
+            const jumpLift =
+              p.jumpPhase > 0.05 ? Math.sin(p.jumpPhase * Math.PI) * 0.45 : 0;
 
-          // Stabilize runner gaze straight down the track
-          actor.headGroup.rotation.y = -actor.torsoGroup.rotation.y * 0.75;
-          actor.headGroup.rotation.x = -actor.torsoGroup.rotation.x * 0.55;
+            rig.pelvisGroup.position.y =
+              0.92 +
+              (sampleKeyframeTrack(SPRINTER_PELVIS_Y_KEYS, gaitPhaseL) - 1.01) *
+                0.9 +
+              jumpLift;
+            rig.pelvisGroup.rotation.z = prefersReducedMotion
+              ? 0
+              : -Math.sin(gaitPhaseL * Math.PI * 2) * 0.08 * amp;
 
-          const jumpBlend = p.jumpPhase;
-          if (jumpBlend > 0.15) {
-            actor.leftHip.rotation.x = -1.2 * jumpBlend;
-            actor.leftKnee.rotation.x = 0.5 * jumpBlend;
-            actor.leftAnkle.rotation.x = -0.2 * jumpBlend;
-            actor.rightHip.rotation.x = 0.65 * jumpBlend;
-            actor.rightKnee.rotation.x = 1.2 * jumpBlend;
-            actor.rightAnkle.rotation.x = 0.4 * jumpBlend;
+            const targetLean = p.isBoosting
+              ? 0.14
+              : p.stumbleTimerSec > 0
+              ? -0.16
+              : 0.03;
+            const stumbleSway =
+              !prefersReducedMotion && p.stumbleTimerSec > 0
+                ? Math.sin(nowMs * 0.03) * 0.1
+                : 0;
+            rig.torsoGroup.rotation.x = THREE.MathUtils.lerp(
+              rig.torsoGroup.rotation.x,
+              targetLean,
+              Math.min(1, dt * 10)
+            );
+            rig.torsoGroup.rotation.y = prefersReducedMotion
+              ? 0
+              : Math.sin(gaitPhaseL * Math.PI * 2) * 0.22 * amp;
+            rig.torsoGroup.rotation.z = THREE.MathUtils.clamp(
+              laneVel * 0.04 - stumbleSway,
+              -0.18,
+              0.18
+            );
+
+            // Stabilize runner gaze straight down the track
+            rig.headGroup.rotation.y = -rig.torsoGroup.rotation.y * 0.75;
+            rig.headGroup.rotation.x = -rig.torsoGroup.rotation.x * 0.55;
+
+            const jumpBlend = p.jumpPhase;
+            if (jumpBlend > 0.15) {
+              rig.leftHip.rotation.x = -1.2 * jumpBlend;
+              rig.leftKnee.rotation.x = 0.5 * jumpBlend;
+              rig.rightHip.rotation.x = 0.65 * jumpBlend;
+              rig.rightKnee.rotation.x = 1.2 * jumpBlend;
+            } else {
+              rig.leftHip.rotation.x =
+                sampleKeyframeTrack(SPRINTER_HIP_KEYS, gaitPhaseL) * amp;
+              rig.leftKnee.rotation.x =
+                sampleKeyframeTrack(SPRINTER_KNEE_KEYS, gaitPhaseL) * amp;
+              rig.rightHip.rotation.x =
+                sampleKeyframeTrack(SPRINTER_HIP_KEYS, gaitPhaseR) * amp;
+              rig.rightKnee.rotation.x =
+                sampleKeyframeTrack(SPRINTER_KNEE_KEYS, gaitPhaseR) * amp;
+            }
+
+            rig.leftShoulder.rotation.x =
+              sampleKeyframeTrack(SPRINTER_SHOULDER_KEYS, gaitPhaseL) * amp;
+            rig.leftElbow.rotation.x = sampleKeyframeTrack(
+              SPRINTER_ELBOW_KEYS,
+              gaitPhaseL
+            );
+            rig.rightShoulder.rotation.x =
+              sampleKeyframeTrack(SPRINTER_SHOULDER_KEYS, gaitPhaseR) * amp;
+            rig.rightElbow.rotation.x = sampleKeyframeTrack(
+              SPRINTER_ELBOW_KEYS,
+              gaitPhaseR
+            );
           } else {
-            actor.leftHip.rotation.x =
-              sampleKeyframeTrack(SPRINTER_HIP_KEYS, phaseL) * amp;
-            actor.leftKnee.rotation.x =
-              sampleKeyframeTrack(SPRINTER_KNEE_KEYS, phaseL) * amp;
-            actor.leftAnkle.rotation.x =
-              sampleKeyframeTrack(SPRINTER_ANKLE_KEYS, phaseL) * amp;
+            // Double-peak flight bounce + hip roll
+            actor.pelvisGroup.position.y = sampleKeyframeTrack(
+              SPRINTER_PELVIS_Y_KEYS,
+              phaseL
+            );
+            actor.pelvisGroup.rotation.z =
+              Math.sin(phaseL * Math.PI * 2) * 0.085 * amp;
 
-            actor.rightHip.rotation.x =
-              sampleKeyframeTrack(SPRINTER_HIP_KEYS, phaseR) * amp;
-            actor.rightKnee.rotation.x =
-              sampleKeyframeTrack(SPRINTER_KNEE_KEYS, phaseR) * amp;
-            actor.rightAnkle.rotation.x =
-              sampleKeyframeTrack(SPRINTER_ANKLE_KEYS, phaseR) * amp;
+            // Smooth boost lean & stumble recoil envelopes
+            const targetLean = p.isBoosting
+              ? -0.36
+              : p.stumbleTimerSec > 0
+              ? 0.16
+              : -0.24;
+            const stumbleSway =
+              !prefersReducedMotion && p.stumbleTimerSec > 0
+                ? Math.sin(nowMs * 0.03) * 0.12
+                : 0;
+            actor.torsoGroup.rotation.x = THREE.MathUtils.lerp(
+              actor.torsoGroup.rotation.x,
+              targetLean,
+              Math.min(1, dt * 10)
+            );
+            actor.torsoGroup.rotation.y =
+              Math.sin(phaseL * Math.PI * 2) * 0.22 * amp;
+            actor.torsoGroup.rotation.z = THREE.MathUtils.clamp(
+              -laneVel * 0.04 + stumbleSway,
+              -0.18,
+              0.18
+            );
+
+            // Stabilize runner gaze straight down the track
+            actor.headGroup.rotation.y = -actor.torsoGroup.rotation.y * 0.75;
+            actor.headGroup.rotation.x = -actor.torsoGroup.rotation.x * 0.55;
+
+            const jumpBlend = p.jumpPhase;
+            if (jumpBlend > 0.15) {
+              actor.leftHip.rotation.x = -1.2 * jumpBlend;
+              actor.leftKnee.rotation.x = 0.5 * jumpBlend;
+              actor.leftAnkle.rotation.x = -0.2 * jumpBlend;
+              actor.rightHip.rotation.x = 0.65 * jumpBlend;
+              actor.rightKnee.rotation.x = 1.2 * jumpBlend;
+              actor.rightAnkle.rotation.x = 0.4 * jumpBlend;
+            } else {
+              actor.leftHip.rotation.x =
+                sampleKeyframeTrack(SPRINTER_HIP_KEYS, phaseL) * amp;
+              actor.leftKnee.rotation.x =
+                sampleKeyframeTrack(SPRINTER_KNEE_KEYS, phaseL) * amp;
+              actor.leftAnkle.rotation.x =
+                sampleKeyframeTrack(SPRINTER_ANKLE_KEYS, phaseL) * amp;
+
+              actor.rightHip.rotation.x =
+                sampleKeyframeTrack(SPRINTER_HIP_KEYS, phaseR) * amp;
+              actor.rightKnee.rotation.x =
+                sampleKeyframeTrack(SPRINTER_KNEE_KEYS, phaseR) * amp;
+              actor.rightAnkle.rotation.x =
+                sampleKeyframeTrack(SPRINTER_ANKLE_KEYS, phaseR) * amp;
+            }
+
+            actor.leftShoulder.rotation.x =
+              sampleKeyframeTrack(SPRINTER_SHOULDER_KEYS, phaseL) * amp;
+            actor.leftElbow.rotation.x = sampleKeyframeTrack(
+              SPRINTER_ELBOW_KEYS,
+              phaseL
+            );
+            actor.rightShoulder.rotation.x =
+              sampleKeyframeTrack(SPRINTER_SHOULDER_KEYS, phaseR) * amp;
+            actor.rightElbow.rotation.x = sampleKeyframeTrack(
+              SPRINTER_ELBOW_KEYS,
+              phaseR
+            );
           }
-
-          actor.leftShoulder.rotation.x =
-            sampleKeyframeTrack(SPRINTER_SHOULDER_KEYS, phaseL) * amp;
-          actor.leftElbow.rotation.x = sampleKeyframeTrack(
-            SPRINTER_ELBOW_KEYS,
-            phaseL
-          );
-          actor.rightShoulder.rotation.x =
-            sampleKeyframeTrack(SPRINTER_SHOULDER_KEYS, phaseR) * amp;
-          actor.rightElbow.rotation.x = sampleKeyframeTrack(
-            SPRINTER_ELBOW_KEYS,
-            phaseR
-          );
 
           const ringMat = actor.boostRing.material as THREE.MeshBasicMaterial;
           if (p.isBoosting) {
@@ -2752,15 +3254,24 @@ export function ThreeRaceViewport({
     resizeObserver.observe(container);
 
     return () => {
+      modelCancelled = true;
       cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      renderer.domElement.removeEventListener(
+        "webglcontextlost",
+        onWebglContextLost
+      );
 
       const disposedGeos = new Set<THREE.BufferGeometry>();
       const disposedMats = new Set<THREE.Material>();
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
-        if (mesh.geometry && !disposedGeos.has(mesh.geometry)) {
+        if (
+          mesh.geometry &&
+          !mesh.userData?.sharedAsset &&
+          !disposedGeos.has(mesh.geometry)
+        ) {
           disposedGeos.add(mesh.geometry);
           mesh.geometry.dispose();
         }
@@ -2780,14 +3291,9 @@ export function ThreeRaceViewport({
       });
 
       // Only dispose per-mount textures; NEVER dispose cached module singletons
-      trackTex.dispose();
-      gridTex?.dispose();
-      checkerTex.dispose();
       for (const tex of tagTextures) {
         tex.dispose();
       }
-      envTarget?.dispose();
-      pmremGenerator?.dispose();
       renderer.dispose();
     };
   }, [

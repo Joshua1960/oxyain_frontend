@@ -9,6 +9,34 @@ export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1"
 ).replace(/\/+$/, "");
 
+const LOCAL_API_PATTERN =
+  /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(\/|$)/i;
+
+function isLocalHostname(hostname: string): boolean {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname === "[::1]"
+  );
+}
+
+/**
+ * Returns false when running in a browser on a deployed (non-localhost) origin
+ * while API_BASE_URL still points to localhost, preventing doomed mixed-content
+ * or hanging network requests on Vercel and other devices.
+ */
+export function isBackendReachable(): boolean {
+  if (typeof window === "undefined") return true;
+  if (
+    LOCAL_API_PATTERN.test(API_BASE_URL) &&
+    !isLocalHostname(window.location.hostname)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export class ApiError extends Error {
@@ -49,12 +77,16 @@ let csrfPromise: Promise<void> | null = null;
 
 export async function ensureCsrfCookie(forceRefresh = false): Promise<void> {
   if (typeof document === "undefined") return;
+  if (!isBackendReachable()) return;
   if (!forceRefresh && readCookie("XSRF-TOKEN")) return;
 
   if (!csrfPromise) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 6000);
     csrfPromise = fetch(`${API_BASE_URL}/auth/csrf-cookie`, {
       method: "GET",
       credentials: "include",
+      signal: controller.signal,
       headers: {
         Accept: "application/json",
         "X-Requested-With": "XMLHttpRequest",
@@ -62,6 +94,7 @@ export async function ensureCsrfCookie(forceRefresh = false): Promise<void> {
     })
       .then(() => undefined)
       .finally(() => {
+        clearTimeout(timeoutId);
         csrfPromise = null;
       });
   }
@@ -69,7 +102,7 @@ export async function ensureCsrfCookie(forceRefresh = false): Promise<void> {
   await csrfPromise;
 }
 
-const DEFAULT_TIMEOUT_MS = 12000;
+const DEFAULT_TIMEOUT_MS = 8000;
 const GET_CACHE_TTL_MS = 20000;
 const MAX_CACHE_ENTRIES = 60;
 const CACHEABLE_GET_PREFIXES = ["/leaderboard", "/catalog", "/challenges"];
@@ -106,6 +139,12 @@ export async function apiFetch<T>(
   options: RequestInit = {},
   retryOnCsrf = true
 ): Promise<T> {
+  if (!isBackendReachable()) {
+    throw new ApiError(
+      "Backend server is not connected on this deployment. Configure NEXT_PUBLIC_API_BASE_URL in Vercel or continue in Guest mode.",
+      503
+    );
+  }
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const method = (options.method ?? "GET").toUpperCase();
   const cacheable = isCacheableGet(normalizedPath, method);

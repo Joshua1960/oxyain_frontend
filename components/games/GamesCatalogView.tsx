@@ -10,7 +10,7 @@ import {
   type GameGroup,
   type OxyainGame,
 } from "@/lib/oxyain-data";
-import { catalogApi } from "@/lib/api";
+import { catalogApi, isBackendReachable } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { GameCoverArtwork } from "@/components/games/GameCoverArtwork";
 import {
@@ -60,7 +60,7 @@ export function GamesCatalogView({
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    if (offlineSimulated) return;
+    if (offlineSimulated || !isBackendReachable()) return;
     let cancelled = false;
     const load = async () => {
       try {

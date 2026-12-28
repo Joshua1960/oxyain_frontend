@@ -130,7 +130,7 @@ export default function SpotlightModalContent() {
                     {results.subjects.map((sub) => (
                       <Link
                         key={sub.id}
-                        href="/subjects"
+                        href="/games/subject"
                         onClick={() => setSpotlightOpen(false)}
                         className="ios-touch flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 hover:bg-[var(--ios-glass-highlight)] transition-colors"
                       >

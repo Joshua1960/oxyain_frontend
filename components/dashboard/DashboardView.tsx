@@ -6,9 +6,10 @@ import Link from "next/link";
 import {
   DAILY_CHALLENGES,
   OXYAIN_GAMES,
+  SCHOLAR_LEADERBOARD,
   type LeaderboardScholar,
 } from "@/lib/oxyain-data";
-import { challengesApi } from "@/lib/api";
+import { challengesApi, isBackendReachable } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { ArenaSportArtwork } from "@/components/games/ArenaSportArt";
 import {
@@ -152,18 +153,35 @@ export function DashboardView() {
   const [loadingBoard, setLoadingBoard] = useState(true);
 
   useEffect(() => {
+    const fallbackRanked = [...SCHOLAR_LEADERBOARD]
+      .sort((a, b) => b.xp - a.xp)
+      .slice(0, 5)
+      .map((s, idx) => ({ ...s, rank: idx + 1 }));
+
+    if (!isBackendReachable()) {
+      queueMicrotask(() => {
+        setScholars(fallbackRanked);
+        setLoadingBoard(false);
+      });
+      return;
+    }
+
     let active = true;
     (async () => {
       try {
         const res = await challengesApi.getLeaderboard("All");
         if (!active) return;
-        const ranked = [...(res.scholars ?? [])]
+        const source =
+          res.scholars && res.scholars.length > 0
+            ? res.scholars
+            : SCHOLAR_LEADERBOARD;
+        const ranked = [...source]
           .sort((a, b) => b.xp - a.xp)
           .slice(0, 5)
           .map((s, idx) => ({ ...s, rank: idx + 1 }));
         setScholars(ranked);
       } catch {
-        // Offline or backend unavailable — show graceful empty/local state
+        if (active) setScholars(fallbackRanked);
       } finally {
         if (active) setLoadingBoard(false);
       }
