@@ -7,14 +7,14 @@ import {
   type DailyChallenge,
   type LeaderboardScholar,
 } from "@/lib/oxyain-data";
-import { challengesApi } from "@/lib/api";
+import { challengesApi, isBackendReachable } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
+import { OledLeaderboardCard } from "@/components/leaderboard/OledLeaderboardCard";
 import {
   SFBoltIcon,
   SFCheckSealIcon,
   SFFlameIcon,
   SFSparklesIcon,
-  SFTrophyIcon,
 } from "@/components/icons/SFSymbols";
 
 const LEAGUES = ["All", "Obsidian", "Sapphire", "Emerald"] as const;
@@ -27,7 +27,7 @@ export function ChallengesView() {
   const [scholars, setScholars] = useState<LeaderboardScholar[]>([]);
 
   useEffect(() => {
-    if (offlineSimulated) return;
+    if (offlineSimulated || !isBackendReachable()) return;
     let cancelled = false;
     const load = async () => {
       try {
@@ -46,7 +46,7 @@ export function ChallengesView() {
   }, [offlineSimulated, user.isSignedIn]);
 
   useEffect(() => {
-    if (offlineSimulated) return;
+    if (offlineSimulated || !isBackendReachable()) return;
     let cancelled = false;
     const loadBoard = async () => {
       try {
@@ -193,7 +193,7 @@ export function ChallengesView() {
                       href={`/games/${quest.gameSlug}`}
                       className="text-[13px] font-semibold text-[var(--ios-accent)] hover:underline py-2"
                     >
-                      Play →
+                      Play
                     </Link>
 
                     {isClaimed ? (
@@ -205,7 +205,7 @@ export function ChallengesView() {
                       <button
                         type="button"
                         onClick={() => claimChallenge(quest.id, quest.xpReward)}
-                        className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white px-4 py-2 text-[13px] font-semibold cursor-pointer"
+                        className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-[var(--ios-accent-ink)] px-4 py-2 text-[13px] font-semibold cursor-pointer"
                       >
                         Claim +{quest.xpReward} XP
                       </button>
@@ -272,80 +272,39 @@ export function ChallengesView() {
       </section>
 
       {/* Leaderboard */}
-      <section
-        aria-label="Leaderboard"
-        className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-5 space-y-4"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <SFTrophyIcon className="w-5 h-5 text-[var(--ios-accent)]" />
-            <h2 className="text-[19px] font-bold tracking-tight text-[var(--ios-label)]">
-              Leaderboard
-            </h2>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Filter league"
-            className="grid grid-cols-2 xs:grid-cols-4 gap-1 rounded-xl bg-[var(--ios-elevated-secondary)] p-1 border border-[var(--ios-glass-border)]"
-          >
-            {LEAGUES.map((lg) => {
-              const active = league === lg;
-              return (
-                <button
-                  key={lg}
-                  type="button"
-                  onClick={() => setLeague(lg)}
-                  className={`min-h-[44px] rounded-lg px-2 text-[13px] font-semibold cursor-pointer ${
-                    active
-                      ? "bg-[var(--ios-accent)] text-white"
-                      : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-                  }`}
-                >
-                  {lg}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="divide-y divide-[var(--ios-separator)] rounded-2xl bg-[var(--ios-elevated-secondary)]/55 border border-[var(--ios-glass-border)] overflow-hidden">
-          {visibleScholars.length === 0 ? (
-            <div className="px-4 py-8 text-center text-[13px] text-[var(--ios-label-secondary)]">
-              No ranked scholars in this league yet. Complete games while signed in to appear on the leaderboard.
-            </div>
-          ) : (
-            visibleScholars.map((scholar) => (
+      <section aria-label="Leaderboard">
+        <OledLeaderboardCard
+          scholars={visibleScholars}
+          currentUserName={user.name.split(" ")[0]}
+          currentUserXp={user.xp}
+          isSignedIn={user.isSignedIn}
+          emptySubtitle={`No ranked scholars in ${league} yet. Complete games while signed in to claim the #1 crown.`}
+          headerSlot={
             <div
-              key={scholar.handle}
-              className="px-3.5 sm:px-4 py-3 flex items-center justify-between gap-3"
+              role="group"
+              aria-label="Filter league"
+              className="grid grid-cols-2 xs:grid-cols-4 gap-1 rounded-full bg-[#18181B] p-1 border border-white/[0.08]"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--ios-elevated)] text-[13px] font-bold text-[var(--ios-label)]">
-                  #{scholar.rank}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[14px] sm:text-[15px] font-bold text-[var(--ios-label)] truncate">
-                    {scholar.name}
-                  </p>
-                  <p className="text-[12px] text-[var(--ios-label-secondary)] truncate">
-                    {scholar.handle} · {scholar.league}
-                  </p>
-                </div>
-              </div>
-
-              <div className="text-right shrink-0">
-                <p className="text-[14px] font-bold text-[var(--ios-label)]">
-                  {scholar.xp.toLocaleString()} XP
-                </p>
-                <p className="text-[11px] font-semibold text-[var(--ios-label-tertiary)]">
-                  IQ {scholar.iqScore} · {scholar.streak}d
-                </p>
-              </div>
+              {LEAGUES.map((lg) => {
+                const active = league === lg;
+                return (
+                  <button
+                    key={lg}
+                    type="button"
+                    onClick={() => setLeague(lg)}
+                    className={`min-h-[40px] rounded-full px-3 text-[0.8125rem] font-semibold cursor-pointer transition-colors ${
+                      active
+                        ? "bg-[#F3D5FF] text-[#0B0D12]"
+                        : "text-white/65 hover:text-white"
+                    }`}
+                  >
+                    {lg}
+                  </button>
+                );
+              })}
             </div>
-            ))
-          )}
-        </div>
+          }
+        />
       </section>
     </div>
   );

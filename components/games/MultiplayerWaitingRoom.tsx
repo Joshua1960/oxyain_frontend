@@ -72,7 +72,7 @@ export function MultiplayerWaitingRoom({
   return (
     <section
       aria-label="Multiplayer Waiting Room"
-      className="rounded-[28px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-4 xs:p-5 sm:p-7 shadow-[inset_0_1px_0_var(--ios-glass-highlight),0_16px_48px_rgba(0,0,0,0.22)] space-y-5"
+      className="rounded-[28px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-4 xs:p-5 sm:p-7 space-y-5"
     >
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[var(--ios-separator)]">
@@ -99,7 +99,7 @@ export function MultiplayerWaitingRoom({
       </div>
 
       {/* Shareable Room Code Card */}
-      <div className="rounded-[22px] bg-[linear-gradient(125deg,#0B63C7_0%,#0B3573_55%,#091E3C_100%)] border border-white/15 p-4 sm:p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]">
+      <div className="rounded-[22px] bg-[linear-gradient(125deg,#0B63C7_0%,#0B3573_55%,#091E3C_100%)] border border-white/15 p-4 sm:p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-0.5">
           <p className="text-[0.75rem] font-semibold uppercase tracking-wider text-white/70">
             Room Code
@@ -140,7 +140,7 @@ export function MultiplayerWaitingRoom({
         <div
           role="status"
           aria-live="assertive"
-          className="rounded-[20px] bg-[var(--ios-accent)] text-white p-5 text-center shadow-[0_12px_32px_rgba(10,132,255,0.4)]"
+          className="rounded-[20px] bg-[var(--ios-accent)] text-white p-5 text-center"
         >
           <p className="text-[0.8125rem] font-semibold uppercase tracking-wider text-white/80">
             All racers locked in
@@ -184,7 +184,7 @@ export function MultiplayerWaitingRoom({
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[0.875rem] font-extrabold tabular-nums border border-white/20 shadow-sm"
+                  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] text-[0.875rem] font-extrabold tabular-nums border border-white/20"
                   style={{
                     backgroundColor: player.colorHex,
                     color: player.accentHex,

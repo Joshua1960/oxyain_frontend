@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { getGameGroup, OXYAIN_GAMES } from "@/lib/oxyain-data";
-import { SFSearchIcon } from "@/components/icons/SFSymbols";
+import { SFBrainIcon, SFSearchIcon } from "@/components/icons/SFSymbols";
 
 interface CardVisual {
   bgClass: string;
@@ -271,29 +271,53 @@ export function LogicMemoryView() {
 
   return (
     <div className="space-y-6 sm:space-y-7 pb-4">
-      {/* Header Row matching reference design */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-0.5">
-          <h1 className="font-display text-[1.375rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
-            Logic &amp; Memory Games
-          </h1>
-          <p className="text-[0.875rem] text-[var(--ios-label-secondary)]">
-            {games.length} interactive cognitive games — tap any card to play immediately
-          </p>
-        </div>
+      {/* Warm #FFA365 Hero Header matching Subject Games */}
+      <section className="relative overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#FFB885_0%,#FFA365_55%,#E68647_100%)] p-5 sm:p-7 text-[#0B0D12] ios-type-free">
+        {/* Decorative isometric cognitive cubes & sparkle line art */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 240 160"
+          className="pointer-events-none absolute -right-4 top-2 h-40 w-auto opacity-30 sm:opacity-45"
+        >
+          <path d="M90 36 L130 16 L170 36 L130 56 Z" fill="#FFFFFF" fillOpacity="0.65" stroke="#0B0D12" strokeWidth="2.8" strokeLinejoin="round" />
+          <path d="M90 36 L90 78 L130 98 L130 56 Z" fill="#0B0D12" fillOpacity="0.16" stroke="#0B0D12" strokeWidth="2.8" strokeLinejoin="round" />
+          <path d="M170 36 L170 78 L130 98 L130 56 Z" fill="#0B0D12" fillOpacity="0.28" stroke="#0B0D12" strokeWidth="2.8" strokeLinejoin="round" />
+          <path d="M150 86 L184 70 L218 86 L184 102 Z" fill="#FDE68A" fillOpacity="0.7" stroke="#0B0D12" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M150 86 L150 120 L184 136 L184 102 Z" fill="#0B0D12" fillOpacity="0.14" stroke="#0B0D12" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M218 86 L218 120 L184 136 L184 102 Z" fill="#0B0D12" fillOpacity="0.26" stroke="#0B0D12" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M46 32l3.5 9 9 3.5-9 3.5-3.5 9-3.5-9-9-3.5 9-3.5z" fill="#FDE68A" stroke="#0B0D12" strokeWidth="1.8" />
+          <circle cx="62" cy="112" r="5" fill="#FFFFFF" stroke="#0B0D12" strokeWidth="2" />
+        </svg>
 
-        <label className="relative flex items-center w-full sm:w-80 min-h-[44px] rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 gap-2.5 focus-within:border-[var(--ios-accent)] transition-colors">
-          <SFSearchIcon className="w-4 h-4 text-[var(--ios-label-tertiary)] shrink-0" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search games"
-            aria-label="Search Logic and Memory games"
-            className="w-full bg-transparent text-[0.9375rem] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none"
-          />
-        </label>
-      </div>
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-3">
+            <h1 className="font-display text-[1.875rem] sm:text-[2.375rem] font-extrabold tracking-tight leading-[1.04] text-[#0B0D12]">
+              Logic &amp; Memory Games
+            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B0D12] text-white px-4 py-2 text-[0.8125rem] font-bold">
+                <SFBrainIcon className="w-4 h-4" />
+                {games.length} Games
+              </span>
+              <span className="inline-flex items-center rounded-full bg-white/35 border border-[#0B0D12]/10 text-[#0B0D12] px-4 py-2 text-[0.8125rem] font-bold">
+                Cognitive Drills
+              </span>
+            </div>
+          </div>
+
+          <label className="relative flex items-center w-full lg:w-76 min-h-[44px] rounded-full bg-white/90 border border-[#0B0D12]/12 px-4 gap-2.5 focus-within:ring-2 focus-within:ring-[#0B0D12]/40">
+            <SFSearchIcon className="w-4 h-4 text-[#0B0D12]/55 shrink-0" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search games"
+              aria-label="Search Logic and Memory games"
+              className="w-full bg-transparent text-[0.9375rem] text-[#0B0D12] placeholder:text-[#0B0D12]/50 focus:outline-none"
+            />
+          </label>
+        </div>
+      </section>
 
       {/* 4-Column 9:16 Portrait Card Grid */}
       {games.length === 0 ? (
@@ -304,7 +328,7 @@ export function LogicMemoryView() {
           <button
             type="button"
             onClick={() => setQuery("")}
-            className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] text-white px-6 text-[0.9375rem] font-semibold cursor-pointer"
+            className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] text-[var(--ios-accent-ink)] px-6 text-[0.9375rem] font-semibold cursor-pointer"
           >
             Clear Search
           </button>
@@ -317,7 +341,7 @@ export function LogicMemoryView() {
               <Link
                 key={game.slug}
                 href={`/games/${game.slug}`}
-                className={`group aspect-[9/16] rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-6 flex flex-col justify-between text-center shadow-[0_16px_40px_rgba(0,0,0,0.26)] transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${visual.bgClass}`}
+                className={`group aspect-[9/16] rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-6 flex flex-col justify-between text-center transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${visual.bgClass}`}
               >
                 <div className="space-y-0.5">
                   <h2 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-bold tracking-tight text-white leading-tight">

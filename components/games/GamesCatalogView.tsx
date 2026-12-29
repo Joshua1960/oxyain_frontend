@@ -15,7 +15,6 @@ import { useOxyain } from "@/components/providers/OxyainProvider";
 import { GameCoverArtwork } from "@/components/games/GameCoverArtwork";
 import {
   SFBoltIcon,
-  SFChevronRightIcon,
   SFGameControllerIcon,
   SFSearchIcon,
   SFUsersIcon,
@@ -151,7 +150,7 @@ export function GamesCatalogView({
               onClick={() => setGroup(tab.id)}
               className={`min-h-[40px] rounded-xl px-3 text-[13px] font-semibold truncate transition-colors cursor-pointer ${
                 active
-                  ? "bg-[var(--ios-accent)] text-white shadow-sm"
+                  ? "bg-[var(--ios-accent)] text-[var(--ios-accent-ink)]"
                   : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
               }`}
             >
@@ -164,7 +163,7 @@ export function GamesCatalogView({
       {group === "racing" && (
         <Link
           href="/play"
-          className="group flex items-center gap-4 rounded-[22px] bg-[linear-gradient(125deg,#0B63C7_0%,#0B3573_60%,#091E3C_100%)] border border-white/10 p-4 sm:p-5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-transform duration-200 ios-spring active:scale-[0.99]"
+          className="group flex items-center gap-4 rounded-[22px] bg-[linear-gradient(125deg,#0B63C7_0%,#0B3573_60%,#091E3C_100%)] border border-white/10 p-4 sm:p-5 text-white transition-transform duration-200 ios-spring active:scale-[0.99]"
         >
           <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15">
             <SFUsersIcon className="w-6 h-6" />
@@ -181,7 +180,6 @@ export function GamesCatalogView({
             <SFBoltIcon className="w-4 h-4" />
             Open Arena
           </span>
-          <SFChevronRightIcon className="xs:hidden w-5 h-5 text-white/70 shrink-0" />
         </Link>
       )}
 
@@ -212,7 +210,7 @@ export function GamesCatalogView({
                   type="button"
                   onClick={() => setDifficulty(diff)}
                   className={`min-h-[44px] rounded-lg px-2 text-[13px] font-semibold transition-colors cursor-pointer truncate ${active
-                    ? "bg-[var(--ios-accent)] text-white shadow-sm"
+                    ? "bg-[var(--ios-accent)] text-[var(--ios-accent-ink)]"
                     : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
                     }`}
                 >
@@ -232,7 +230,7 @@ export function GamesCatalogView({
                 type="button"
                 onClick={() => setCategory(cat)}
                 className={`min-h-[44px] shrink-0 rounded-full px-3.5 py-1.5 text-[12px] sm:text-[13px] font-semibold transition-colors cursor-pointer ${active
-                  ? "bg-[var(--ios-accent)] text-white"
+                  ? "bg-[var(--ios-accent)] text-[var(--ios-accent-ink)]"
                   : "bg-[var(--ios-elevated-secondary)]/70 text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
                   }`}
               >
@@ -255,7 +253,7 @@ export function GamesCatalogView({
               setDifficulty("All");
               setQuery("");
             }}
-            className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] text-white px-6 py-2.5 text-[14px] font-semibold cursor-pointer"
+            className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] text-[var(--ios-accent-ink)] px-6 py-2.5 text-[14px] font-semibold cursor-pointer"
           >
             Reset Filters
           </button>
@@ -273,7 +271,7 @@ export function GamesCatalogView({
                 <div className="flex items-center justify-between gap-1 text-[11px] font-semibold text-[var(--ios-label-tertiary)]">
                   <span className="truncate">{game.difficulty}</span>
                   <span className="text-[var(--ios-accent)] shrink-0">
-                    +{game.xpReward} XP
+                    {game.durationLabel}
                   </span>
                 </div>
                 <p className="text-[12px] text-[var(--ios-label-secondary)] line-clamp-1">

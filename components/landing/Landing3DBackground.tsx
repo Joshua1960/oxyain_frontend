@@ -177,7 +177,7 @@ export function Landing3DBackground() {
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2(0x06080d, 0.016);
+      scene.fog = new THREE.FogExp2(0x000000, 0.016);
 
       const camera = new THREE.PerspectiveCamera(
         layout.fov,
@@ -189,18 +189,18 @@ export function Landing3DBackground() {
 
       const disposableTextures: THREE.Texture[] = [];
 
-      // Global Atmospheric Lighting (decay = 1 matches r128 falloff in r187)
-      scene.add(new THREE.AmbientLight(0x1f2b44, 1.35));
+      // Global Atmospheric Lighting (strict 3-colour palette: #FFA365, #000000, #FFFFFF)
+      scene.add(new THREE.AmbientLight(0x262626, 1.35));
 
-      const keyLight = new THREE.DirectionalLight(0xffcf78, 2.45);
+      const keyLight = new THREE.DirectionalLight(0xffa365, 2.45);
       keyLight.position.set(12, 18, 10);
       scene.add(keyLight);
 
-      const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.95);
+      const rimLight = new THREE.DirectionalLight(0xffffff, 1.75);
       rimLight.position.set(-14, 10, -12);
       scene.add(rimLight);
 
-      const warmPoint = new THREE.PointLight(0xf5b942, 2.8, 55, 1);
+      const warmPoint = new THREE.PointLight(0xffa365, 2.6, 55, 1);
       warmPoint.position.set(0, 3, 5);
       scene.add(warmPoint);
 
@@ -215,45 +215,45 @@ export function Landing3DBackground() {
       }
       dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
       const dustMat = new THREE.PointsMaterial({
-        color: 0xf5c96b,
+        color: 0xffa365,
         size: 0.11,
         transparent: true,
         opacity: 0.45,
       });
       scene.add(new THREE.Points(dustGeo, dustMat));
 
-      // Shared Luxury Materials
+      // Shared 3-Colour Materials (#FFA365, #000000, #FFFFFF)
       const obsidianMat = new THREE.MeshStandardMaterial({
-        color: 0x0f1522,
+        color: 0x121214,
         metalness: 0.88,
         roughness: 0.22,
       });
       const goldMat = new THREE.MeshStandardMaterial({
-        color: 0xf5b942,
-        metalness: 0.92,
-        roughness: 0.18,
-        emissive: 0x5c3b00,
+        color: 0xffa365,
+        metalness: 0.9,
+        roughness: 0.2,
+        emissive: 0x4a240e,
         emissiveIntensity: 0.35,
       });
       const cyanGlowMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x38bdf8,
-        emissiveIntensity: 1.4,
+        color: 0xffffff,
+        emissive: 0xffffff,
+        emissiveIntensity: 1.25,
         roughness: 0.15,
       });
       const goldGlowMat = new THREE.MeshStandardMaterial({
-        color: 0xffc857,
-        emissive: 0xf5b942,
-        emissiveIntensity: 1.5,
+        color: 0xffa365,
+        emissive: 0xffa365,
+        emissiveIntensity: 1.4,
         roughness: 0.15,
       });
       const redGlowMat = new THREE.MeshStandardMaterial({
-        color: 0xff3b3b,
-        emissive: 0xff2222,
-        emissiveIntensity: 1.8,
+        color: 0xffa365,
+        emissive: 0xffa365,
+        emissiveIntensity: 1.5,
       });
       const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0x1e2b45,
+        color: 0x1a1a1d,
         metalness: 0.1,
         roughness: 0.12,
         transparent: true,
@@ -486,7 +486,7 @@ export function Landing3DBackground() {
       for (let x = -2; x <= 2; x += 1) {
         for (let z = -2; z <= 2; z += 1) {
           const mat = new THREE.MeshStandardMaterial({
-            color: 0x162138,
+            color: 0x161619,
             metalness: 0.45,
             roughness: 0.18,
             emissive: 0x000000,
@@ -508,7 +508,7 @@ export function Landing3DBackground() {
       const basePlane = new THREE.Mesh(
         new THREE.PlaneGeometry(14, 14),
         new THREE.MeshStandardMaterial({
-          color: 0x070b14,
+          color: 0x0a0a0b,
           metalness: 0.85,
           roughness: 0.22,
           transparent: true,
@@ -544,10 +544,10 @@ export function Landing3DBackground() {
       const mcqCards: McqCardState[] = [];
       letters.forEach((letter, idx) => {
         const tex = createTextTexture(letter, {
-          bg: "rgba(13, 20, 36, 0.88)",
-          border: idx % 2 === 0 ? "#f5b942" : "#38bdf8",
+          bg: "rgba(12, 12, 14, 0.9)",
+          border: idx % 2 === 0 ? "#ffa365" : "#ffffff",
           color: "#ffffff",
-          glow: idx % 2 === 0 ? "#f5b942" : "#38bdf8",
+          glow: idx % 2 === 0 ? "#ffa365" : "#ffffff",
         });
         disposableTextures.push(tex);
         const card = new THREE.Mesh(
@@ -585,10 +585,10 @@ export function Landing3DBackground() {
         helixPoints.push(new THREE.Vector3(x, y, z));
 
         const tex = createTextTexture(num, {
-          bg: "rgba(10, 16, 28, 0.9)",
-          border: "#f5b942",
-          color: "#ffdf8c",
-          glow: "#f5b942",
+          bg: "rgba(12, 12, 14, 0.9)",
+          border: "#ffa365",
+          color: "#ffa365",
+          glow: "#ffa365",
           font: `700 84px ${CANVAS_FONT_FAMILY}`,
         });
         disposableTextures.push(tex);
@@ -631,10 +631,10 @@ export function Landing3DBackground() {
       const plaques: THREE.Mesh[] = [];
       digits.forEach((d, i) => {
         const tex = createTextTexture(d, {
-          bg: "rgba(14, 24, 42, 0.8)",
-          border: i % 2 === 0 ? "#38bdf8" : "#f5b942",
+          bg: "rgba(12, 12, 14, 0.88)",
+          border: i % 2 === 0 ? "#ffffff" : "#ffa365",
           color: "#ffffff",
-          glow: i % 2 === 0 ? "#38bdf8" : "#f5b942",
+          glow: i % 2 === 0 ? "#ffffff" : "#ffa365",
         });
         disposableTextures.push(tex);
         const p = new THREE.Mesh(
@@ -850,7 +850,7 @@ export function Landing3DBackground() {
           gridTiles.forEach((item) => {
             if (item.pulse > 0.01) {
               item.pulse *= Math.pow(0.94, dt * 60);
-              item.mat.emissive.setHex(item.isGold ? 0xf5b942 : 0x38bdf8);
+              item.mat.emissive.setHex(item.isGold ? 0xffa365 : 0xffffff);
               item.mat.emissiveIntensity = item.pulse * 1.9;
               item.mesh.position.y = item.pulse * 0.35;
             } else {
@@ -985,7 +985,7 @@ export function Landing3DBackground() {
       className="fixed inset-0 z-0 pointer-events-none overflow-hidden"
       style={{
         background:
-          "radial-gradient(circle at 50% 0%, #101728 0%, #06080d 55%, #040508 100%)",
+          "radial-gradient(circle at 50% 0%, #141210 0%, #000000 58%, #000000 100%)",
       }}
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
@@ -993,7 +993,7 @@ export function Landing3DBackground() {
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            "radial-gradient(circle at 50% 50%, transparent 45%, rgba(4, 6, 10, 0.72) 100%), linear-gradient(to bottom, rgba(6, 8, 13, 0.55) 0%, transparent 18%, transparent 82%, rgba(6, 8, 13, 0.7) 100%)",
+            "radial-gradient(circle at 50% 50%, transparent 45%, rgba(0, 0, 0, 0.72) 100%), linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, transparent 18%, transparent 82%, rgba(0, 0, 0, 0.72) 100%)",
         }}
       />
     </div>

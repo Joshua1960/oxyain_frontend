@@ -117,8 +117,8 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
         aria-label="Current streak summary"
         className={
           embedded
-            ? "rounded-[28px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] shadow-[0_14px_40px_rgba(0,0,0,0.22)] px-3.5 py-5 xs:px-5 xs:py-6 sm:px-7 sm:py-7 space-y-5"
-            : "rounded-[34px] sm:rounded-[44px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] shadow-[0_24px_64px_rgba(0,0,0,0.28)] px-3.5 py-5 xs:px-7 xs:py-8 sm:px-10 sm:py-10 space-y-6 sm:space-y-7"
+            ? "rounded-[28px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-5 xs:px-5 xs:py-6 sm:px-7 sm:py-7 space-y-5"
+            : "rounded-[34px] sm:rounded-[44px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-5 xs:px-7 xs:py-8 sm:px-10 sm:py-10 space-y-6 sm:space-y-7"
         }
       >
         {/* Top Row: Flame + Streak count + Controller badge */}
@@ -161,7 +161,7 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
               {day.status === "done" ? (
                 <span
                   aria-label={`${day.label}: completed`}
-                  className="w-8 h-8 xs:w-10 xs:h-10 sm:w-12 sm:h-12 rounded-full bg-[#22D65E] text-[#062B14] inline-flex items-center justify-center shadow-[0_4px_14px_rgba(34,214,94,0.3)]"
+                  className="w-8 h-8 xs:w-10 xs:h-10 sm:w-12 sm:h-12 rounded-full bg-[#22D65E] text-[#062B14] inline-flex items-center justify-center"
                 >
                   <svg
                     aria-hidden="true"
@@ -270,7 +270,7 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
           }`}
         >
           <span
-            className={`block h-6 w-6 rounded-full bg-white shadow transition-transform duration-200 ios-spring ${
+            className={`block h-6 w-6 rounded-full bg-white transition-transform duration-200 ios-spring ${
               streakFreezeEnabled ? "translate-x-6" : "translate-x-0"
             }`}
           />

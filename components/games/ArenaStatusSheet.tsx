@@ -46,7 +46,7 @@ export function ArenaStatusSheet({
       aria-label={isFinished ? "Tournament Results" : "Match Paused"}
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/68 backdrop-blur-md p-3 xs:p-4"
     >
-      <div className="w-full max-w-lg max-h-[88dvh] overflow-y-auto no-scrollbar rounded-[28px] bg-[#000000] border border-white/16 p-5 sm:p-6 text-white shadow-[0_28px_80px_rgba(0,0,0,0.85)]">
+      <div className="w-full max-w-lg max-h-[88dvh] overflow-y-auto no-scrollbar rounded-[28px] bg-[#000000] border border-white/16 p-5 sm:p-6 text-white">
         {/* Header */}
         <div className="text-center">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-white/55">

@@ -300,7 +300,7 @@ export function VerifyEmailView({
           href="/dashboard"
           className="text-[13px] font-semibold text-[var(--ios-accent)] hover:underline"
         >
-          Go to Dashboard →
+          Go to Dashboard
         </Link>
       </div>
     </div>

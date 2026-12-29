@@ -8,8 +8,6 @@ import {
   SFBoltIcon,
   SFCheckSealIcon,
   SFChevronDownIcon,
-  SFChevronLeftIcon,
-  SFChevronRightIcon,
   SFChevronUpIcon,
   SFFlameIcon,
   SFPauseIcon,
@@ -51,7 +49,7 @@ export function ArenaViewportHud({
   return (
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-2 sm:p-4 pt-safe">
       {/* Compact Single-Row Liquid Glass Telemetry Pill */}
-      <header className="pointer-events-auto w-full max-w-4xl mx-auto rounded-2xl bg-[#0B1220]/82 backdrop-blur-2xl border border-white/20 px-2 xs:px-3 py-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.4)]">
+      <header className="pointer-events-auto w-full max-w-4xl mx-auto rounded-2xl bg-[#0B1220]/90 border border-white/20 px-2 xs:px-3 py-1.5">
         <div className="flex items-center justify-between gap-1 xs:gap-2">
           {/* Left: Back + Distance */}
           <div className="flex items-center gap-1.5 xs:gap-2 min-w-0">
@@ -59,12 +57,9 @@ export function ArenaViewportHud({
               type="button"
               onClick={onQuitToLobby}
               aria-label="Exit to Arena Lobby"
-              className="min-h-[44px] min-w-[44px] sm:px-3 inline-flex items-center justify-center rounded-full bg-white/12 hover:bg-white/22 text-white transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              className="min-h-[44px] px-3.5 inline-flex items-center justify-center rounded-full bg-white/12 hover:bg-white/22 text-white text-[12px] font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <SFChevronLeftIcon className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline text-[12px] font-semibold ml-1 pr-0.5">
-                Lobby
-              </span>
+              Lobby
             </button>
 
             <div className="min-w-0 leading-tight">
@@ -141,7 +136,7 @@ export function ArenaViewportHud({
               type="button"
               onClick={onPause}
               aria-label="Pause match"
-              className="h-11 w-11 inline-flex items-center justify-center rounded-full bg-white text-[#0B111C] hover:bg-white/90 transition-colors cursor-pointer shrink-0 shadow-md"
+              className="h-11 w-11 inline-flex items-center justify-center rounded-full bg-white text-[#0B111C] hover:bg-white/90 transition-colors cursor-pointer shrink-0"
             >
               <SFPauseIcon className="w-4 h-4" />
             </button>
@@ -166,9 +161,9 @@ export function ArenaViewportHud({
           type="button"
           onClick={() => onShiftLane(-1)}
           aria-label="Move lane left"
-          className="pointer-events-auto ios-touch h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/82 backdrop-blur-xl border border-white/22 text-white hover:bg-[#0B1220]/95 active:scale-90 transition-all cursor-pointer shadow-lg"
+          className="pointer-events-auto ios-touch h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/90 border border-white/22 text-white text-[13px] font-bold hover:bg-[#0B1220] active:scale-90 transition-all cursor-pointer"
         >
-          <SFChevronLeftIcon className="w-5 h-5" />
+          L
         </button>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
@@ -176,7 +171,7 @@ export function ArenaViewportHud({
             type="button"
             onClick={onToggleMute}
             aria-label={muted ? "Unmute sound" : "Mute sound"}
-            className="sm:hidden h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/82 backdrop-blur-xl border border-white/22 text-white active:scale-90 transition-all cursor-pointer shadow-lg"
+            className="sm:hidden h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/90 border border-white/22 text-white active:scale-90 transition-all cursor-pointer"
           >
             {muted ? (
               <SFSpeakerSlashIcon className="w-4 h-4 text-white/70" />
@@ -189,9 +184,9 @@ export function ArenaViewportHud({
             type="button"
             onClick={() => onShiftLane(1)}
             aria-label="Move lane right"
-            className="ios-touch h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/82 backdrop-blur-xl border border-white/22 text-white hover:bg-[#0B1220]/95 active:scale-90 transition-all cursor-pointer shadow-lg"
+            className="ios-touch h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/90 border border-white/22 text-white text-[13px] font-bold hover:bg-[#0B1220] active:scale-90 transition-all cursor-pointer"
           >
-            <SFChevronRightIcon className="w-5 h-5" />
+            R
           </button>
         </div>
       </div>
@@ -224,7 +219,7 @@ export function ArenaQuestionDock({
   return (
     <section
       aria-label="Tournament Question Deck"
-      className="shrink-0 w-full bg-[#0B1220] border-t border-white/18 px-3 xs:px-4 sm:px-5 pt-2 pb-safe shadow-[0_-10px_30px_rgba(0,0,0,0.45)]"
+      className="shrink-0 w-full bg-[#0B1220] border-t border-white/18 px-3 xs:px-4 sm:px-5 pt-2 pb-safe"
     >
       <div className="max-w-3xl mx-auto">
         {/* Compact Header Strip + Inline Speed Feedback Pill */}

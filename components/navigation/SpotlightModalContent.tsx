@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { OXYAIN_GAMES, SUBJECT_DISCIPLINES } from "@/lib/oxyain-data";
 import {
-  SFChevronRightIcon,
   SFGameControllerIcon,
   SFSearchIcon,
   SFXMarkIcon,
@@ -48,7 +47,7 @@ export default function SpotlightModalContent() {
       onClick={() => setSpotlightOpen(false)}
     >
       <div
-        className="w-full max-w-xl rounded-[24px] ios-glass shadow-2xl overflow-hidden border border-[var(--ios-glass-border)]"
+        className="w-full max-w-xl rounded-[24px] ios-glass overflow-hidden border border-[var(--ios-glass-border)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[var(--ios-separator)]">
@@ -114,7 +113,6 @@ export default function SpotlightModalContent() {
                             </p>
                           </div>
                         </div>
-                        <SFChevronRightIcon className="w-4 h-4 text-[var(--ios-label-tertiary)] shrink-0" />
                       </Link>
                     ))}
                   </div>
@@ -153,7 +151,6 @@ export default function SpotlightModalContent() {
                             </p>
                           </div>
                         </div>
-                        <SFChevronRightIcon className="w-4 h-4 text-[var(--ios-label-tertiary)] shrink-0" />
                       </Link>
                     ))}
                   </div>

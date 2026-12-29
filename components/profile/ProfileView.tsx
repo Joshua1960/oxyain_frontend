@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { StreaksView } from "@/components/rewards/StreaksView";
+import { FriendGroupsPanel } from "@/components/profile/FriendGroupsPanel";
 import {
   SFBoltIcon,
   SFBooksIcon,
@@ -88,7 +89,7 @@ export function ProfileView() {
             }
             title="Tap to switch avatar"
             aria-label={`Switch player avatar (currently ${avatar.label})`}
-            className="relative h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-full overflow-hidden bg-[linear-gradient(135deg,#FF9F0A_0%,#FF6B35_100%)] border-2 border-[var(--ios-glass-border)] shadow-lg transition-transform duration-200 ios-spring active:scale-95 cursor-pointer"
+            className="relative h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-full overflow-hidden bg-[linear-gradient(135deg,#FF9F0A_0%,#FF6B35_100%)] border-2 border-[var(--ios-glass-border)] transition-transform duration-200 ios-spring active:scale-95 cursor-pointer"
           >
             <Image
               src={avatar.src}
@@ -188,7 +189,7 @@ export function ProfileView() {
         ].map(({ label, value, color, tint, Icon }) => (
           <div
             key={label}
-            className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-3 flex items-center gap-3 shadow-sm"
+            className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-3 flex items-center gap-3"
           >
             <span
               className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tint} ${color}`}
@@ -214,7 +215,7 @@ export function ProfileView() {
           {/* Playful Organic Vector Banner Card */}
           <section
             aria-label="Continue your quest"
-            className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#FFB86B_0%,#FF8243_58%,#F25C2A_100%)] p-5 text-[#141416] shadow-[0_14px_38px_rgba(255,130,67,0.28)]"
+            className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#FFB86B_0%,#FF8243_58%,#F25C2A_100%)] p-5 text-[#141416]"
           >
             {/* Organic curved vector blob background */}
             <svg
@@ -304,6 +305,9 @@ export function ProfileView() {
           <StreaksView embedded />
         </section>
       </div>
+
+      {/* Friends Group & Private Leaderboard */}
+      <FriendGroupsPanel />
     </div>
   );
 }

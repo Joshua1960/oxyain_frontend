@@ -9,20 +9,13 @@ import { useOxyain } from "@/components/providers/OxyainProvider";
 import { IOSTabBar } from "@/components/navigation/IOSTabBar";
 import { OxyainLogo } from "@/components/brand/OxyainLogo";
 import {
-  SFArrowUpRightIcon,
-  SFBoltIcon,
-  SFBooksIcon,
-  SFBrainIcon,
-  SFChartBarIcon,
-  SFChevronLeftIcon,
-  SFChevronRightIcon,
-  SFCrownIcon,
-  SFFlameIcon,
   SFPlayIcon,
-  SFSearchIcon,
-  SFSparklesIcon,
-  SFTrophyIcon,
 } from "@/components/icons/SFSymbols";
+import {
+  BikeRacing3DSvg,
+  CarRacing3DSvg,
+  SprintRunner3DSvg,
+} from "@/components/icons/Racing3DIllustrations";
 
 const Landing3DBackground = dynamic(
   () =>
@@ -40,78 +33,8 @@ const CognitiveLabSection = dynamic(
   { ssr: false },
 );
 
-const HERO_STATS = [
-  {
-    value: "14+",
-    label: "Brain Games",
-    color: "text-[#FF9F0A]",
-    tint: "bg-[#FF9F0A]/16",
-    Icon: SFFlameIcon,
-  },
-  {
-    value: "3D",
-    label: "Racing Arenas",
-    color: "text-[#0A84FF]",
-    tint: "bg-[#0A84FF]/16",
-    Icon: SFBoltIcon,
-  },
-  {
-    value: "100",
-    label: "Recall Levels",
-    color: "text-[#8B5CF6]",
-    tint: "bg-[#8B5CF6]/16",
-    Icon: SFChartBarIcon,
-  },
-  {
-    value: "6",
-    label: "Core Subjects",
-    color: "text-[#FBBF24]",
-    tint: "bg-[#FBBF24]/16",
-    Icon: SFCrownIcon,
-  },
-] as const;
-
-const QUICK_SUBJECT_TILES = [
-  {
-    title: "Math",
-    meta: "12 drills",
-    href: "/games/number-rush",
-    tint: "bg-[#FF7A45]/18",
-    border: "border-[#FF7A45]/28",
-    color: "text-[#FF9166]",
-    Icon: SFBoltIcon,
-  },
-  {
-    title: "Logic",
-    meta: "10 drills",
-    href: "/games/code-breaker",
-    tint: "bg-[#8B5CF6]/18",
-    border: "border-[#8B5CF6]/28",
-    color: "text-[#B49AFF]",
-    Icon: SFBrainIcon,
-  },
-  {
-    title: "Memory",
-    meta: "8 drills",
-    href: "/games/recall-grid",
-    tint: "bg-[#0A84FF]/18",
-    border: "border-[#0A84FF]/28",
-    color: "text-[#64B5FF]",
-    Icon: SFSparklesIcon,
-  },
-  {
-    title: "Science",
-    meta: "10 drills",
-    href: "/games/quantum-quiz",
-    tint: "bg-[#FBBF24]/18",
-    border: "border-[#FBBF24]/28",
-    color: "text-[#FCD34D]",
-    Icon: SFBooksIcon,
-  },
-] as const;
-
 export function LandingView() {
-  const { setSpotlightOpen, user } = useOxyain();
+  const { user } = useOxyain();
   const [activeFanIdx, setActiveFanIdx] = useState(2);
   const [selectedHeroCard, setSelectedHeroCard] = useState<
     "left" | "center" | "right"
@@ -125,11 +48,11 @@ export function LandingView() {
   };
 
   return (
-    <div className="relative isolate min-h-screen bg-[#06080d] text-white flex flex-col pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-0 selection:bg-[#0A84FF]/40">
+    <div className="relative isolate min-h-screen bg-[#000000] text-white flex flex-col pb-[calc(92px+env(safe-area-inset-bottom))] lg:pb-0 selection:bg-[#FFA365]/35">
       <Landing3DBackground />
 
       {/* ==================== TOP BAR ==================== */}
-      <header className="sticky top-0 z-30 pt-safe bg-[#06080d]/70 backdrop-blur-2xl border-b border-white/[0.06]">
+      <header className="sticky top-0 z-30 pt-safe bg-[#000000]/75 backdrop-blur-2xl border-b border-white/[0.08]">
         <div className="mx-auto max-w-[1280px] ios-px-responsive h-16 flex items-center justify-between gap-2">
           {/* Left: OXYAIN wordmark + subtle dots */}
           <div className="flex items-center gap-3 min-w-0">
@@ -150,7 +73,7 @@ export function LandingView() {
             </div>
           </div>
 
-          {/* Right: Dots + Dashboard link + Signup pill + Search */}
+          {/* Right: Dots + Signup pill */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <div
               aria-hidden="true"
@@ -162,27 +85,11 @@ export function LandingView() {
             </div>
 
             <Link
-              href="/dashboard"
-              className="hidden sm:inline-flex items-center px-3 py-2 text-[13px] font-medium text-white/75 hover:text-white transition-colors min-h-[40px]"
-            >
-              Dashboard
-            </Link>
-
-            <Link
               href={user.isSignedIn ? "/dashboard" : "/auth?mode=signup"}
               className="inline-flex items-center justify-center rounded-full bg-white hover:bg-white/90 text-[#000000] font-semibold text-[12px] sm:text-[13px] px-3 xs:px-4 min-h-[44px] sm:min-h-[40px] transition-transform active:scale-95 whitespace-nowrap"
             >
               {user.isSignedIn ? `Lv.${user.level}` : "Signup"}
             </Link>
-
-            <button
-              type="button"
-              onClick={() => setSpotlightOpen(true)}
-              aria-label="Search games and subjects"
-              className="ios-touch inline-flex items-center justify-center rounded-full text-white/75 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
-            >
-              <SFSearchIcon className="w-[18px] h-[18px]" />
-            </button>
           </div>
         </div>
       </header>
@@ -206,7 +113,6 @@ export function LandingView() {
               >
                 <SFPlayIcon className="w-4 h-4" />
                 <span>{user.isSignedIn ? "Open Dashboard" : "Get Started"}</span>
-                <SFChevronRightIcon className="w-4 h-4" />
               </Link>
 
               {!user.isSignedIn && (
@@ -214,7 +120,7 @@ export function LandingView() {
                   Already have an account?{" "}
                   <Link
                     href="/auth?mode=signin"
-                    className="font-semibold text-[#FF9F0A] hover:underline"
+                    className="font-semibold text-[#FFA365] hover:underline"
                   >
                     Sign In
                   </Link>
@@ -222,39 +128,24 @@ export function LandingView() {
               )}
             </div>
 
-            {/* 3-Card 3D Racing Showcase */}
-            <div className="mt-10 sm:mt-12 mx-auto max-w-[920px]">
-              <div className="flex items-end justify-center gap-2 sm:gap-4 pt-6 sm:pt-8">
+            {/* 3-Card 3D Racing SVG Showcase */}
+            <div className="mt-9 sm:mt-11 mx-auto max-w-[760px]">
+              <div className="flex items-end justify-center -space-x-4 xs:-space-x-5 sm:-space-x-6 pt-5 sm:pt-7">
                 <button
                   type="button"
                   onClick={() => setSelectedHeroCard("left")}
                   aria-label="Preview Car Racing 3D game"
-                  className={`group relative overflow-hidden w-[32%] max-w-[270px] aspect-[4/4.2] rounded-tl-[22px] rounded-tr-[22px] sm:rounded-tl-[32px] sm:rounded-tr-[32px] rounded-bl-[12px] rounded-br-[8px] bg-[linear-gradient(135deg,#3A125C_0%,#240C42_55%,#120624_100%)] -rotate-[6deg] translate-y-2 transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+                  className={`group relative overflow-hidden w-[34%] max-w-[250px] aspect-[4/4.2] rounded-tl-[22px] rounded-tr-[22px] sm:rounded-tl-[32px] sm:rounded-tr-[32px] rounded-bl-[12px] rounded-br-[8px] bg-[linear-gradient(160deg,#18181B_0%,#0B0B0D_60%,#000000_100%)] -rotate-[6deg] translate-y-2 transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                     selectedHeroCard === "left"
-                      ? "ring-2 ring-white/85 scale-[1.03] z-20 shadow-[0_24px_55px_rgba(90,30,150,0.4)]"
-                      : "hover:scale-[1.02] z-10 border border-white/10"
+                      ? "ring-2 ring-[#FFA365] scale-[1.03] z-20"
+                      : "hover:scale-[1.02] z-10 border border-white/12"
                   }`}
                 >
-                  <Image
-                    src="/images/crhox/confetti.png"
-                    alt=""
-                    fill
-                    sizes="260px"
-                    aria-hidden="true"
-                    className="object-contain opacity-75 pointer-events-none"
-                  />
                   <div
-                    className="animate-oxyain-float absolute inset-2 sm:inset-3 will-change-transform"
+                    className="animate-oxyain-float absolute inset-2 sm:inset-3 flex items-center justify-center will-change-transform"
                     style={{ animationDelay: "0s" }}
                   >
-                    <Image
-                      src="/images/crhox/car-racing.png"
-                      alt="Car Racing 3D illustration"
-                      fill
-                      loading="eager"
-                      sizes="(max-width: 640px) 150px, 260px"
-                      className="object-contain drop-shadow-[0_16px_24px_rgba(0,0,0,0.45)]"
-                    />
+                    <CarRacing3DSvg className="w-full h-full" />
                   </div>
                 </button>
 
@@ -262,33 +153,17 @@ export function LandingView() {
                   type="button"
                   onClick={() => setSelectedHeroCard("center")}
                   aria-label="Preview Sprints 3D game"
-                  className={`group relative overflow-hidden w-[36%] max-w-[310px] aspect-[4/4.6] rounded-t-[26px] sm:rounded-t-[36px] rounded-b-[12px] bg-[linear-gradient(135deg,#0D46C4_0%,#082E85_55%,#051745_100%)] transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+                  className={`group relative overflow-hidden w-[38%] max-w-[285px] aspect-[4/4.6] rounded-t-[26px] sm:rounded-t-[36px] rounded-b-[12px] bg-[linear-gradient(160deg,rgba(255,163,101,0.34)_0%,#141416_62%,#000000_100%)] transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                     selectedHeroCard === "center"
-                      ? "z-30 ring-2 ring-white/90 -translate-y-1 shadow-[0_28px_65px_rgba(13,70,196,0.45)]"
-                      : "z-20 hover:-translate-y-1 border border-white/10 shadow-[0_20px_50px_rgba(13,70,196,0.28)]"
+                      ? "z-30 ring-2 ring-[#FFA365] -translate-y-1"
+                      : "z-20 hover:-translate-y-1 border border-[#FFA365]/40"
                   }`}
                 >
-                  <Image
-                    src="/images/crhox/confetti.png"
-                    alt=""
-                    fill
-                    sizes="300px"
-                    aria-hidden="true"
-                    className="object-contain opacity-80 pointer-events-none"
-                  />
                   <div
-                    className="animate-oxyain-float absolute inset-2 sm:inset-3 will-change-transform"
+                    className="animate-oxyain-float absolute inset-2 sm:inset-3 flex items-center justify-center will-change-transform"
                     style={{ animationDelay: "0.35s" }}
                   >
-                    <Image
-                      src="/images/crhox/sprints.png"
-                      alt="Sprints 3D illustration"
-                      fill
-                      loading="eager"
-                      fetchPriority="high"
-                      sizes="(max-width: 640px) 180px, 300px"
-                      className="object-contain drop-shadow-[0_20px_30px_rgba(0,0,0,0.45)]"
-                    />
+                    <SprintRunner3DSvg className="w-full h-full" />
                   </div>
                 </button>
 
@@ -296,32 +171,17 @@ export function LandingView() {
                   type="button"
                   onClick={() => setSelectedHeroCard("right")}
                   aria-label="Preview Bike Racing 3D game"
-                  className={`group relative overflow-hidden w-[32%] max-w-[270px] aspect-[4/4.2] rounded-tl-[22px] rounded-tr-[22px] sm:rounded-tl-[32px] sm:rounded-tr-[32px] rounded-br-[12px] rounded-bl-[8px] bg-[linear-gradient(135deg,#139E54_0%,#0C6034_55%,#072B1A_100%)] rotate-[6deg] translate-y-2 transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
+                  className={`group relative overflow-hidden w-[34%] max-w-[250px] aspect-[4/4.2] rounded-tl-[22px] rounded-tr-[22px] sm:rounded-tl-[32px] sm:rounded-tr-[32px] rounded-br-[12px] rounded-bl-[8px] bg-[linear-gradient(160deg,#18181B_0%,#0B0B0D_60%,#000000_100%)] rotate-[6deg] translate-y-2 transition-all duration-300 ios-spring cursor-pointer focus-visible:outline-2 focus-visible:outline-white ${
                     selectedHeroCard === "right"
-                      ? "ring-2 ring-white/85 scale-[1.03] z-20 shadow-[0_24px_55px_rgba(19,158,84,0.4)]"
-                      : "hover:scale-[1.02] z-10 border border-white/10"
+                      ? "ring-2 ring-[#FFA365] scale-[1.03] z-20"
+                      : "hover:scale-[1.02] z-10 border border-white/12"
                   }`}
                 >
-                  <Image
-                    src="/images/crhox/confetti.png"
-                    alt=""
-                    fill
-                    sizes="260px"
-                    aria-hidden="true"
-                    className="object-contain opacity-75 pointer-events-none"
-                  />
                   <div
-                    className="animate-oxyain-float absolute inset-2 sm:inset-3 will-change-transform"
+                    className="animate-oxyain-float absolute inset-2 sm:inset-3 flex items-center justify-center will-change-transform"
                     style={{ animationDelay: "0.7s" }}
                   >
-                    <Image
-                      src="/images/crhox/bike-racing.png"
-                      alt="Bike Racing 3D illustration"
-                      fill
-                      loading="eager"
-                      sizes="(max-width: 640px) 150px, 260px"
-                      className="object-contain drop-shadow-[0_16px_24px_rgba(0,0,0,0.45)]"
-                    />
+                    <BikeRacing3DSvg className="w-full h-full" />
                   </div>
                 </button>
               </div>
@@ -329,9 +189,9 @@ export function LandingView() {
               <div className="mt-6 flex justify-center">
                 <Link
                   href="/play"
-                  className="ios-touch max-w-full inline-flex items-center gap-2 rounded-full bg-[#1C1C1E]/95 border border-white/10 px-4 sm:px-5 py-2 text-[12px] sm:text-[13px] font-medium text-white hover:bg-[#2C2C2E] transition-colors"
+                  className="ios-touch max-w-full inline-flex items-center gap-2 rounded-full bg-[#121214]/95 border border-white/15 px-4 sm:px-5 py-2 text-[12px] sm:text-[13px] font-medium text-white hover:bg-white/10 transition-colors"
                 >
-                  <span className="h-2 w-2 rounded-full bg-[#30D158] shrink-0" />
+                  <span className="h-2 w-2 rounded-full bg-[#FFA365] shrink-0" />
                   <span className="truncate">
                     {selectedHeroCard === "left"
                       ? "Car Racing · Scale Up Your Speed"
@@ -339,167 +199,8 @@ export function LandingView() {
                         ? "Bike Racing · Lean & Boost"
                         : "Sprints · Test Your Reflexes"}
                   </span>
-                  <SFArrowUpRightIcon className="w-3.5 h-3.5 text-[#0A84FF] shrink-0" />
                 </Link>
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ==================== GAMIFIED HUB (Ref Phone 2) ==================== */}
-        <section
-          aria-label="Oxyain Learning Hub"
-          className="mx-auto max-w-[1200px] ios-px-responsive py-10 sm:py-16 space-y-5 [content-visibility:auto] [contain-intrinsic-size:auto_580px]"
-        >
-          {/* 4-Tile Stat Row (Streak / Games / Levels / Subjects style) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            {HERO_STATS.map(({ value, label, color, tint, Icon }) => (
-              <div
-                key={label}
-                className="rounded-[22px] bg-[#0B1018]/92 md:bg-[#0B1018]/85 md:backdrop-blur-md border border-white/[0.1] px-4 py-3.5 flex items-center gap-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-              >
-                <span
-                  className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tint} ${color}`}
-                >
-                  <Icon className="w-5 h-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-display text-[1.25rem] sm:text-[1.45rem] font-extrabold leading-tight tabular-nums text-white truncate">
-                    {value}
-                  </p>
-                  <p className="text-[12px] font-medium text-white/60 truncate">
-                    {label}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* 2-Column Showcase: Organic-Wave Quest Banner + 4 Pastel Subject Tiles & Today's Challenge */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            {/* Left: Warm Orange Organic-Wave Quest Hero Card */}
-            <article className="lg:col-span-6 relative overflow-hidden rounded-[28px] bg-[linear-gradient(135deg,#FFB86B_0%,#FF8243_58%,#F25C2A_100%)] p-6 sm:p-7 text-[#141416] shadow-[0_18px_48px_rgba(255,130,67,0.28)] flex flex-col justify-between min-h-[290px]">
-              {/* Organic curved vector wave background */}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 420 260"
-                preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-0 w-full h-full opacity-55"
-              >
-                <path
-                  d="M240,0 C285,68 250,152 420,185 L420,0 Z"
-                  fill="#FFFFFF"
-                  fillOpacity="0.28"
-                />
-                <path
-                  d="M0,180 C95,132 170,228 295,260 L0,260 Z"
-                  fill="#FFFFFF"
-                  fillOpacity="0.2"
-                />
-              </svg>
-
-              <div className="relative z-10 flex items-start justify-between gap-3">
-                <div className="space-y-2 max-w-[62%]">
-                  <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#0B0D12]/75">
-                    Continue Your Quest
-                  </p>
-                  <h2 className="font-poster uppercase text-[2.25rem] sm:text-[2.75rem] leading-[0.94] text-[#0B0D12]">
-                    BRAIN
-                    <br />
-                    ADVENTURE
-                  </h2>
-                  <p className="text-[14px] sm:text-[15px] font-medium text-[#0B0D12]/80">
-                    Math, Logic &amp; Speed Made Fun
-                  </p>
-                </div>
-
-                <div className="relative h-28 w-28 sm:h-36 sm:w-36 shrink-0 -mt-2 -mr-2">
-                  <Image
-                    src="/images/mario.png"
-                    alt="Oxyain quest mascot"
-                    fill
-                    sizes="144px"
-                    className="object-contain object-bottom drop-shadow-[0_14px_20px_rgba(0,0,0,0.3)]"
-                  />
-                </div>
-              </div>
-
-              {/* Circular arrow CTA + daily progress bar */}
-              <div className="relative z-10 mt-6 flex items-center gap-3.5">
-                <Link
-                  href="/games/number-rush"
-                  aria-label="Start Brain Adventure"
-                  className="ios-touch h-12 w-12 shrink-0 rounded-full bg-[#0B0D12] hover:bg-[#1E222B] text-white inline-flex items-center justify-center shadow-lg transition-transform duration-200 ios-spring active:scale-95"
-                >
-                  <SFChevronRightIcon className="w-5 h-5" />
-                </Link>
-
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <div className="h-2.5 w-full rounded-full bg-[#0B0D12]/18 overflow-hidden">
-                    <div className="h-full w-3/5 rounded-full bg-[#0B0D12]" />
-                  </div>
-                  <div className="flex items-center justify-between text-[12px] font-bold text-[#0B0D12]/80">
-                    <span>Daily drills</span>
-                    <span>3 / 5</span>
-                  </div>
-                </div>
-              </div>
-            </article>
-
-            {/* Right: 4 Pastel Subject Tiles + Today's Challenge Card */}
-            <div className="lg:col-span-6 flex flex-col justify-between gap-4">
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 flex-1">
-                {QUICK_SUBJECT_TILES.map(
-                  ({ title, meta, href, tint, border, color, Icon }) => (
-                    <Link
-                      key={title}
-                      href={href}
-                      className={`group rounded-[22px] bg-[#0B1018]/92 md:bg-[#0B1018]/85 md:backdrop-blur-md border ${border} hover:border-white/30 p-4 flex items-center gap-3.5 transition-all duration-200 ios-spring hover:-translate-y-0.5`}
-                    >
-                      <span
-                        className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${tint} ${color}`}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[15px] font-bold text-white truncate">
-                          {title}
-                        </p>
-                        <p className="text-[12px] text-white/60 truncate">
-                          {meta}
-                        </p>
-                      </div>
-                    </Link>
-                  ),
-                )}
-              </div>
-
-              {/* Today's Challenge Row */}
-              <Link
-                href="/games/number-rush"
-                className="group rounded-[22px] bg-[#0B1018]/92 md:bg-[#0B1018]/88 md:backdrop-blur-md border border-white/[0.12] hover:border-[#FF9F0A]/55 p-4 flex items-center justify-between gap-3 transition-colors"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#FF9F0A]/18 text-[#FF9F0A]">
-                    <SFTrophyIcon className="w-5 h-5" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF9F0A]">
-                      Today&apos;s Challenge
-                    </p>
-                    <p className="text-[15px] font-bold text-white truncate">
-                      Solve 5 speed puzzles
-                    </p>
-                    <p className="text-[12px] text-white/60 truncate">
-                      Earn 150 XP bonus
-                    </p>
-                  </div>
-                </div>
-                <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-white/[0.08] border border-white/[0.1] px-3 py-1.5 text-[12px] font-bold tabular-nums text-white group-hover:bg-[#FF9F0A] group-hover:text-[#0B0D12] transition-colors">
-                  0/5
-                  <SFChevronRightIcon className="w-3.5 h-3.5" />
-                </span>
-              </Link>
             </div>
           </div>
         </section>
@@ -521,7 +222,7 @@ export function LandingView() {
           <div className="relative mx-auto flex items-center justify-center h-[215px] xs:h-[255px] sm:h-[345px] lg:h-[410px] w-full max-w-[1260px]">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute h-56 w-56 sm:h-80 sm:w-80 rounded-full bg-[#0A84FF]/16 blur-3xl"
+              className="pointer-events-none absolute h-56 w-56 sm:h-80 sm:w-80 rounded-full bg-[#FFA365]/16 blur-3xl"
             />
 
             {FAN_DECK_CARDS.map((card, idx) => {
@@ -546,12 +247,12 @@ export function LandingView() {
                   }}
                   className={`absolute w-[98px] h-[126px] xs:w-[128px] xs:h-[164px] sm:w-[200px] sm:h-[246px] lg:w-[244px] lg:h-[296px] rounded-[20px] sm:rounded-[28px] lg:rounded-[32px] p-3 sm:p-5 lg:p-6 flex flex-col justify-between text-left cursor-pointer transition-all duration-500 ios-spring active:scale-[0.98] ${
                     isCenter
-                      ? "bg-[#151C28]/95 md:bg-[#151C28]/90 md:backdrop-blur-md border border-white/[0.26] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_32px_80px_rgba(0,0,0,0.92)]"
-                      : "bg-[#0B0F17]/92 md:bg-[#0B0F17]/85 md:backdrop-blur-md border border-white/[0.09] text-white/70 hover:bg-[#111722] shadow-[0_20px_50px_rgba(0,0,0,0.75)]"
+                      ? "bg-[#141416]/95 md:bg-[#141416]/90 md:backdrop-blur-md border border-[#FFA365]/45 text-white"
+                      : "bg-[#0B0B0D]/92 md:bg-[#0B0B0D]/85 md:backdrop-blur-md border border-white/[0.1] text-white/70 hover:bg-[#141416]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="relative h-10 w-10 xs:h-12 xs:w-12 sm:h-16 sm:w-16 lg:h-20 lg:w-20 rounded-xl sm:rounded-2xl overflow-hidden bg-[#0A111A] shrink-0">
+                    <div className="relative h-10 w-10 xs:h-12 xs:w-12 sm:h-16 sm:w-16 lg:h-20 lg:w-20 rounded-xl sm:rounded-2xl overflow-hidden bg-[#000000] shrink-0">
                       <Image
                         src={card.iconImage}
                         alt={`${card.title} 3D icon`}
@@ -584,9 +285,9 @@ export function LandingView() {
                 type="button"
                 onClick={() => stepFan(-1)}
                 aria-label="Previous mode"
-                className="ios-touch inline-flex items-center justify-center rounded-full bg-[#111722]/90 border border-white/12 text-white hover:bg-white/12 cursor-pointer transition-colors"
+                className="ios-touch inline-flex items-center justify-center rounded-full bg-[#121214]/90 border border-white/12 px-4 text-[12px] font-semibold text-white hover:bg-white/12 cursor-pointer transition-colors"
               >
-                <SFChevronLeftIcon className="w-4 h-4" />
+                Prev
               </button>
 
               <p
@@ -601,9 +302,9 @@ export function LandingView() {
                 type="button"
                 onClick={() => stepFan(1)}
                 aria-label="Next mode"
-                className="ios-touch inline-flex items-center justify-center rounded-full bg-[#111722]/90 border border-white/12 text-white hover:bg-white/12 cursor-pointer transition-colors"
+                className="ios-touch inline-flex items-center justify-center rounded-full bg-[#121214]/90 border border-white/12 px-4 text-[12px] font-semibold text-white hover:bg-white/12 cursor-pointer transition-colors"
               >
-                <SFChevronRightIcon className="w-4 h-4" />
+                Next
               </button>
             </div>
 
@@ -612,7 +313,6 @@ export function LandingView() {
               className="oxyain-btn-primary ios-touch px-9 min-h-[48px] text-[0.9375rem]"
             >
               <span>Play {activeFanCard.title}</span>
-              <SFArrowUpRightIcon className="w-4 h-4" />
             </Link>
           </div>
         </section>
@@ -631,9 +331,9 @@ export function LandingView() {
             </h2>
             <Link
               href="/games/subject"
-              className="text-[13px] font-semibold text-[#0A84FF] hover:underline py-2 whitespace-nowrap"
+              className="text-[13px] font-semibold text-[#FFA365] hover:underline py-2 whitespace-nowrap"
             >
-              All Subjects →
+              All Subjects
             </Link>
           </div>
 
@@ -642,9 +342,9 @@ export function LandingView() {
               <Link
                 key={sub.id}
                 href={`/games/${sub.featuredGameSlug}`}
-                className="group snap-start shrink-0 w-[160px] xs:w-[178px] sm:w-[204px] rounded-[22px] bg-[#0B1018]/92 md:bg-[#0B1018]/85 md:backdrop-blur-md border border-white/[0.09] overflow-hidden hover:border-white/25 transition-colors"
+                className="group snap-start shrink-0 w-[160px] xs:w-[178px] sm:w-[204px] rounded-[22px] bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] overflow-hidden hover:border-[#FFA365]/50 transition-colors"
               >
-                <div className="relative aspect-square w-full bg-[#0A111A] overflow-hidden">
+                <div className="relative aspect-square w-full bg-[#000000] overflow-hidden">
                   <Image
                     src={sub.image}
                     alt={`${sub.name} 3D artwork`}
@@ -654,7 +354,7 @@ export function LandingView() {
                   />
                   <div
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0B1018] to-transparent"
+                    className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0C0C0E] to-transparent"
                   />
                 </div>
                 <div className="px-3.5 pb-3.5 pt-1">
@@ -672,7 +372,7 @@ export function LandingView() {
       </main>
 
       {/* ==================== FOOTER + GIANT OXYAIN WORDMARK ==================== */}
-      <footer className="relative z-10 border-t border-white/10 pt-8 overflow-hidden bg-[#06080d]/90 md:bg-[#06080d]/75 md:backdrop-blur-md">
+      <footer className="relative z-10 border-t border-white/10 pt-8 overflow-hidden bg-[#000000]/90 md:bg-[#000000]/80 md:backdrop-blur-md">
         <div className="mx-auto max-w-[1240px] ios-px-responsive">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-5 pb-6">
             <nav
@@ -684,9 +384,6 @@ export function LandingView() {
               </Link>
               <Link href="/about#terms" className="hover:text-white py-1">
                 Terms and Conditions
-              </Link>
-              <Link href="/dashboard" className="hover:text-white py-1">
-                Dashboard
               </Link>
               <Link href="/challenges" className="hover:text-white py-1">
                 Challenges

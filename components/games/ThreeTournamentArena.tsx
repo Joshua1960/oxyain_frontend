@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useOxyain } from "@/components/providers/OxyainProvider";
+import { scaleGameXp } from "@/lib/oxyain-data";
 
 const ThreeRaceViewport = dynamic(
   () =>
@@ -213,31 +214,14 @@ export function ThreeTournamentArena({
     activeRoomRef.current = roomState;
   }, [roomState]);
 
-  // Preload the selected .glb model and warm the ThreeRaceViewport chunk while in lobby
+  // Eagerly preload the selected .glb model and ThreeRaceViewport chunk immediately on mount
   useEffect(() => {
     preloadRaceModel(discipline);
   }, [discipline]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    let idleId: number | null = null;
-    let timerId: number | null = null;
-    const warm = () => {
-      void import("@/components/games/ThreeRaceViewport");
-    };
-    if (typeof window.requestIdleCallback === "function") {
-      idleId = window.requestIdleCallback(warm, { timeout: 600 });
-    } else {
-      timerId = window.setTimeout(warm, 150);
-    }
-    return () => {
-      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idleId);
-      }
-      if (timerId !== null) {
-        window.clearTimeout(timerId);
-      }
-    };
+    void import("@/components/games/ThreeRaceViewport");
   }, []);
 
   // Pre-fill room code from `?room=CODE` invite links
@@ -622,9 +606,8 @@ export function ThreeTournamentArena({
             human.answeredCount > 0
               ? Math.round((human.correctCount / human.answeredCount) * 60)
               : 0;
-          const totalXp = Math.max(
-            80,
-            xpReward + rankBonus + accuracyBonus - 80,
+          const totalXp = scaleGameXp(
+            Math.max(80, xpReward + rankBonus + accuracyBonus - 80),
           );
           setEarnedXp(totalXp);
           void recordGameSession({
@@ -933,7 +916,7 @@ export function ThreeTournamentArena({
                 }}
                 className={`group relative overflow-hidden rounded-[12px] min-h-[156px] sm:min-h-[168px] p-5 text-left flex flex-col justify-center transition-all duration-200 ios-spring active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${card.gradientClass} ${
                   selected
-                    ? "ring-2 ring-[var(--ios-label)] ring-offset-2 ring-offset-[var(--ios-bg-app)] shadow-[0_14px_34px_rgba(0,0,0,0.28)]"
+                    ? "ring-2 ring-[var(--ios-label)] ring-offset-2 ring-offset-[var(--ios-bg-app)]"
                     : "border border-white/10 opacity-92 hover:opacity-100"
                 }`}
               >
@@ -941,7 +924,7 @@ export function ThreeTournamentArena({
                 {selected && (
                   <span
                     aria-hidden="true"
-                    className="absolute top-3.5 right-3.5 z-20 h-2.5 w-2.5 rounded-full bg-white shadow-sm"
+                    className="absolute top-3.5 right-3.5 z-20 h-2.5 w-2.5 rounded-full bg-white"
                   />
                 )}
 
@@ -974,8 +957,7 @@ export function ThreeTournamentArena({
             onClick={() => setMobileSetupStep("category")}
             className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-2 text-[0.8125rem] font-semibold text-[var(--ios-label)] active:scale-95 transition-transform cursor-pointer"
           >
-            <span aria-hidden="true">←</span>
-            <span>{activeSportCard.title}</span>
+            <span>Back · {activeSportCard.title}</span>
           </button>
           <span className="text-[0.75rem] font-semibold text-[var(--ios-label-tertiary)]">
             Step 2 of 2
@@ -1004,7 +986,7 @@ export function ThreeTournamentArena({
                 onClick={() => setSubject(cat.id)}
                 className={`relative rounded-[6px] min-h-[104px] p-3.5 text-left flex flex-col justify-end transition-transform duration-200 ios-spring active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${cat.bgClass} ${
                   selected
-                    ? "ring-2 ring-[var(--ios-label)] ring-offset-2 ring-offset-[var(--ios-bg-app)] shadow-lg"
+                    ? "ring-2 ring-[var(--ios-label)] ring-offset-2 ring-offset-[var(--ios-bg-app)]"
                     : "hover:brightness-105"
                 }`}
               >
@@ -1028,7 +1010,7 @@ export function ThreeTournamentArena({
                   {selected && (
                     <span
                       aria-hidden="true"
-                      className="h-2.5 w-2.5 rounded-full bg-white shadow"
+                      className="h-2.5 w-2.5 rounded-full bg-white"
                     />
                   )}
                 </div>
@@ -1051,9 +1033,9 @@ export function ThreeTournamentArena({
           <div
             role="radiogroup"
             aria-label="Select game difficulty"
-            className="grid grid-cols-3 rounded-[6px] overflow-hidden border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)]"
+            className="grid grid-cols-3 gap-2 p-1.5 rounded-[14px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)]"
           >
-            {DIFFICULTY_TIERS.map((tier, idx) => {
+            {DIFFICULTY_TIERS.map((tier) => {
               const active = difficulty === tier.id;
               return (
                 <button
@@ -1065,12 +1047,10 @@ export function ThreeTournamentArena({
                     setDifficulty(tier.id);
                     setRivalDifficulty(tier.rival);
                   }}
-                  className={`min-h-[48px] px-3 text-[0.875rem] font-semibold transition-colors cursor-pointer ${
-                    idx > 0 ? "border-l border-[var(--ios-glass-border)]" : ""
-                  } ${
+                  className={`min-h-[46px] px-2.5 rounded-[10px] text-[0.875rem] font-semibold transition-all cursor-pointer truncate ${
                     active
-                      ? "bg-[#FF9F0A] text-[#0B0D12]"
-                      : "text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)]"
+                      ? "bg-[#FFA365] text-[#0B0D12] font-bold border-2 border-[var(--ios-label)] ring-2 ring-[#FFA365]/45"
+                      : "border-2 border-transparent text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)] hover:border-[var(--ios-glass-border)]"
                   }`}
                 >
                   {tier.label}
@@ -1087,9 +1067,9 @@ export function ThreeTournamentArena({
           <div
             role="radiogroup"
             aria-label="Select race distance"
-            className="grid grid-cols-3 rounded-[6px] overflow-hidden border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)]"
+            className="grid grid-cols-3 gap-2 p-1.5 rounded-[14px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)]"
           >
-            {MATCH_LENGTH_IDS.map((lenId, idx) => {
+            {MATCH_LENGTH_IDS.map((lenId) => {
               const active = matchLength === lenId;
               return (
                 <button
@@ -1098,12 +1078,10 @@ export function ThreeTournamentArena({
                   role="radio"
                   aria-checked={active}
                   onClick={() => setMatchLength(lenId)}
-                  className={`min-h-[48px] px-3 text-[0.875rem] font-semibold transition-colors cursor-pointer truncate ${
-                    idx > 0 ? "border-l border-[var(--ios-glass-border)]" : ""
-                  } ${
+                  className={`min-h-[46px] px-2.5 rounded-[10px] text-[0.875rem] font-semibold transition-all cursor-pointer truncate ${
                     active
-                      ? "bg-[#FF9F0A] text-[#0B0D12]"
-                      : "text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)]"
+                      ? "bg-[#FFA365] text-[#0B0D12] font-bold border-2 border-[var(--ios-label)] ring-2 ring-[#FFA365]/45"
+                      : "border-2 border-transparent text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)] hover:border-[var(--ios-glass-border)]"
                   }`}
                 >
                   {MATCH_LENGTHS[lenId].shortLabel}

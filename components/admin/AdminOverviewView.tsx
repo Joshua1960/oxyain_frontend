@@ -130,7 +130,7 @@ export function AdminOverviewView() {
               href="/admin/games"
               className="text-[12px] font-medium text-[var(--ios-accent)] hover:underline"
             >
-              Manage →
+              Manage
             </Link>
           </div>
           <div className="divide-y divide-[var(--ios-separator)]">
@@ -160,7 +160,7 @@ export function AdminOverviewView() {
               href="/admin/activity"
               className="text-[12px] font-medium text-[var(--ios-accent)] hover:underline"
             >
-              Full Logs →
+              Full Logs
             </Link>
           </div>
           {data.recentAuditLogs.length === 0 ? (

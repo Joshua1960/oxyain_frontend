@@ -5,8 +5,6 @@ import type { ReplayEvent } from "@/lib/game/rules";
 import {
   SFBackwardEndIcon,
   SFCheckSealIcon,
-  SFChevronLeftIcon,
-  SFChevronRightIcon,
   SFForwardEndIcon,
   SFPauseIcon,
   SFPlayIcon,
@@ -24,7 +22,7 @@ export function ArenaReplayTopBar({
 }: ArenaReplayTopBarProps) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-2 sm:p-4 pt-safe">
-      <header className="pointer-events-auto w-full max-w-2xl mx-auto rounded-full bg-[#090F1A]/80 backdrop-blur-2xl border border-white/15 px-3 py-1.5 flex items-center justify-between gap-2 shadow-xl">
+      <header className="pointer-events-auto w-full max-w-2xl mx-auto rounded-full bg-[#090F1A]/92 border border-white/15 px-3 py-1.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="h-2 w-2 rounded-full bg-[#0A84FF] shrink-0" />
           <p className="text-[12px] xs:text-[13px] font-bold text-white truncate">
@@ -163,9 +161,9 @@ export function ArenaReplayDock({
               onClick={() => onSelectStep(Math.max(0, safeStep - 1))}
               disabled={safeStep === 0}
               aria-label="Previous step"
-              className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white cursor-pointer"
+              className="h-9 px-3 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white text-[12px] font-semibold cursor-pointer"
             >
-              <SFChevronLeftIcon className="w-4 h-4" />
+              Prev
             </button>
 
             <button
@@ -188,9 +186,9 @@ export function ArenaReplayDock({
               }
               disabled={safeStep >= events.length - 1}
               aria-label="Next step"
-              className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white cursor-pointer"
+              className="h-9 px-3 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white text-[12px] font-semibold cursor-pointer"
             >
-              <SFChevronRightIcon className="w-4 h-4" />
+              Next
             </button>
 
             <button

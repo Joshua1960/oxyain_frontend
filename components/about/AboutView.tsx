@@ -191,7 +191,7 @@ export function AboutView() {
                   : "bg-black/30 justify-start"
               }`}
             >
-              <span className="h-6 w-6 rounded-full bg-white shadow" />
+              <span className="h-6 w-6 rounded-full bg-white" />
             </button>
           </div>
 
@@ -215,7 +215,7 @@ export function AboutView() {
                   : "bg-black/30 justify-start"
               }`}
             >
-              <span className="h-6 w-6 rounded-full bg-white shadow" />
+              <span className="h-6 w-6 rounded-full bg-white" />
             </button>
           </div>
         </div>
@@ -269,7 +269,7 @@ export function AboutView() {
             href="/challenges"
             className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)] px-5 py-2.5 text-[13px] font-semibold"
           >
-            View Leagues →
+            View Leagues
           </Link>
         </div>
       </section>

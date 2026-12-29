@@ -4,61 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import type { OxyainGame, QuizQuestion } from "@/lib/oxyain-data";
+import { scaleGameXp, type OxyainGame, type QuizQuestion } from "@/lib/oxyain-data";
 import { useOxyain } from "@/components/providers/OxyainProvider";
-import type { SubjectWorldTheme } from "@/components/games/SubjectWorld3DArena";
-
-function ArenaLoadingFallback() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading game arena"
-      className="rounded-[26px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] min-h-[280px] flex items-center justify-center p-6"
-    >
-      <div className="h-7 w-7 rounded-full border-2 border-[var(--ios-accent)] border-t-transparent animate-spin" />
-    </div>
-  );
-}
-
-const ThreeTournamentArena = dynamic(
-  () =>
-    import("@/components/games/ThreeTournamentArena").then(
-      (m) => m.ThreeTournamentArena,
-    ),
-  { ssr: false, loading: ArenaLoadingFallback },
-);
-
-const IqMemoryGamesArena = dynamic(
-  () =>
-    import("@/components/games/IqMemoryGamesArena").then(
-      (m) => m.IqMemoryGamesArena,
-    ),
-  { loading: ArenaLoadingFallback },
-);
-
-const MemoryCube3DArena = dynamic(
-  () =>
-    import("@/components/games/MemoryCube3DArena").then(
-      (m) => m.MemoryCube3DArena,
-    ),
-  { ssr: false, loading: ArenaLoadingFallback },
-);
-
-const MathRunner3DArena = dynamic(
-  () =>
-    import("@/components/games/MathRunner3DArena").then(
-      (m) => m.MathRunner3DArena,
-    ),
-  { ssr: false, loading: ArenaLoadingFallback },
-);
-
-const SubjectWorld3DArena = dynamic(
-  () =>
-    import("@/components/games/SubjectWorld3DArena").then(
-      (m) => m.SubjectWorld3DArena,
-    ),
-  { ssr: false, loading: ArenaLoadingFallback },
-);
 import type { SubjectId } from "@/lib/game/questions";
 import {
   SFBoltIcon,
@@ -66,9 +13,23 @@ import {
   SFClockIcon,
   SFFlameIcon,
   SFPlayIcon,
-  SFSparklesIcon,
   SFTrophyIcon,
 } from "@/components/icons/SFSymbols";
+
+const ThreeTournamentArena = dynamic(
+  () =>
+    import("@/components/games/ThreeTournamentArena").then(
+      (m) => m.ThreeTournamentArena,
+    ),
+  { ssr: false },
+);
+
+const IqMemoryGamesArena = dynamic(
+  () =>
+    import("@/components/games/IqMemoryGamesArena").then(
+      (m) => m.IqMemoryGamesArena,
+    ),
+);
 
 interface PlayableGameArenaProps {
   game: OxyainGame;
@@ -78,6 +39,8 @@ interface PlayableGameArenaProps {
 }
 
 type ArenaPhase = "ready" | "playing" | "finished";
+
+const MEMORY_MAX_LEVEL = 100;
 
 function mapCategoryToSubject(category: OxyainGame["category"]): SubjectId {
   switch (category) {
@@ -95,19 +58,27 @@ function mapCategoryToSubject(category: OxyainGame["category"]): SubjectId {
   }
 }
 
-function mapCategoryToWorldTheme(
-  category: OxyainGame["category"]
-): SubjectWorldTheme {
-  switch (category) {
-    case "Science":
-      return "science";
-    case "Logic":
-      return "logic";
-    case "Geography":
-      return "geography";
-    default:
-      return "word";
+function randInt(min: number, max: number): number {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function shuffleNumbers(values: number[]): number[] {
+  const arr = [...values];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
+  return arr;
+}
+
+function makeChoices(answer: number, spread = 6): number[] {
+  const set = new Set<number>([answer]);
+  while (set.size < 4) {
+    const delta = randInt(1, spread) * (Math.random() < 0.5 ? -1 : 1);
+    const candidate = Math.max(0, answer + delta);
+    if (candidate !== answer) set.add(candidate);
+  }
+  return shuffleNumbers(Array.from(set));
 }
 
 export function PlayableGameArena({
@@ -118,10 +89,12 @@ export function PlayableGameArena({
 }: PlayableGameArenaProps) {
   const router = useRouter();
   const { recordGameSession } = useOxyain();
-  const [arenaMode, setArenaMode] = useState<"game3d" | "race3d" | "drill">(
-    game.engineType === "3d-arena" ? "race3d" : "game3d"
-  );
   const [phase, setPhase] = useState<ArenaPhase>(autoStart ? "playing" : "ready");
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [feedback, setFeedback] = useState<string | null>(null);
+  const [xpAwarded, setXpAwarded] = useState(false);
 
   const resolvedOnExit = useCallback(() => {
     if (onExit) {
@@ -130,19 +103,13 @@ export function PlayableGameArena({
       router.push(exitHref);
     }
   }, [exitHref, onExit, router]);
-  const [score, setScore] = useState(0);
-  const [streak, setStreak] = useState(0);
-  const [bestStreak, setBestStreak] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [xpAwarded, setXpAwarded] = useState(false);
 
   const finishGame = useCallback(
     (finalScore: number) => {
       setPhase("finished");
       if (!xpAwarded) {
-        const earned = Math.max(
-          40,
-          Math.round(game.xpReward * 0.6 + finalScore / 15)
+        const earned = scaleGameXp(
+          Math.max(40, Math.round(game.xpReward * 0.6 + finalScore / 15)),
         );
         void recordGameSession({
           slug: game.slug,
@@ -154,7 +121,7 @@ export function PlayableGameArena({
         setXpAwarded(true);
       }
     },
-    [bestStreak, game.slug, game.xpReward, recordGameSession, xpAwarded]
+    [bestStreak, game.slug, game.xpReward, recordGameSession, xpAwarded],
   );
 
   const resetArena = useCallback(() => {
@@ -191,258 +158,182 @@ export function PlayableGameArena({
   }
 
   return (
-    <div className="space-y-3">
-      {/* Apple iOS 3-Way Segmented Mode Switch */}
-      <div className="flex justify-end">
-        <div
-          role="group"
-          aria-label="Game presentation mode"
-          className="grid w-full sm:w-auto grid-cols-3 gap-1 rounded-xl bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-1"
-        >
-          <button
-            type="button"
-            onClick={() => setArenaMode("game3d")}
-            className={`min-h-[44px] rounded-lg px-2 xs:px-3.5 text-[13px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "game3d"
-              ? "bg-[var(--ios-accent)] text-white shadow-sm"
-              : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-              }`}
-          >
-            3D Studio
-          </button>
-          <button
-            type="button"
-            onClick={() => setArenaMode("race3d")}
-            className={`min-h-[44px] rounded-lg px-2 xs:px-3.5 text-[13px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "race3d"
-              ? "bg-[var(--ios-accent)] text-white shadow-sm"
-              : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-              }`}
-          >
-            3D Race
-          </button>
-          <button
-            type="button"
-            onClick={() => setArenaMode("drill")}
-            className={`min-h-[44px] rounded-lg px-2 xs:px-3.5 text-[13px] font-semibold transition-colors cursor-pointer truncate ${arenaMode === "drill"
-              ? "bg-[var(--ios-accent)] text-white shadow-sm"
-              : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
-              }`}
-          >
-            Quick 2D
-          </button>
+    <section
+      aria-label={`${game.title} arena`}
+      className="rounded-[24px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-4 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--ios-separator)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--ios-accent)] text-[var(--ios-accent-ink)]">
+            <SFBoltIcon className="w-5 h-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
+              Arena
+            </p>
+            <h2 className="text-[17px] sm:text-[19px] font-bold tracking-tight text-[var(--ios-label)] truncate">
+              {game.title}
+            </h2>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
+            <SFTrophyIcon className="w-4 h-4 text-[var(--ios-accent)]" />
+            <span>{score} pts</span>
+          </div>
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
+            <SFFlameIcon className="w-4 h-4 text-[var(--ios-accent)]" />
+            <span>{streak}×</span>
+          </div>
         </div>
       </div>
 
-      {arenaMode === "game3d" ? (
-        game.engineType === "memory-matrix" ? (
-          <MemoryCube3DArena
-            gameSlug={game.slug}
-            gameTitle={game.title}
-            xpReward={game.xpReward}
-            variant={game.slug === "recall-grid" ? "recall" : "pattern"}
-            autoStart={autoStart}
-            onExit={onExit || exitHref ? resolvedOnExit : undefined}
-          />
-        ) : game.engineType === "math-sprint" ? (
-          <MathRunner3DArena
-            gameSlug={game.slug}
-            gameTitle={game.title}
-            xpReward={game.xpReward}
-            variant={game.slug === "algebra-velocity" ? "algebra" : "arithmetic"}
-            autoStart={autoStart}
-            onExit={onExit || exitHref ? resolvedOnExit : undefined}
-          />
-        ) : (
-          <SubjectWorld3DArena
-            gameSlug={game.slug}
-            gameTitle={game.title}
-            xpReward={game.xpReward}
-            theme={mapCategoryToWorldTheme(game.category)}
-            questions={game.questions ?? []}
-            autoStart={autoStart}
-            onExit={onExit || exitHref ? resolvedOnExit : undefined}
-          />
-        )
-      ) : arenaMode === "race3d" ? (
-        <ThreeTournamentArena
-          defaultDiscipline={game.defaultSport ?? "racing"}
-          defaultSubject={
-            game.defaultSubject ?? mapCategoryToSubject(game.category)
-          }
-          gameSlug={game.slug}
-          xpReward={game.xpReward}
-        />
-      ) : (
-        <section
-          aria-label={`${game.title} arena`}
-          className="rounded-[24px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-4 sm:p-6 shadow-xl"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--ios-separator)]">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--ios-accent)] text-white">
-                <SFBoltIcon className="w-5 h-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
-                  Arena
-                </p>
-                <h2 className="text-[17px] sm:text-[19px] font-bold tracking-tight text-[var(--ios-label)] truncate">
-                  {game.title}
-                </h2>
-              </div>
-            </div>
+      {phase === "ready" && (
+        <div className="py-8 sm:py-10 text-center max-w-md mx-auto">
+          <h3 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[var(--ios-label)] mb-2">
+            Ready to play?
+          </h3>
+          <p className="text-[14px] sm:text-[15px] leading-relaxed text-[var(--ios-label-secondary)] mb-6">
+            {game.description}
+          </p>
+          <button
+            type="button"
+            onClick={resetArena}
+            className="oxyain-btn-primary ios-touch px-7 text-[15px] cursor-pointer"
+          >
+            <SFPlayIcon className="w-4 h-4" />
+            <span>Start</span>
+          </button>
+        </div>
+      )}
 
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
-                <SFTrophyIcon className="w-4 h-4 text-[var(--ios-accent)]" />
-                <span>{score} pts</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
-                <SFFlameIcon className="w-4 h-4 text-[var(--ios-accent)]" />
-                <span>{streak}×</span>
-              </div>
+      {phase === "playing" && (
+        <div className="pt-5">
+          {game.engineType === "math-sprint" && (
+            <MathSprintEngine
+              variant={game.slug === "algebra-velocity" ? "algebra" : "arithmetic"}
+              onScore={(pts, nextStreak, msg) => {
+                setScore((s) => s + pts);
+                setStreak(nextStreak);
+                setBestStreak((b) => Math.max(b, nextStreak));
+                setFeedback(msg);
+              }}
+              onFinish={finishGame}
+              currentScore={score}
+            />
+          )}
+
+          {game.engineType === "memory-matrix" && (
+            <MemoryMatrixEngine
+              onScore={(pts, nextStreak, msg) => {
+                setScore((s) => s + pts);
+                setStreak(nextStreak);
+                setBestStreak((b) => Math.max(b, nextStreak));
+                setFeedback(msg);
+              }}
+              onFinish={finishGame}
+              currentScore={score}
+            />
+          )}
+
+          {game.engineType === "quiz-arena" && (
+            <QuizArenaEngine
+              questions={game.questions ?? []}
+              onScore={(pts, nextStreak, msg) => {
+                setScore((s) => s + pts);
+                setStreak(nextStreak);
+                setBestStreak((b) => Math.max(b, nextStreak));
+                setFeedback(msg);
+              }}
+              onFinish={finishGame}
+              currentScore={score}
+            />
+          )}
+
+          {feedback && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-4 text-center text-[13px] font-medium text-[var(--ios-label-secondary)]"
+            >
+              {feedback}
+            </p>
+          )}
+        </div>
+      )}
+
+      {phase === "finished" && (
+        <div className="py-8 text-center max-w-md mx-auto">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ios-green)]/20 text-[var(--ios-green)]">
+            <SFCheckSealIcon className="w-8 h-8" />
+          </div>
+          <h3 className="text-[24px] font-bold tracking-tight text-[var(--ios-label)] mb-1">
+            Complete
+          </h3>
+          <p className="text-[14px] text-[var(--ios-label-secondary)] mb-5">
+            XP added to your Oxyain profile.
+          </p>
+
+          <div className="grid grid-cols-3 gap-1.5 xs:gap-2.5 mb-6">
+            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
+              <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
+                Score
+              </p>
+              <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-label)]">
+                {score}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
+              <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
+                Streak
+              </p>
+              <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-accent)]">
+                {bestStreak}×
+              </p>
+            </div>
+            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
+              <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
+                XP
+              </p>
+              <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-green)]">
+                +{scaleGameXp(Math.max(40, Math.round(game.xpReward * 0.6 + score / 15)))}
+              </p>
             </div>
           </div>
 
-          {phase === "ready" && (
-            <div className="py-8 sm:py-10 text-center max-w-md mx-auto">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-accent-tint)] text-[var(--ios-accent)] px-3 py-1 text-[12px] font-semibold mb-4">
-                <SFSparklesIcon className="w-4 h-4" />
-                <span>+{game.xpReward} XP</span>
-              </div>
-              <h3 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[var(--ios-label)] mb-2">
-                Ready to play?
-              </h3>
-              <p className="text-[14px] sm:text-[15px] leading-relaxed text-[var(--ios-label-secondary)] mb-6">
-                {game.description}
-              </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={resetArena}
+              className="oxyain-btn-primary ios-touch w-full sm:w-auto px-6 text-[15px] cursor-pointer"
+            >
+              Play Again
+            </button>
+            {onExit || exitHref ? (
               <button
                 type="button"
-                onClick={resetArena}
-                className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold px-7 py-3 text-[15px] transition-transform active:scale-95 cursor-pointer"
+                onClick={resolvedOnExit}
+                className="oxyain-btn-secondary ios-touch w-full sm:w-auto px-6 text-[15px] cursor-pointer"
               >
-                <SFPlayIcon className="w-4 h-4" />
-                <span>Start</span>
+                Back to Games
               </button>
-            </div>
-          )}
-
-          {phase === "playing" && (
-            <div className="pt-5">
-              {game.engineType === "math-sprint" && (
-                <MathSprintEngine
-                  onScore={(pts, nextStreak, msg) => {
-                    setScore((s) => s + pts);
-                    setStreak(nextStreak);
-                    setBestStreak((b) => Math.max(b, nextStreak));
-                    setFeedback(msg);
-                  }}
-                  onFinish={finishGame}
-                  currentScore={score}
-                />
-              )}
-
-              {game.engineType === "memory-matrix" && (
-                <MemoryMatrixEngine
-                  onScore={(pts, nextStreak, msg) => {
-                    setScore((s) => s + pts);
-                    setStreak(nextStreak);
-                    setBestStreak((b) => Math.max(b, nextStreak));
-                    setFeedback(msg);
-                  }}
-                  onFinish={finishGame}
-                  currentScore={score}
-                />
-              )}
-
-              {game.engineType === "quiz-arena" && (
-                <QuizArenaEngine
-                  questions={game.questions ?? []}
-                  onScore={(pts, nextStreak, msg) => {
-                    setScore((s) => s + pts);
-                    setStreak(nextStreak);
-                    setBestStreak((b) => Math.max(b, nextStreak));
-                    setFeedback(msg);
-                  }}
-                  onFinish={finishGame}
-                  currentScore={score}
-                />
-              )}
-
-              {feedback && (
-                <p
-                  role="status"
-                  aria-live="polite"
-                  className="mt-4 text-center text-[13px] font-medium text-[var(--ios-label-secondary)]"
-                >
-                  {feedback}
-                </p>
-              )}
-            </div>
-          )}
-
-          {phase === "finished" && (
-            <div className="py-8 text-center max-w-md mx-auto">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ios-green)]/20 text-[var(--ios-green)]">
-                <SFCheckSealIcon className="w-8 h-8" />
-              </div>
-              <h3 className="text-[24px] font-bold tracking-tight text-[var(--ios-label)] mb-1">
-                Complete
-              </h3>
-              <p className="text-[14px] text-[var(--ios-label-secondary)] mb-5">
-                XP added to your Oxyain profile.
-              </p>
-
-              <div className="grid grid-cols-3 gap-1.5 xs:gap-2.5 mb-6">
-                <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
-                  <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
-                    Score
-                  </p>
-                  <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-label)]">
-                    {score}
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
-                  <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
-                    Streak
-                  </p>
-                  <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-accent)]">
-                    {bestStreak}×
-                  </p>
-                </div>
-                <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
-                  <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
-                    XP
-                  </p>
-                  <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-green)]">
-                    +{Math.max(40, Math.round(game.xpReward * 0.6 + score / 15))}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={resetArena}
-                  className="ios-touch w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold px-6 py-2.5 text-[15px] cursor-pointer"
-                >
-                  Play Again
-                </button>
-                <Link
-                  href="/dashboard"
-                  className="ios-touch w-full sm:w-auto inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)] font-semibold px-6 py-2.5 text-[15px]"
-                >
-                  Dashboard
-                </Link>
-              </div>
-            </div>
-          )}
-        </section>
+            ) : (
+              <Link
+                href="/dashboard"
+                className="oxyain-btn-secondary ios-touch w-full sm:w-auto px-6 text-[15px]"
+              >
+                Dashboard
+              </Link>
+            )}
+          </div>
+        </div>
       )}
-    </div>
+    </section>
   );
 }
 
-/* ---------------- 1. Math Sprint Engine ---------------- */
+/* ---------------- 1. Math Sprint Engine (Arithmetic + Algebra) ---------------- */
 
 interface MathProblem {
   prompt: string;
@@ -450,51 +341,86 @@ interface MathProblem {
   choices: number[];
 }
 
-function createMathProblem(round: number): MathProblem {
-  const a = 4 + ((round * 7 + 3) % 19);
-  const b = 3 + ((round * 5 + 2) % 14);
-  const opIndex = round % 3;
-  let answer = a + b;
-  let prompt = `${a} + ${b}`;
-  if (opIndex === 1) {
-    const big = Math.max(a, b) + 9;
-    const small = Math.min(a, b);
-    answer = big - small;
-    prompt = `${big} − ${small}`;
-  } else if (opIndex === 2) {
-    const m1 = 3 + (round % 9);
-    const m2 = 4 + ((round * 3) % 8);
-    answer = m1 * m2;
-    prompt = `${m1} × ${m2}`;
+function createMathProblem(
+  round: number,
+  variant: "arithmetic" | "algebra",
+): MathProblem {
+  if (variant === "algebra") {
+    const mode = round % 3;
+    if (mode === 0) {
+      // ax + b = c
+      const a = randInt(2, 6 + Math.floor(round / 3));
+      const x = randInt(2, 12);
+      const b = randInt(2, 15);
+      const c = a * x + b;
+      return {
+        prompt: `Solve for x:  ${a}x + ${b} = ${c}`,
+        answer: x,
+        choices: makeChoices(x, 5),
+      };
+    }
+    if (mode === 1) {
+      // ax - b = c
+      const a = randInt(2, 7 + Math.floor(round / 3));
+      const x = randInt(3, 14);
+      const b = randInt(2, 14);
+      const c = a * x - b;
+      return {
+        prompt: `Solve for x:  ${a}x − ${b} = ${c}`,
+        answer: x,
+        choices: makeChoices(x, 5),
+      };
+    }
+    // x / d + b = c
+    const d = randInt(2, 5);
+    const q = randInt(2, 10);
+    const b = randInt(1, 9);
+    const c = q + b;
+    const answer = d * q;
+    return {
+      prompt: `Solve for x:  x / ${d} + ${b} = ${c}`,
+      answer,
+      choices: makeChoices(answer, d * 2 + 2),
+    };
   }
 
-  const offsets = [-6, -2, 3, 7];
-  const wrongSet = new Set<number>();
-  for (const offset of offsets) {
-    const candidate = Math.max(1, answer + offset);
-    if (candidate !== answer) wrongSet.add(candidate);
+  const opIndex = round % 3;
+  if (opIndex === 0) {
+    const a = randInt(6, 28 + round * 2);
+    const b = randInt(5, 24 + round);
+    const answer = a + b;
+    return { prompt: `${a} + ${b} = ?`, answer, choices: makeChoices(answer, 9) };
   }
-  const pool = [answer, ...Array.from(wrongSet).slice(0, 3)];
-  const shift = round % 4;
-  const choices = pool.map((_, i) => pool[(i + shift) % pool.length]);
-  return { prompt, answer, choices };
+  if (opIndex === 1) {
+    const big = randInt(18, 48 + round * 2);
+    const small = randInt(5, big - 4);
+    const answer = big - small;
+    return { prompt: `${big} − ${small} = ?`, answer, choices: makeChoices(answer, 9) };
+  }
+  const m1 = randInt(3, 11 + Math.floor(round / 4));
+  const m2 = randInt(3, 9 + Math.floor(round / 5));
+  const answer = m1 * m2;
+  return { prompt: `${m1} × ${m2} = ?`, answer, choices: makeChoices(answer, 12) };
 }
 
 function MathSprintEngine({
+  variant,
   onScore,
   onFinish,
   currentScore,
 }: {
+  variant: "arithmetic" | "algebra";
   onScore: (pts: number, nextStreak: number, msg: string) => void;
   onFinish: (finalScore: number) => void;
   currentScore: number;
 }) {
+  const totalRounds = variant === "algebra" ? 10 : 12;
   const [round, setRound] = useState(1);
   const [streak, setStreak] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(30);
+  const [secondsLeft, setSecondsLeft] = useState(45);
   const [selected, setSelected] = useState<number | null>(null);
 
-  const problem = useMemo(() => createMathProblem(round), [round]);
+  const problem = useMemo(() => createMathProblem(round, variant), [round, variant]);
 
   useEffect(() => {
     if (secondsLeft <= 0) {
@@ -517,12 +443,12 @@ function MathSprintEngine({
     onScore(
       pts,
       nextStreak,
-      correct ? `+${pts} pts` : `Answer: ${problem.answer}`
+      correct ? `+${pts} pts` : `Answer: ${problem.answer}`,
     );
 
     setTimeout(() => {
       setSelected(null);
-      if (round >= 10) {
+      if (round >= totalRounds) {
         onFinish(currentScore + pts);
       } else {
         setRound((r) => r + 1);
@@ -533,16 +459,18 @@ function MathSprintEngine({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between text-[13px] font-semibold text-[var(--ios-label-secondary)]">
-        <span>Round {round} / 10</span>
-        <span className="inline-flex items-center gap-1.5 text-[var(--ios-accent)]">
+        <span>
+          Round {round} / {totalRounds}
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-[var(--ios-accent)] tabular-nums">
           <SFClockIcon className="w-4 h-4" />
           {secondsLeft}s
         </span>
       </div>
 
       <div className="rounded-2xl bg-[var(--ios-elevated-secondary)]/80 border border-[var(--ios-separator)] py-7 px-4 text-center">
-        <p className="text-[32px] sm:text-[42px] font-extrabold tracking-tight text-[var(--ios-label)] font-mono">
-          {problem.prompt} = ?
+        <p className="text-[24px] sm:text-[36px] font-extrabold tracking-tight text-[var(--ios-label)] font-mono">
+          {problem.prompt}
         </p>
       </div>
 
@@ -575,15 +503,15 @@ function MathSprintEngine({
   );
 }
 
-/* ---------------- 2. Memory Matrix Engine ---------------- */
+/* ---------------- 2. Memory Matrix Engine (100 Levels, 1 Mistake) ---------------- */
 
 function generateRandomMatrixRound(
   levelIdx: number,
-  seen: Set<string>
+  seen: Set<string>,
 ): { gridSize: 3 | 4; tiles: number[] } {
   const gridSize: 3 | 4 = levelIdx < 2 ? 3 : 4;
   const total = gridSize * gridSize;
-  const targetCount = Math.min(total - 2, 3 + Math.floor(levelIdx * 0.85));
+  const targetCount = Math.min(total - 2, 3 + Math.floor(levelIdx * 0.45));
 
   let tiles: number[] = [];
   let sig = "";
@@ -618,7 +546,7 @@ function MemoryMatrixEngine({
   const seenRef = useRef<Set<string>>(new Set());
   const [levelIdx, setLevelIdx] = useState(0);
   const [round, setRound] = useState<{ gridSize: 3 | 4; tiles: number[] }>(() =>
-    generateRandomMatrixRound(0, new Set())
+    generateRandomMatrixRound(0, new Set()),
   );
   const [showingPattern, setShowingPattern] = useState(true);
   const [picked, setPicked] = useState<number[]>([]);
@@ -630,7 +558,7 @@ function MemoryMatrixEngine({
 
   useEffect(() => {
     if (!showingPattern) return;
-    const durationMs = Math.max(900, 1500 - levelIdx * 65);
+    const durationMs = Math.max(800, 1500 - levelIdx * 12);
     const timer = setTimeout(() => {
       setShowingPattern(false);
     }, durationMs);
@@ -658,6 +586,14 @@ function MemoryMatrixEngine({
       const pts = 150 + levelIdx * 50;
       setStreak(nextStreak);
       onScore(pts, nextStreak, `+${pts} pts`);
+
+      if (levelIdx + 1 >= MEMORY_MAX_LEVEL) {
+        setTimeout(() => {
+          onFinish(currentScore + pts);
+        }, 650);
+        return;
+      }
+
       setTimeout(() => {
         const nextLevel = levelIdx + 1;
         setLevelIdx(nextLevel);
@@ -671,8 +607,8 @@ function MemoryMatrixEngine({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between text-[13px] font-semibold">
-        <span className="text-[var(--ios-label-secondary)]">
-          Level {levelIdx + 1} • {round.gridSize}×{round.gridSize}
+        <span className="text-[var(--ios-label-secondary)] tabular-nums">
+          Level {levelIdx + 1} / {MEMORY_MAX_LEVEL} • {round.gridSize}×{round.gridSize}
         </span>
         <span
           className={
@@ -708,9 +644,9 @@ function MemoryMatrixEngine({
               disabled={showingPattern || wrongTile !== null}
               onClick={() => handleTileTap(idx)}
               className={`aspect-square min-h-[60px] sm:min-h-[72px] rounded-2xl border transition-all duration-200 cursor-pointer active:scale-95 disabled:cursor-default ${isWrong
-                ? "bg-[#FF453A] border-white/60 shadow-[0_0_24px_rgba(255,69,58,0.55)]"
+                ? "bg-[#FF453A] border-white/60"
                 : lit
-                  ? "bg-[var(--ios-accent)] border-white/60 shadow-[0_0_24px_rgba(10,132,255,0.5)]"
+                  ? "bg-[var(--ios-accent)] border-white/60"
                   : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] hover:border-white/30"
                 }`}
             />
@@ -772,7 +708,7 @@ function QuizArenaEngine({
         <span>
           Question {index + 1} / {questions.length}
         </span>
-        <span className="text-[var(--ios-accent)]">
+        <span className="text-[var(--ios-accent)] tabular-nums">
           {Math.round(((index + 1) / questions.length) * 100)}%
         </span>
       </div>
@@ -830,9 +766,9 @@ function QuizArenaEngine({
           <button
             type="button"
             onClick={handleNext}
-            className="ios-touch shrink-0 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold px-5 py-2 text-[14px] cursor-pointer"
+            className="oxyain-btn-primary ios-touch shrink-0 px-5 text-[14px] cursor-pointer"
           >
-            {index + 1 >= questions.length ? "Finish" : "Next →"}
+            {index + 1 >= questions.length ? "Finish" : "Next"}
           </button>
         </div>
       )}

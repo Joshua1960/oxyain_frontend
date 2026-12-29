@@ -48,7 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-theme="dark"
       className={`${plusJakartaSans.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col font-sans antialiased selection:bg-[#0A84FF]/30 selection:text-white">
+      <body className="min-h-full flex flex-col font-sans antialiased selection:bg-[#FFA365]/30 selection:text-white">
         <OxyainProvider>
           {children}
           <SpotlightSheet />

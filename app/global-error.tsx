@@ -11,7 +11,7 @@ export default function GlobalError({
   return (
     <html lang="en" data-theme="dark">
       <body className="min-h-screen bg-[#000000] text-white flex items-center justify-center p-6 font-sans antialiased">
-        <div className="w-full max-w-md rounded-[26px] bg-[#12161f] border border-white/15 p-6 sm:p-8 text-center space-y-5 shadow-2xl">
+        <div className="w-full max-w-md rounded-[26px] bg-[#12161f] border border-white/15 p-6 sm:p-8 text-center space-y-5">
           <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF453A]/20 border border-[#FF453A]/40 text-[#FF453A] font-extrabold text-[1.25rem]">
             !
           </div>
@@ -27,7 +27,7 @@ export default function GlobalError({
             <button
               type="button"
               onClick={reset}
-              className="min-h-[44px] rounded-full bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-semibold text-[0.9375rem] px-6 cursor-pointer"
+              className="min-h-[44px] rounded-full bg-[#FFA365] hover:bg-[#FFB480] text-[#0B0D12] font-semibold text-[0.9375rem] px-6 cursor-pointer"
             >
               Try Again
             </button>

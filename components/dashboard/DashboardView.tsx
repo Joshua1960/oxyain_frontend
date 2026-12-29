@@ -12,9 +12,9 @@ import {
 import { challengesApi, isBackendReachable } from "@/lib/api";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { ArenaSportArtwork } from "@/components/games/ArenaSportArt";
+import { OledLeaderboardCard } from "@/components/leaderboard/OledLeaderboardCard";
 import {
   SFCheckSealIcon,
-  SFChevronRightIcon,
   SFFlameIcon,
   SFSearchIcon,
   SFTrophyIcon,
@@ -278,10 +278,9 @@ export function DashboardView() {
                       {game.title}
                     </p>
                     <p className="text-[0.75rem] text-[var(--ios-label-secondary)] truncate">
-                      {game.category} · +{game.xpReward} XP
+                      {game.category} · {game.durationLabel}
                     </p>
                   </div>
-                  <SFChevronRightIcon className="w-4 h-4 text-[var(--ios-label-tertiary)] shrink-0" />
                 </Link>
               ))}
             </div>
@@ -293,7 +292,7 @@ export function DashboardView() {
       {!user.isSignedIn && (
         <section
           aria-label="Sign in prompt"
-          className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#FFB86B_0%,#FF8243_58%,#F25C2A_100%)] p-5 sm:p-6 text-[#141416] shadow-[0_14px_38px_rgba(255,130,67,0.28)] ios-type-free"
+          className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#FFB86B_0%,#FF8243_58%,#F25C2A_100%)] p-5 sm:p-6 text-[#141416] ios-type-free"
         >
           {/* Organic curved vector blob background */}
           <svg
@@ -330,7 +329,7 @@ export function DashboardView() {
             <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-2.5 shrink-0">
               <Link
                 href="/auth?mode=signup"
-                className="ios-touch inline-flex items-center justify-center rounded-full bg-[#0B0D12] hover:bg-[#1D2028] text-white font-bold text-[0.9375rem] px-6 min-h-[44px] shadow-md transition-transform duration-200 ios-spring active:scale-95 whitespace-nowrap"
+                className="ios-touch inline-flex items-center justify-center rounded-full bg-[#0B0D12] hover:bg-[#1D2028] text-white font-bold text-[0.9375rem] px-6 min-h-[44px] transition-transform duration-200 ios-spring active:scale-95 whitespace-nowrap"
               >
                 Register
               </Link>
@@ -370,7 +369,6 @@ export function DashboardView() {
             className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
           >
             <span>Open Arena</span>
-            <SFChevronRightIcon className="w-4 h-4" />
           </Link>
         </div>
 
@@ -379,7 +377,7 @@ export function DashboardView() {
             <Link
               key={sport.id}
               href={sport.href}
-              className={`group relative overflow-hidden rounded-[14px] min-h-[154px] sm:min-h-[168px] p-5 flex flex-col justify-center border border-white/10 shadow-[0_12px_30px_rgba(0,0,0,0.3)] transition-transform duration-200 ios-spring hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${sport.gradientClass}`}
+              className={`group relative overflow-hidden rounded-[14px] min-h-[154px] sm:min-h-[168px] p-5 flex flex-col justify-center border border-white/10 transition-transform duration-200 ios-spring hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${sport.gradientClass}`}
             >
               <div className="relative z-10 max-w-[60%] space-y-1.5">
                 <h3 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-tight text-white leading-tight">
@@ -409,7 +407,6 @@ export function DashboardView() {
             className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
           >
             <span>See all 12</span>
-            <SFChevronRightIcon className="w-4 h-4" />
           </Link>
         </div>
 
@@ -418,7 +415,7 @@ export function DashboardView() {
             <Link
               key={card.slug}
               href={`/games/${card.slug}`}
-              className={`group rounded-[18px] min-h-[248px] sm:min-h-[272px] p-5 flex flex-col justify-between text-center shadow-[0_14px_34px_rgba(0,0,0,0.25)] transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${card.bgClass}`}
+              className={`group rounded-[18px] min-h-[248px] sm:min-h-[272px] p-5 flex flex-col justify-between text-center transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${card.bgClass}`}
             >
               <h3 className="font-display text-[1.125rem] font-bold tracking-tight text-white">
                 {card.title}
@@ -451,89 +448,16 @@ export function DashboardView() {
               className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
             >
               <span>See All</span>
-              <SFChevronRightIcon className="w-4 h-4" />
             </Link>
           </div>
 
-          <div className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] overflow-hidden">
-            {loadingBoard ? (
-              <div className="p-6 text-center text-[0.875rem] text-[var(--ios-label-secondary)]">
-                Loading global rankings…
-              </div>
-            ) : scholars.length === 0 ? (
-              <div className="p-6 text-center space-y-2">
-                <span className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--ios-accent-tint)] text-[var(--ios-accent)]">
-                  <SFTrophyIcon className="w-5 h-5" />
-                </span>
-                <p className="text-[0.875rem] text-[var(--ios-label-secondary)]">
-                  {user.isSignedIn
-                    ? `You have ${user.xp.toLocaleString()} XP. Keep playing to climb the global leaderboard!`
-                    : "Sign in and play games to earn XP and appear on the global leaderboard."}
-                </p>
-              </div>
-            ) : (
-              <ul>
-                {scholars.map((s, i) => {
-                  const rankBadgeClass =
-                    s.rank === 1
-                      ? "bg-[#FFD60A]/20 text-[#FFD60A] border-[#FFD60A]/40"
-                      : s.rank === 2
-                      ? "bg-slate-300/20 text-slate-300 border-slate-300/35"
-                      : s.rank === 3
-                      ? "bg-[#FF9F0A]/20 text-[#FF9F0A] border-[#FF9F0A]/35"
-                      : "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label-secondary)] border-[var(--ios-glass-border)]";
-                  const initials = s.name
-                    .split(" ")
-                    .map((p) => p[0])
-                    .join("")
-                    .slice(0, 2)
-                    .toUpperCase();
-
-                  return (
-                    <li
-                      key={`${s.handle}-${s.rank}`}
-                      className="flex items-center gap-3 px-3.5 min-h-[64px]"
-                    >
-                      <span
-                        className={`h-8 w-8 shrink-0 rounded-full border text-[0.8125rem] font-extrabold tabular-nums inline-flex items-center justify-center ${rankBadgeClass}`}
-                      >
-                        {s.rank}
-                      </span>
-
-                      <div
-                        className={`flex-1 min-w-0 self-stretch flex items-center gap-3 py-2.5 ${
-                          i > 0 ? "border-t border-[var(--ios-separator)]" : ""
-                        }`}
-                      >
-                        <div className="h-9 w-9 shrink-0 rounded-full bg-[var(--ios-accent-tint)] border border-[var(--ios-accent)]/25 text-[var(--ios-accent)] text-[0.75rem] font-bold inline-flex items-center justify-center">
-                          {initials}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[0.9375rem] font-semibold text-[var(--ios-label)] truncate">
-                            {s.name}
-                          </p>
-                          <p className="text-[0.75rem] text-[var(--ios-label-secondary)] truncate">
-                            {s.league} League
-                            {s.streak > 0 ? ` • ${s.streak}d streak` : ""}
-                          </p>
-                        </div>
-
-                        <div className="shrink-0 text-right tabular-nums">
-                          <p className="text-[0.9375rem] font-extrabold text-[var(--ios-label)]">
-                            {s.xp.toLocaleString()}
-                          </p>
-                          <p className="text-[0.6875rem] font-semibold uppercase tracking-wide text-[#FF9F0A]">
-                            XP
-                          </p>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
+          <OledLeaderboardCard
+            scholars={scholars}
+            loading={loadingBoard}
+            currentUserName={user.name.split(" ")[0]}
+            currentUserXp={user.xp}
+            isSignedIn={user.isSignedIn}
+          />
         </section>
 
         <section aria-labelledby="challenges-heading" className="xl:col-span-5">
@@ -549,7 +473,6 @@ export function DashboardView() {
               className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
             >
               <span>Leaderboard</span>
-              <SFChevronRightIcon className="w-4 h-4" />
             </Link>
           </div>
 

@@ -26,9 +26,9 @@ export function IOSTabBar({ hideAt = "lg" }: { hideAt?: "md" | "lg" }) {
   return (
     <nav
       aria-label="Primary Bottom Navigation"
-      className={`${hideClass} fixed inset-x-0 bottom-0 z-40 ios-tab-bar pb-safe`}
+      className={`${hideClass} fixed inset-x-0 bottom-0 z-40 pointer-events-none px-3.5 pb-[calc(10px+env(safe-area-inset-bottom))]`}
     >
-      <div className="flex items-center justify-around px-1 xs:px-2 pt-1.5">
+      <div className="pointer-events-auto mx-auto max-w-[440px] ios-tab-bar rounded-[26px] px-1.5 py-1.5 flex items-center justify-around gap-0.5">
         {TAB_ITEMS.map(({ href, label, Icon }) => {
           const isActive =
             pathname === href || pathname.startsWith(`${href}/`);
@@ -37,13 +37,13 @@ export function IOSTabBar({ hideAt = "lg" }: { hideAt?: "md" | "lg" }) {
               key={href}
               href={href}
               aria-current={isActive ? "page" : undefined}
-              className={`min-h-[48px] flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 transition-all duration-200 ios-spring active:scale-95 ${
+              className={`min-h-[44px] flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-[20px] px-1 py-1 transition-all duration-200 ios-spring active:scale-95 ${
                 isActive
-                  ? "text-[var(--ios-accent)]"
+                  ? "bg-[var(--ios-accent)]/15 text-[var(--ios-accent)]"
                   : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
               }`}
             >
-              <Icon aria-hidden="true" className="w-[22px] h-[22px] shrink-0" />
+              <Icon aria-hidden="true" className="w-[21px] h-[21px] shrink-0" />
               <span className="text-[11px] font-semibold tracking-tight leading-none truncate max-w-full">
                 {label}
               </span>

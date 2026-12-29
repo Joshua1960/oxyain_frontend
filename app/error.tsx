@@ -16,7 +16,7 @@ export default function AppError({
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center p-6 bg-[var(--ios-bg-app)]">
-      <div className="w-full max-w-md rounded-[26px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 sm:p-8 text-center space-y-5 shadow-2xl">
+      <div className="w-full max-w-md rounded-[26px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 sm:p-8 text-center space-y-5">
         <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF453A]/15 border border-[#FF453A]/35 text-[#FF453A] font-extrabold text-[1.25rem]">
           !
         </div>
@@ -32,7 +32,7 @@ export default function AppError({
           <button
             type="button"
             onClick={reset}
-            className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold text-[0.9375rem] px-6 min-h-[44px] cursor-pointer transition-transform ios-spring active:scale-95"
+            className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-[var(--ios-accent-ink)] font-semibold text-[0.9375rem] px-6 min-h-[44px] cursor-pointer transition-transform ios-spring active:scale-95"
           >
             Try Again
           </button>

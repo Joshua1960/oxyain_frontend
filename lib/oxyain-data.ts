@@ -881,6 +881,12 @@ export const DAILY_CHALLENGES: DailyChallenge[] = [
 
 export const SCHOLAR_LEADERBOARD: LeaderboardScholar[] = [];
 
+/** Scale legacy game XP rewards down by 100x (e.g., 2000 XP -> 20 XP). */
+export function scaleGameXp(rawXp: number): number {
+  if (rawXp <= 0) return 0;
+  return Math.max(1, Math.round(rawXp / 100));
+}
+
 export function getGameBySlug(slug: string): OxyainGame | undefined {
   return OXYAIN_GAMES.find((g) => g.slug === slug);
 }

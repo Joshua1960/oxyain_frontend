@@ -12,7 +12,6 @@ import {
   OXYAIN_GAMES,
 } from "@/lib/oxyain-data";
 import {
-  SFChevronLeftIcon,
   SFClockIcon,
   SFStarIcon,
 } from "@/components/icons/SFSymbols";
@@ -65,18 +64,14 @@ export default async function GameDetailPage({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               href={groupMeta.href}
-              className="ios-touch inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold text-[var(--ios-accent)] hover:opacity-80"
+              className="ios-touch inline-flex items-center text-[0.9375rem] font-semibold text-[var(--ios-accent)] hover:opacity-80"
             >
-              <SFChevronLeftIcon className="w-5 h-5" />
-              <span>{groupMeta.shortLabel}</span>
+              <span>Back to {groupMeta.shortLabel}</span>
             </Link>
 
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-[var(--ios-tag-bg)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--ios-tag-text)]">
                 {game.difficulty}
-              </span>
-              <span className="rounded-full bg-[var(--ios-accent-tint)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--ios-accent)]">
-                +{game.xpReward} XP
               </span>
             </div>
           </div>
@@ -107,10 +102,9 @@ export default async function GameDetailPage({
         <div className="flex items-center justify-between gap-3">
           <Link
             href={groupMeta.href}
-            className="ios-touch inline-flex items-center gap-1.5 text-[15px] font-semibold text-[var(--ios-accent)] hover:opacity-80"
+            className="ios-touch inline-flex items-center text-[15px] font-semibold text-[var(--ios-accent)] hover:opacity-80"
           >
-            <SFChevronLeftIcon className="w-5 h-5" />
-            <span>{groupMeta.shortLabel}</span>
+            <span>Back to {groupMeta.shortLabel}</span>
           </Link>
 
           <span className="rounded-full bg-[var(--ios-tag-bg)] px-3 py-1 text-[12px] font-semibold text-[var(--ios-tag-text)]">

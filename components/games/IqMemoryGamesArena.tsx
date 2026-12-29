@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import type { OxyainGame } from "@/lib/oxyain-data";
+import { scaleGameXp, type OxyainGame } from "@/lib/oxyain-data";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { soundFX } from "@/lib/game/sound";
 import {
@@ -604,13 +604,14 @@ function NumberSeriesArena({
       finalBestStreak: number,
     ) => {
       setGameOverReason(reason);
-      const xp =
+      const xp = scaleGameXp(
         finalCorrect > 0
           ? Math.max(
               30,
               Math.round(game.xpReward * 0.35 + finalCorrect * 14 * meta.multiplier),
             )
-          : 10;
+          : 10,
+      );
       setEarnedXp(xp);
       setPhase("finished");
       void recordGameSession({
@@ -730,7 +731,7 @@ function NumberSeriesArena({
             }}
             className={`flex-1 min-h-[44px] rounded-lg px-2 text-[0.8125rem] font-semibold transition-all cursor-pointer ${
               active
-                ? "bg-[#FF9F0A] text-[#0B0D12] shadow-sm"
+                ? "bg-[#FF9F0A] text-[#0B0D12]"
                 : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
             }`}
           >
@@ -1003,13 +1004,14 @@ function NumericalMatrixArena({
       finalBestStreak: number,
     ) => {
       setGameOverReason(reason);
-      const xp =
+      const xp = scaleGameXp(
         finalCorrect > 0
           ? Math.max(
               35,
               Math.round(game.xpReward * 0.35 + finalCorrect * 16 * meta.multiplier),
             )
-          : 10;
+          : 10,
+      );
       setEarnedXp(xp);
       setPhase("finished");
       void recordGameSession({
@@ -1129,7 +1131,7 @@ function NumericalMatrixArena({
             }}
             className={`flex-1 min-h-[44px] rounded-lg px-2 text-[0.8125rem] font-semibold transition-all cursor-pointer ${
               active
-                ? "bg-[#FF9F0A] text-[#0B0D12] shadow-sm"
+                ? "bg-[#FF9F0A] text-[#0B0D12]"
                 : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
             }`}
           >
@@ -1483,7 +1485,7 @@ function SequenceSpanArena({
       const nextLives = lives - 1;
       setLives(nextLives);
       if (nextLives <= 0) {
-        const xp = Math.max(50, Math.round(game.xpReward * 0.45 + bestSpan * 24));
+        const xp = scaleGameXp(Math.max(50, Math.round(game.xpReward * 0.45 + bestSpan * 24)));
         setEarnedXp(xp);
         timersRef.current.push(
           window.setTimeout(() => {
@@ -1597,7 +1599,7 @@ function SequenceSpanArena({
             <p className="text-[0.75rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
               Memorize {visibleStep >= 0 ? `${visibleStep + 1} / ${sequence.length}` : "…"}
             </p>
-            <div className="h-16 w-16 rounded-2xl bg-[var(--ios-accent)] text-white flex items-center justify-center font-mono text-[2.25rem] font-extrabold shadow-lg transition-transform duration-150">
+            <div className="h-16 w-16 rounded-2xl bg-[var(--ios-accent)] text-white flex items-center justify-center font-mono text-[2.25rem] font-extrabold transition-transform duration-150">
               {visibleItem ?? ""}
             </div>
           </>
@@ -1795,7 +1797,7 @@ function NumberAnalogiesArena({
     timerRef.current = window.setTimeout(() => {
       const nextRound = round + 1;
       if (nextRound >= TOTAL_PUZZLE_ROUNDS) {
-        const xp = Math.max(55, Math.round(game.xpReward * 0.5 + nextCorrect * 18));
+        const xp = scaleGameXp(Math.max(55, Math.round(game.xpReward * 0.5 + nextCorrect * 18)));
         setEarnedXp(xp); setPhase("finished");
         void recordGameSession({
           slug: game.slug, mode: "drill", score: nextScore,
@@ -1949,7 +1951,7 @@ function OddOneOutArena({
     timerRef.current = window.setTimeout(() => {
       const nextRound = round + 1;
       if (nextRound >= TOTAL_PUZZLE_ROUNDS) {
-        const xp = Math.max(50, Math.round(game.xpReward * 0.5 + nextCorrect * 18));
+        const xp = scaleGameXp(Math.max(50, Math.round(game.xpReward * 0.5 + nextCorrect * 18)));
         setEarnedXp(xp); setPhase("finished");
         void recordGameSession({
           slug: game.slug, mode: "drill", score: nextScore,
@@ -2088,7 +2090,7 @@ function MissingOperatorArena({
     timerRef.current = window.setTimeout(() => {
       const nextRound = round + 1;
       if (nextRound >= TOTAL_OP_ROUNDS) {
-        const xp = Math.max(50, Math.round(game.xpReward * 0.45 + nextCorrect * 14));
+        const xp = scaleGameXp(Math.max(50, Math.round(game.xpReward * 0.45 + nextCorrect * 14)));
         setEarnedXp(xp); setPhase("finished");
         void recordGameSession({
           slug: game.slug, mode: "drill", score: nextScore,
@@ -2391,9 +2393,8 @@ function LetterMemoryTaskArena({
     setGameActive(false);
     gameActiveRef.current = false;
     const accuracy = Math.round((correctAnswers / totalQuestions) * 100);
-    const xp = Math.max(
-      25,
-      Math.round(game.xpReward * 0.35 + correctAnswers * 3),
+    const xp = scaleGameXp(
+      Math.max(25, Math.round(game.xpReward * 0.35 + correctAnswers * 3)),
     );
     setFinishedSummary({
       correct: correctAnswers,
@@ -2453,7 +2454,7 @@ function LetterMemoryTaskArena({
 
   if (finishedSummary) {
     return (
-      <div className="mx-auto w-full max-w-[480px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-8 text-center space-y-5 shadow-2xl">
+      <div className="mx-auto w-full max-w-[480px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-8 text-center space-y-5">
         <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--ios-accent-tint)] text-[var(--ios-accent)]">
           <SFTrophyIcon className="w-7 h-7" />
         </span>
@@ -2517,7 +2518,7 @@ function LetterMemoryTaskArena({
     : `Trial #${isLocked ? totalQuestions : totalQuestions + 1}`;
 
   return (
-    <div className="mx-auto w-full max-w-[480px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-8 text-center shadow-2xl">
+    <div className="mx-auto w-full max-w-[480px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-8 text-center">
       {/* Header */}
       <div className="mb-6">
         <h2 className="font-display text-[1.5rem] font-bold tracking-tight text-[var(--ios-accent)] mb-1.5">
@@ -2905,8 +2906,9 @@ function BackwardSpanArena({
       if (nextLives <= 0) {
         setPhase("gameover");
         setBadge("Game Over");
-        const xp =
-          score > 0 ? Math.max(30, Math.round(game.xpReward * 0.4 + score / 4)) : 10;
+        const xp = scaleGameXp(
+          score > 0 ? Math.max(30, Math.round(game.xpReward * 0.4 + score / 4)) : 10,
+        );
         setEarnedXp(xp);
         setStatus({
           text: `Out of lives! Final score: ${score} (+${xp} XP)`,
@@ -2952,7 +2954,7 @@ function BackwardSpanArena({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[500px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 sm:p-8 text-center shadow-2xl">
+    <div className="mx-auto w-full max-w-[500px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 sm:p-8 text-center">
       {/* Header */}
       <header className="mb-5">
         <h2 className="font-display text-[1.5rem] sm:text-[1.65rem] font-extrabold text-[var(--ios-accent)] mb-1.5">

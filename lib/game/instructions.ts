@@ -11,7 +11,7 @@ export const LOGIC_MEMORY_INSTRUCTIONS: Record<string, GameInstructionSpec> = {
     steps: [
       "Read each logic, binary, or number-sequence puzzle carefully and evaluate the four choices.",
       "Select the single valid conclusion or next value to build your accuracy streak and score multiplier.",
-      "Use the top switcher anytime to play in 3D Studio, 3D Race, or Quick 2D mode.",
+      "Clear all puzzles in the session to earn XP and climb the leaderboard.",
     ],
     tip: "Eliminate impossible choices first—binary place values (16, 8, 4, 2, 1) and step differences reveal most answers fast.",
   },
@@ -20,7 +20,7 @@ export const LOGIC_MEMORY_INSTRUCTIONS: Record<string, GameInstructionSpec> = {
     steps: [
       "Solve rapid addition, subtraction, and multiplication prompts as fast as you can before the timer runs out.",
       "Tap the correct answer to chain streaks and boost your score multiplier on consecutive hits.",
-      "Switch between 3D Studio, 3D Race, or Quick 2D using the mode bar above the arena.",
+      "Finish all rounds before the countdown expires to save your best score and XP.",
     ],
     tip: "Check the last digit first on multiplications to spot the right answer in under a second.",
   },

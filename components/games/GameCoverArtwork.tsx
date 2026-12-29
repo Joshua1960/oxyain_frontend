@@ -1,6 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import type { OxyainGame } from "@/lib/oxyain-data";
+import { RacingSport3DSvg } from "@/components/icons/Racing3DIllustrations";
 
 interface GameCoverArtworkProps {
   game: OxyainGame;
@@ -12,12 +13,27 @@ interface GameCoverArtworkProps {
  */
 export function GameCoverArtwork({ game }: GameCoverArtworkProps) {
   return (
-    <div className="relative w-full aspect-[3/4] rounded-[18px] overflow-hidden bg-[#0A111A] border border-white/12 shadow-lg select-none">
-      {game.isCharacterArt ? (
+    <div className="relative w-full aspect-[3/4] rounded-[18px] overflow-hidden bg-[#0A111A] border border-white/12 select-none">
+      {game.engineType === "3d-arena" && game.defaultSport ? (
         <>
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(10,132,255,0.28),#0A111A_75%)]"
+            className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,163,101,0.28),#0A111A_74%)]"
+          />
+          <div className="relative h-full w-full flex items-center justify-center p-3">
+            <div className="w-[94%] h-[68%] -mt-3 transition-transform duration-300 ios-spring group-hover:scale-105">
+              <RacingSport3DSvg
+                discipline={game.defaultSport}
+                className="w-full h-full"
+              />
+            </div>
+          </div>
+        </>
+      ) : game.isCharacterArt ? (
+        <>
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,163,101,0.24),#0A111A_75%)]"
           />
           <div className="relative h-full w-full flex items-center justify-center p-3">
             <div className="relative w-[84%] h-[68%] -mt-3 transition-transform duration-300 ios-spring group-hover:scale-105">
@@ -26,7 +42,7 @@ export function GameCoverArtwork({ game }: GameCoverArtworkProps) {
                 alt={game.title}
                 fill
                 sizes="(max-width: 640px) 160px, 220px"
-                className="object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]"
+                className="object-contain"
               />
             </div>
           </div>

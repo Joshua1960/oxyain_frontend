@@ -432,7 +432,7 @@ export function AdminLoginView() {
             <span>Mandatory TOTP 2FA</span>
           </span>
           <Link href="/" className="hover:text-[var(--ios-label)]">
-            ← Return to Oxyain
+            Return to Oxyain
           </Link>
         </div>
       </div>

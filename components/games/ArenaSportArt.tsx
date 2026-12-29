@@ -1,60 +1,43 @@
 import React from "react";
-import Image from "next/image";
 import type { SportDiscipline } from "@/lib/game/rules";
+import { RacingSport3DSvg } from "@/components/icons/Racing3DIllustrations";
 
-const SPORT_ASSETS: Record<
-  SportDiscipline,
-  { src: string; width: number; height: number; positionClass: string }
-> = {
-  racing: {
-    src: "/images/crhox/car-racing.png",
-    width: 209,
-    height: 139,
-    positionClass: "right-0 bottom-0 h-[82%] w-auto",
-  },
-  sprinting: {
-    src: "/images/crhox/sprints.png",
-    width: 179,
-    height: 164,
-    positionClass: "right-0 bottom-0 h-[96%] w-auto",
-  },
-  bike: {
-    src: "/images/crhox/bike-racing.png",
-    width: 170,
-    height: 170,
-    positionClass: "right-0 bottom-0 h-[96%] w-auto",
-  },
+const SPORT_POSITIONS: Record<SportDiscipline, string> = {
+  racing: "right-1 bottom-0.5 h-[88%] w-[56%]",
+  sprinting: "right-1 bottom-0 h-[98%] w-[52%]",
+  bike: "right-1 bottom-0.5 h-[94%] w-[56%]",
 };
 
 /**
- * Exact illustration + confetti overlay assets for the 3D Racing sport cards.
+ * High-quality inline 3D SVG artwork + crisp geometric sparkles for the 3D Racing sport cards.
  */
 export function ArenaSportArtwork({
   discipline,
 }: {
   discipline: SportDiscipline;
 }) {
-  const asset = SPORT_ASSETS[discipline];
-
   return (
     <>
-      <Image
-        src="/images/crhox/confetti.png"
-        alt=""
-        width={177}
-        height={141}
+      <svg
         aria-hidden="true"
-        className="pointer-events-none absolute right-2 top-1 h-[84%] w-auto object-contain opacity-90 select-none"
-      />
-      <Image
-        src={asset.src}
-        alt=""
-        width={asset.width}
-        height={asset.height}
-        loading="eager"
+        viewBox="0 0 120 120"
+        className="pointer-events-none absolute right-2 top-1 h-[84%] w-auto opacity-65 select-none"
+      >
+        <path d="M22 22l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#FFFFFF" fillOpacity="0.8" />
+        <path d="M96 18l2 5.5 5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z" fill="#FFA365" fillOpacity="0.85" />
+        <circle cx="48" cy="14" r="3" fill="#FFFFFF" fillOpacity="0.55" />
+        <circle cx="108" cy="48" r="2.5" fill="#FFFFFF" fillOpacity="0.5" />
+        <rect x="74" y="8" width="8" height="4" rx="2" transform="rotate(28 74 8)" fill="#FFA365" fillOpacity="0.65" />
+      </svg>
+      <div
         aria-hidden="true"
-        className={`pointer-events-none absolute object-contain select-none drop-shadow-[0_12px_20px_rgba(0,0,0,0.45)] ${asset.positionClass}`}
-      />
+        className={`pointer-events-none absolute flex items-end justify-end select-none ${SPORT_POSITIONS[discipline]}`}
+      >
+        <RacingSport3DSvg
+          discipline={discipline}
+          className="h-full w-full object-contain"
+        />
+      </div>
     </>
   );
 }

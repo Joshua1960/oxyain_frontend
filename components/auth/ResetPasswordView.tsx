@@ -204,7 +204,7 @@ export function ResetPasswordView({
           href="/auth?mode=signin"
           className="text-[13px] font-semibold text-[var(--ios-accent)] hover:underline"
         >
-          ← Back to Sign In
+          Back to Sign In
         </Link>
       </div>
     </div>
