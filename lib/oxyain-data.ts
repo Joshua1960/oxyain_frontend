@@ -5,7 +5,15 @@ export type GameCategory =
   | "Memory"
   | "Science"
   | "Word"
-  | "Geography";
+  | "Geography"
+  | "Spatial"
+  | "Abstract"
+  | "Chimp"
+  | "Reaction"
+  | "Attention"
+  | "Spatial 3D"
+  | "Grid Logic"
+  | "Decision";
 
 export type GameEngineType =
   | "math-sprint"
@@ -17,9 +25,20 @@ export type GameEngineType =
   | "backward-span"
   | "letter-memory"
   | "number-analogies"
-  | "digit-span"
   | "odd-one-out"
-  | "missing-operator";
+  | "mental-rotation"
+  | "abstract-matrices"
+  | "chimp-test"
+  | "reaction-speed"
+  | "stroop-focus"
+  | "verbal-analogies"
+  | "mechanical-aptitude"
+  | "cube-folding"
+  | "calcudoku-grid"
+  | "balloon-risk"
+  | "skyscrapers"
+  | "peek-decision"
+  | "paper-folding";
 
 export interface QuizQuestion {
   id: string;
@@ -97,10 +116,6 @@ export function getGameGroup(
   return game.mode === "Quests" ? "subject" : "logic-memory";
 }
 
-export function isGameGroup(value: unknown): value is GameGroup {
-  return value === "racing" || value === "logic-memory" || value === "subject";
-}
-
 export interface SubjectDiscipline {
   id: string;
   slug: string;
@@ -114,18 +129,6 @@ export interface SubjectDiscipline {
   keyTopics: string[];
 }
 
-export interface CognitivePillar {
-  id: string;
-  label: string;
-  shortLabel: string;
-  metric: string;
-  description: string;
-  capsuleHeightClass: string;
-  capsuleOffsetClass: string;
-  gameSlug: string;
-  iconImage?: string;
-}
-
 export interface FanDeckCard {
   id: string;
   title: string;
@@ -133,6 +136,7 @@ export interface FanDeckCard {
   tagline: string;
   stat: string;
   iconImage: string;
+  href: string;
 }
 
 export interface DailyChallenge {
@@ -583,23 +587,6 @@ export const OXYAIN_GAMES: OxyainGame[] = [
     skills: ["Analogical Logic", "Rule Induction", "Number Sense"],
   },
   {
-    slug: "digit-span",
-    title: "Digit Span",
-    subtitle: "Forward number recall",
-    category: "Memory",
-    mode: "Arcade",
-    difficulty: "Beginner",
-    playersOnline: 0,
-    xpReward: 175,
-    durationLabel: "3 min",
-    rating: "4.9",
-    coverImage: "/images/subjects/memory.jpg",
-    engineType: "digit-span",
-    description:
-      "Memorize flashing number sequences and enter them back in exact forward order.",
-    skills: ["Short-Term Memory", "Attention Span", "Recall"],
-  },
-  {
     slug: "odd-one-out",
     title: "Odd One Out",
     subtitle: "Numerical classification",
@@ -617,218 +604,348 @@ export const OXYAIN_GAMES: OxyainGame[] = [
     skills: ["Classification", "Prime & Factor Logic", "Deduction"],
   },
   {
-    slug: "missing-operator",
-    title: "Missing Operator",
-    subtitle: "Arithmetic reflex puzzle",
-    category: "Math",
+    slug: "mental-rotation",
+    title: "Mental Rotation",
+    subtitle: "2D shape orientation match",
+    category: "Spatial",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 190,
+    durationLabel: "2.5 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/logic.jpg",
+    engineType: "mental-rotation",
+    description:
+      "Mentally rotate asymmetric block figures to spot the single true rotated match among mirrored distractors.",
+    skills: ["Spatial Reasoning", "Mental Imagery", "Accuracy"],
+  },
+  {
+    slug: "abstract-matrices",
+    title: "Abstract Matrices",
+    subtitle: "Non-verbal pattern grids",
+    category: "Abstract",
+    mode: "Arcade",
+    difficulty: "Master",
+    playersOnline: 0,
+    xpReward: 210,
+    durationLabel: "3 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/logic.jpg",
+    engineType: "abstract-matrices",
+    description:
+      "Decode 3×3 geometric shape matrices tracking rotation, shape cycles, and fill rules to pick the missing tile.",
+    skills: ["Fluid Reasoning", "Visual Induction", "Pattern Logic"],
+  },
+  {
+    slug: "chimp-test",
+    title: "Chimp Memory Test",
+    subtitle: "Flash-mask number order",
+    category: "Chimp",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 200,
+    durationLabel: "2 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/memory.jpg",
+    engineType: "chimp-test",
+    description:
+      "Numbers appear briefly on a grid. Once you tap 1, the rest hide—recall 2 onward in exact ascending order.",
+    skills: ["Photographic Recall", "Spatial Span", "Speed"],
+  },
+  {
+    slug: "reaction-speed",
+    title: "Reaction Speed",
+    subtitle: "Millisecond latency test",
+    category: "Reaction",
     mode: "Arcade",
     difficulty: "Beginner",
     playersOnline: 0,
-    xpReward: 165,
-    durationLabel: "2 min",
+    xpReward: 160,
+    durationLabel: "1 min",
+    rating: "4.8",
+    coverImage: "/images/icons/speed-3d.jpg",
+    engineType: "reaction-speed",
+    description:
+      "Wait for the emerald GO signal and tap immediately across 5 trials to measure your average reaction speed.",
+    skills: ["Reaction Time", "Alertness", "Motor Speed"],
+  },
+  {
+    slug: "stroop-focus",
+    title: "Stroop Color Focus",
+    subtitle: "Selective attention drill",
+    category: "Attention",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 185,
+    durationLabel: "90 sec",
+    rating: "4.9",
+    coverImage: "/images/subjects/memory.jpg",
+    engineType: "stroop-focus",
+    description:
+      "Ignore the written word and tap the matching INK COLOR before the countdown runs out on each round.",
+    skills: ["Cognitive Control", "Inhibition", "Focus"],
+  },
+  {
+    slug: "verbal-analogies",
+    title: "Verbal Analogies",
+    subtitle: "Word logic & synonyms",
+    category: "Word",
+    mode: "Quests",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 180,
+    durationLabel: "3 min",
+    rating: "4.8",
+    coverImage: "/images/subjects/languages.jpg",
+    engineType: "verbal-analogies",
+    description:
+      "Solve A : B :: C : ? word analogies, synonyms, antonyms, and functional relationships across 10 rapid rounds.",
+    skills: ["Verbal Reasoning", "Vocabulary", "Inference"],
+  },
+  {
+    slug: "mechanical-aptitude",
+    title: "Mechanical Aptitude",
+    subtitle: "Gears, levers & circuits",
+    category: "Science",
+    mode: "Quests",
+    difficulty: "Master",
+    playersOnline: 0,
+    xpReward: 215,
+    durationLabel: "3.5 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/science.jpg",
+    engineType: "mechanical-aptitude",
+    description:
+      "Analyze visual diagrams of meshed gears, levers, pulleys, springs, and circuits to predict physical behavior.",
+    skills: ["Physical Intuition", "Engineering Logic", "Systems"],
+  },
+  {
+    slug: "cube-folding",
+    title: "Cube Folding 3D",
+    subtitle: "Net-to-cube visualization",
+    category: "Spatial 3D",
+    mode: "Arcade",
+    difficulty: "Master",
+    playersOnline: 0,
+    xpReward: 210,
+    durationLabel: "3 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/logic.jpg",
+    engineType: "cube-folding",
+    description:
+      "Study unfolded 2D cube nets and determine which colored symbol folds directly opposite the highlighted face.",
+    skills: ["3D Visualization", "Spatial Folding", "Geometry"],
+  },
+  {
+    slug: "calcudoku-grid",
+    title: "Calcudoku Grid",
+    subtitle: "Arithmetic cage sudoku",
+    category: "Grid Logic",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 205,
+    durationLabel: "3 min",
     rating: "4.9",
     coverImage: "/images/subjects/math.jpg",
-    engineType: "missing-operator",
+    engineType: "calcudoku-grid",
     description:
-      "Pick the exact operator (+, −, ×, ÷) that completes each equation accurately.",
-    skills: ["Mental Arithmetic", "Processing Speed", "Accuracy"],
+      "Fill a 3×3 grid with 1–3 once per row and column while satisfying every arithmetic cage target.",
+    skills: ["Deductive Logic", "Mental Math", "Constraint Solving"],
+  },
+  {
+    slug: "balloon-risk",
+    title: "Balloon Risk Edge",
+    subtitle: "Risk-reward calibration",
+    category: "Decision",
+    mode: "Arcade",
+    difficulty: "Beginner",
+    playersOnline: 0,
+    xpReward: 175,
+    durationLabel: "2 min",
+    rating: "4.8",
+    coverImage: "/images/icons/play-3d.jpg",
+    engineType: "balloon-risk",
+    description:
+      "Inflate each balloon for +15 points per pump, and bank your pot before it pops across 8 risk trials.",
+    skills: ["Decision Making", "Risk Calibration", "Probability"],
+  },
+  {
+    slug: "skyscrapers",
+    title: "Skyscrapers",
+    subtitle: "4×4 visibility tower logic",
+    category: "Grid Logic",
+    mode: "Arcade",
+    difficulty: "Master",
+    playersOnline: 0,
+    xpReward: 220,
+    durationLabel: "3.5 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/logic.jpg",
+    engineType: "skyscrapers",
+    description:
+      "Place tower heights 1–4 once per row and column so every edge clue matches the number of visible skyscrapers.",
+    skills: ["Deductive Logic", "Spatial Planning", "Constraint Solving"],
+  },
+  {
+    slug: "peek-decision",
+    title: "Peek",
+    subtitle: "Evidence & risk balance",
+    category: "Decision",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 195,
+    durationLabel: "2.5 min",
+    rating: "4.9",
+    coverImage: "/images/icons/play-3d.jpg",
+    engineType: "peek-decision",
+    description:
+      "Open clue boxes at a point cost to infer whether the hidden machine favors amber or cyan before making your call.",
+    skills: ["Bayesian Reasoning", "Decision Under Uncertainty", "Calibration"],
+  },
+  {
+    slug: "paper-folding",
+    title: "Paper Folding",
+    subtitle: "Fold & punch symmetry",
+    category: "Spatial 3D",
+    mode: "Arcade",
+    difficulty: "Challenger",
+    playersOnline: 0,
+    xpReward: 205,
+    durationLabel: "3 min",
+    rating: "4.9",
+    coverImage: "/images/subjects/logic.jpg",
+    engineType: "paper-folding",
+    description:
+      "Visualize folding a square sheet, punching holes through the layers, and picking the exact unfolded hole pattern.",
+    skills: ["Spatial Folding", "Mirror Symmetry", "Visualization"],
   },
 ];
 
 export const SUBJECT_DISCIPLINES: SubjectDiscipline[] = [
   {
-    id: "math",
-    slug: "mathematics",
-    name: "Mathematics",
-    tagline: "Mental speed, geometry, and algebraic fluency.",
-    image: "/images/subjects/math.jpg",
-    modulesCount: 24,
-    learnersCount: "14.2k active",
-    formats: ["Speed Sprint", "Grid Duel", "Arcade"],
-    featuredGameSlug: "number-rush",
-    keyTopics: ["Arithmetic", "Number Theory", "Algebra", "Probability"],
-  },
-  {
-    id: "science",
-    slug: "science-lab",
-    name: "Science & Physics",
-    tagline: "Astrophysics, mechanics, and biology made interactive.",
+    id: "quantum-quiz",
+    slug: "quantum-quiz",
+    name: "Quantum Quiz",
+    tagline: "Science · Physics, space & biology",
     image: "/images/subjects/science.jpg",
-    modulesCount: 19,
-    learnersCount: "9.8k active",
-    formats: ["Lab Quiz", "Concept Match", "Timed Quest"],
+    modulesCount: 4,
+    learnersCount: "Science",
+    formats: ["Quiz Arena", "4 min"],
     featuredGameSlug: "quantum-quiz",
-    keyTopics: ["Mechanics", "Astronomy", "Biology", "Elements"],
+    keyTopics: ["Physics", "Space", "Biology", "Chemistry"],
   },
   {
-    id: "memory",
-    slug: "memory-cognition",
-    name: "Memory & Focus",
-    tagline: "Working memory matrices and sustained attention.",
-    image: "/images/subjects/memory.jpg",
-    modulesCount: 16,
-    learnersCount: "11.6k active",
-    formats: ["Matrix Recall", "Sequence Pulse", "Focus"],
-    featuredGameSlug: "recall-grid",
-    keyTopics: ["Spatial Matrix", "Recall Span", "Focus", "Speed"],
+    id: "mechanical-aptitude",
+    slug: "mechanical-aptitude",
+    name: "Mechanical Aptitude",
+    tagline: "Science · Gears, levers & pulleys",
+    image: "/images/icons/speed-3d.jpg",
+    modulesCount: 8,
+    learnersCount: "Science",
+    formats: ["Visual Quiz", "3.5 min"],
+    featuredGameSlug: "mechanical-aptitude",
+    keyTopics: ["Gears", "Levers", "Pulleys", "Forces"],
   },
   {
-    id: "logic",
-    slug: "logic-computation",
-    name: "Logic & Coding",
-    tagline: "Deduction grids, binary math, and structured reasoning.",
-    image: "/images/subjects/logic.jpg",
-    modulesCount: 21,
-    learnersCount: "8.9k active",
-    formats: ["Deduction Grid", "Boolean Arena", "Sequence"],
-    featuredGameSlug: "code-breaker",
-    keyTopics: ["Boolean Logic", "Sequences", "Binary", "Graphs"],
-  },
-  {
-    id: "languages",
-    slug: "languages-vocabulary",
-    name: "Languages",
-    tagline: "Word roots, clear expression, and reading precision.",
+    id: "lexicon-duel",
+    slug: "lexicon-duel",
+    name: "Lexicon Duel",
+    tagline: "Word · Vocabulary & word roots",
     image: "/images/subjects/languages.jpg",
-    modulesCount: 18,
-    learnersCount: "7.4k active",
-    formats: ["Word Duel", "Root Match", "Blitz"],
+    modulesCount: 3,
+    learnersCount: "Word",
+    formats: ["Quiz Arena", "3 min"],
     featuredGameSlug: "lexicon-duel",
-    keyTopics: ["Etymology", "Vocabulary", "Syntax", "Analogies"],
+    keyTopics: ["Word Roots", "Synonyms", "Meaning", "Clarity"],
   },
   {
-    id: "geography",
-    slug: "world-geography",
-    name: "World & History",
-    tagline: "Capitals, cultures, and historical milestones.",
+    id: "verbal-analogies",
+    slug: "verbal-analogies",
+    name: "Verbal Analogies",
+    tagline: "Word · Word pairs & relationships",
+    image: "/images/subjects/logic.jpg",
+    modulesCount: 10,
+    learnersCount: "Word",
+    formats: ["Analogies", "3 min"],
+    featuredGameSlug: "verbal-analogies",
+    keyTopics: ["Analogies", "Opposites", "Functions", "Logic"],
+  },
+  {
+    id: "geo-atlas-sprint",
+    slug: "geo-atlas-sprint",
+    name: "Geo Atlas",
+    tagline: "Geography · Capitals & world facts",
     image: "/images/subjects/geography.jpg",
-    modulesCount: 15,
-    learnersCount: "6.2k active",
-    formats: ["Atlas Sprint", "Timelines", "Trivia"],
+    modulesCount: 4,
+    learnersCount: "Geography",
+    formats: ["Quiz Arena", "4 min"],
     featuredGameSlug: "geo-atlas-sprint",
-    keyTopics: ["Capitals", "Heritage", "Earth Systems", "Timelines"],
-  },
-];
-
-export const COGNITIVE_PILLARS: CognitivePillar[] = [
-  {
-    id: "logic",
-    label: "Logic",
-    shortLabel: "Logic",
-    metric: "94% accuracy",
-    description: "Solve pattern sequences and Boolean puzzles under time pressure.",
-    capsuleHeightClass: "h-[200px] sm:h-[300px] lg:h-[340px]",
-    capsuleOffsetClass: "lg:translate-y-8",
-    gameSlug: "code-breaker",
-    iconImage: "/images/subjects/logic.jpg",
+    keyTopics: ["Capitals", "Continents", "Landmarks", "Regions"],
   },
   {
-    id: "speed",
-    label: "Speed",
-    shortLabel: "Speed",
-    metric: "420ms reflex",
-    description: "Build fast pattern recognition and mental agility.",
-    capsuleHeightClass: "h-[255px] sm:h-[380px] lg:h-[430px]",
-    capsuleOffsetClass: "lg:-translate-y-6",
-    gameSlug: "number-rush",
-    iconImage: "/images/icons/speed-3d.jpg",
-  },
-  {
-    id: "memory",
-    label: "Memory",
-    shortLabel: "Memory",
-    metric: "8-node span",
-    description: "Expand spatial recall with Recall Grid sequences.",
-    capsuleHeightClass: "h-[220px] sm:h-[330px] lg:h-[370px]",
-    capsuleOffsetClass: "lg:translate-y-5",
-    gameSlug: "recall-grid",
-    iconImage: "/images/subjects/memory.jpg",
-  },
-  {
-    id: "math",
-    label: "Math",
-    shortLabel: "Math",
-    metric: "3.2× combo",
-    description: "Turn arithmetic and algebra drills into fast arcade streaks.",
-    capsuleHeightClass: "h-[285px] sm:h-[430px] lg:h-[490px]",
-    capsuleOffsetClass: "lg:-translate-y-2",
-    gameSlug: "algebra-velocity",
-    iconImage: "/images/subjects/math.jpg",
-  },
-  {
-    id: "science",
-    label: "Science",
-    shortLabel: "Science",
-    metric: "24 quests",
-    description: "Explore physics, space, and biology through quick rounds.",
-    capsuleHeightClass: "h-[255px] sm:h-[385px] lg:h-[435px]",
-    capsuleOffsetClass: "lg:-translate-y-5",
-    gameSlug: "quantum-quiz",
-    iconImage: "/images/subjects/science.jpg",
-  },
-  {
-    id: "language",
-    label: "Words",
-    shortLabel: "Words",
-    metric: "1,400+ roots",
-    description: "Sharpen vocabulary precision and reading comprehension.",
-    capsuleHeightClass: "h-[225px] sm:h-[335px] lg:h-[375px]",
-    capsuleOffsetClass: "lg:translate-y-10",
-    gameSlug: "lexicon-duel",
-    iconImage: "/images/subjects/languages.jpg",
-  },
-  {
-    id: "focus",
-    label: "Focus",
-    shortLabel: "Focus",
-    metric: "Ad-free",
-    description: "Strengthen sustained attention with distraction-free rounds.",
-    capsuleHeightClass: "h-[205px] sm:h-[315px] lg:h-[355px]",
-    capsuleOffsetClass: "lg:-translate-y-7",
-    gameSlug: "recall-grid",
+    id: "algebra-velocity",
+    slug: "algebra-velocity",
+    name: "Algebra Velocity",
+    tagline: "Math · Rapid equation sprints",
+    image: "/images/subjects/math.jpg",
+    modulesCount: 90,
+    learnersCount: "Math",
+    formats: ["Math Sprint", "90 sec"],
+    featuredGameSlug: "algebra-velocity",
+    keyTopics: ["Equations", "Arithmetic", "Speed", "Streaks"],
   },
 ];
 
 export const FAN_DECK_CARDS: FanDeckCard[] = [
   {
-    id: "fan-logic",
-    title: "Logic",
-    category: "Logic",
-    tagline: "Deductive sequences and puzzles",
-    stat: "12 levels",
-    iconImage: "/images/subjects/logic.jpg",
-  },
-  {
-    id: "fan-math",
-    title: "Math",
-    category: "Math",
-    tagline: "Rapid arithmetic and combos",
-    stat: "8.4k active",
-    iconImage: "/images/subjects/math.jpg",
-  },
-  {
-    id: "fan-memory",
-    title: "Memory",
-    category: "Memory",
-    tagline: "Spatial recall and pattern grids",
-    stat: "Featured",
-    iconImage: "/images/subjects/memory.jpg",
-  },
-  {
-    id: "fan-science",
-    title: "Science",
+    id: "fan-racing",
+    title: "3D Racing",
     category: "Science",
-    tagline: "Physics, space, and biology",
-    stat: "19 quests",
-    iconImage: "/images/subjects/science.jpg",
+    tagline: "Car Racing, Sprints & Bike Racing",
+    stat: "3 Arenas",
+    iconImage: "/images/icons/play-3d.jpg",
+    href: "/play",
   },
   {
-    id: "fan-word",
-    title: "Words",
-    category: "Word",
-    tagline: "Word roots and verbal clarity",
-    stat: "Daily duel",
-    iconImage: "/images/subjects/languages.jpg",
+    id: "fan-logic",
+    title: "Logic & Memory",
+    category: "Logic",
+    tagline: "Recall Grid, Number Series, Skyscrapers & more",
+    stat: "20 Games",
+    iconImage: "/images/subjects/logic.jpg",
+    href: "/games/logic-memory",
+  },
+  {
+    id: "fan-subjects",
+    title: "Subject Quests",
+    category: "Science",
+    tagline: "Science, Word, Geography & Math quests",
+    stat: "6 Quests",
+    iconImage: "/images/subjects/science.jpg",
+    href: "/games/subject",
+  },
+  {
+    id: "fan-speed",
+    title: "Speed & Focus",
+    category: "Math",
+    tagline: "Number Rush, Reaction Speed & Stroop Focus",
+    stat: "Timed Drills",
+    iconImage: "/images/icons/speed-3d.jpg",
+    href: "/games/number-rush",
+  },
+  {
+    id: "fan-spatial",
+    title: "Visual & 3D",
+    category: "Spatial",
+    tagline: "Mental Rotation, Cube Folding & Paper Folding",
+    stat: "Spatial Puzzles",
+    iconImage: "/images/subjects/memory.jpg",
+    href: "/games/mental-rotation",
   },
 ];
 

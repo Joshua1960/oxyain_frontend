@@ -206,7 +206,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
       </aside>
 
       {/* Main Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col pb-[calc(92px+env(safe-area-inset-bottom))] lg:pb-10">
+      <div className="flex-1 min-w-0 flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-10">
         {/* Minimal Mobile & Tablet Brand Header (Logo + theme toggle; bottom tab bar handles nav) */}
         <header className="lg:hidden sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[var(--ios-bg-app)]/85 backdrop-blur-2xl border-b border-[var(--ios-separator)]">
           <div className="mx-auto max-w-[1220px] ios-px-responsive h-14 flex items-center justify-between gap-3">
@@ -302,7 +302,7 @@ export function DashboardShell({ children }: DashboardShellProps) {
           )}
 
         {/* Main View Content */}
-        <main className="ios-type-scale flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive pt-6 pb-5 sm:pt-8 sm:pb-7">
+        <main className="ios-type-scale flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive pt-5 pb-6 sm:pt-8 sm:pb-8">
           {children}
         </main>
       </div>

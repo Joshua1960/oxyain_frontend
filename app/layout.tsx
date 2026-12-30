@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import "@fontsource/anton/400.css";
 import "./globals.css";
 import { OxyainProvider } from "@/components/providers/OxyainProvider";
-import { SpotlightSheet } from "@/components/navigation/SpotlightSheet";
+import { PwaManager } from "@/components/pwa/PwaManager";
 
 const plusJakartaSans = localFont({
   src: [
@@ -29,14 +29,36 @@ export const metadata: Metadata = {
   },
   description:
     "Oxyain combines education and gaming into an engaging, competitive brain-training experience across core subjects.",
+  applicationName: "OXYAIN",
+  appleWebApp: {
+    capable: true,
+    title: "OXYAIN",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+    date: false,
+    email: false,
+    address: false,
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f5f8" },
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
@@ -51,7 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col font-sans antialiased selection:bg-[#FFA365]/30 selection:text-white">
         <OxyainProvider>
           {children}
-          <SpotlightSheet />
+          <PwaManager />
         </OxyainProvider>
       </body>
     </html>

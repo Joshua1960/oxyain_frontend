@@ -1,5 +1,49 @@
 import type { NextConfig } from "next";
 
+const isProd = process.env.NODE_ENV === "production";
+
+function resolveApiOrigin(): string | null {
+  const raw = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (isProd && parsed.protocol !== "https:") return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+const apiOrigin = resolveApiOrigin();
+const scriptSrc = isProd
+  ? "script-src 'self' 'unsafe-inline'"
+  : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+
+const connectSources = [
+  "'self'",
+  "blob:",
+  "data:",
+  "https:",
+  "wss:",
+  ...(apiOrigin ? [apiOrigin] : []),
+  ...(!isProd ? ["http://localhost:8000", "ws://localhost:8000"] : []),
+];
+
+const cspDirectives = [
+  "default-src 'self'",
+  scriptSrc,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  `connect-src ${Array.from(new Set(connectSources)).join(" ")}`,
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  ...(isProd ? ["upgrade-insecure-requests"] : []),
+].join("; ");
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
@@ -48,6 +92,19 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "Service-Worker-Allowed",
+            value: "/",
+          },
+        ],
+      },
+      {
         source: "/models/:path*",
         headers: [
           {
@@ -73,8 +130,7 @@ const nextConfig: NextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: data: https: wss: http://localhost:8000; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+            value: cspDirectives,
           },
         ],
       },

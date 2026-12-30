@@ -4,25 +4,24 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   SFChartBarIcon,
-  SFCheckSealIcon,
   SFStarIcon,
   SFTrophyIcon,
 } from "@/components/icons/SFSymbols";
 
 const LEADERBOARD_DATA = {
   friends: [
-    { name: "Alex", xp: "2,450", initials: "A", accent: true },
-    { name: "Emma", xp: "1,980", initials: "E", accent: false },
-    { name: "Noah", xp: "1,760", initials: "N", accent: true },
-    { name: "Lily", xp: "1,420", initials: "L", accent: false },
-    { name: "Ethan", xp: "1,230", initials: "E", accent: false },
+    { name: "Alex", xp: "245", initials: "A", accent: true },
+    { name: "Emma", xp: "198", initials: "E", accent: false },
+    { name: "Noah", xp: "176", initials: "N", accent: true },
+    { name: "Lily", xp: "142", initials: "L", accent: false },
+    { name: "Ethan", xp: "123", initials: "E", accent: false },
   ],
   global: [
-    { name: "Zara", xp: "14,820", initials: "Z", accent: true },
-    { name: "Tobi", xp: "13,940", initials: "T", accent: false },
-    { name: "Maya", xp: "12,610", initials: "M", accent: true },
-    { name: "Liam", xp: "11,480", initials: "L", accent: false },
-    { name: "Amira", xp: "10,950", initials: "A", accent: false },
+    { name: "Zara", xp: "842", initials: "Z", accent: true },
+    { name: "Tobi", xp: "790", initials: "T", accent: false },
+    { name: "Maya", xp: "725", initials: "M", accent: true },
+    { name: "Liam", xp: "680", initials: "L", accent: false },
+    { name: "Amira", xp: "615", initials: "A", accent: false },
   ],
 } as const;
 
@@ -36,51 +35,59 @@ const RANK_PILL_STYLES = [
 
 const MIND_LENSES = [
   {
-    id: "reflex",
-    label: "Reflex",
-    headline: "Faster Calculation Speed",
-    summary: "Short timed rounds sharpen split-second mental recall.",
+    id: "racing",
+    label: "3D Race",
+    headline: "3D Racing Arenas",
+    summary:
+      "Race cars, sprinters, and superbikes by answering fast across STEM, words, and general knowledge.",
     rings: [
-      { label: "Speed", pct: 94, color: "#FFA365" },
-      { label: "Focus", pct: 86, color: "#FFFFFF" },
-      { label: "Accuracy", pct: 91, color: "rgba(255,163,101,0.5)" },
+      { label: "Car", pct: 94, color: "#FFA365" },
+      { label: "Sprint", pct: 88, color: "#FFFFFF" },
+      { label: "Bike", pct: 91, color: "rgba(255,163,101,0.5)" },
     ],
-    delta: "+18% this week",
+    delta: "3 Arenas",
+    centerStat: "3",
+    centerLabel: "Arenas",
   },
   {
-    id: "recall",
-    label: "Recall",
-    headline: "Deeper Spatial Memory",
-    summary: "Progressive pattern sequences expand working memory span.",
+    id: "logic",
+    label: "Logic",
+    headline: "20 Brain Drills",
+    summary:
+      "Short, randomized puzzles covering memory grids, sequences, rotation, focus, and risk decisions.",
     rings: [
       { label: "Memory", pct: 92, color: "#FFA365" },
-      { label: "Retention", pct: 89, color: "#FFFFFF" },
-      { label: "Calm", pct: 84, color: "rgba(255,163,101,0.5)" },
+      { label: "Spatial", pct: 87, color: "#FFFFFF" },
+      { label: "Speed", pct: 95, color: "rgba(255,163,101,0.5)" },
     ],
-    delta: "8-node span",
+    delta: "20 Games",
+    centerStat: "20",
+    centerLabel: "Games",
   },
   {
-    id: "reason",
-    label: "Reasoning",
-    headline: "Structured Problem Solving",
-    summary: "Deduction grids and science puzzles build analytical clarity.",
+    id: "subjects",
+    label: "Subjects",
+    headline: "6 Subject Quests",
+    summary:
+      "Core Science, Word, Geography, and Math quests built for quick mobile rounds and replayability.",
     rings: [
-      { label: "Logic", pct: 96, color: "#FFA365" },
-      { label: "STEM", pct: 88, color: "#FFFFFF" },
-      { label: "Streak", pct: 90, color: "rgba(255,163,101,0.5)" },
+      { label: "Science", pct: 90, color: "#FFA365" },
+      { label: "Word", pct: 86, color: "#FFFFFF" },
+      { label: "Math", pct: 93, color: "rgba(255,163,101,0.5)" },
     ],
-    delta: "12-day streak",
+    delta: "6 Quests",
+    centerStat: "6",
+    centerLabel: "Quests",
   },
 ];
 
 export function CognitiveLabSection() {
   const [boardTab, setBoardTab] = useState<"friends" | "global">("friends");
-  const [lensId, setLensId] = useState("reflex");
-  const [warmupAnswer, setWarmupAnswer] = useState<number | null>(null);
+  const [lensId, setLensId] = useState("racing");
 
   const activeLens =
     MIND_LENSES.find((l) => l.id === lensId) ?? MIND_LENSES[0];
-  const entries = LEADERBOARD_DATA[boardTab];
+  const entries = LEADERBOARD_DATA[boardTab].slice(0, 3);
 
   return (
     <section
@@ -103,8 +110,8 @@ export function CognitiveLabSection() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left: Leaderboard Card (Strict 3-colour palette: #FFA365 / #000000 / #FFFFFF) */}
         <article className="lg:col-span-6 rounded-[28px] overflow-hidden border border-white/[0.1] bg-[#0A0A0B]/95 md:bg-[#0A0A0B]/92 md:backdrop-blur-md flex flex-col">
-          {/* Primary #FFA365 Curved-Wave Header */}
-          <div className="relative overflow-hidden bg-[#FFA365] px-5 pt-5 pb-8 sm:px-6 sm:pt-6 sm:pb-9 text-[#000000]">
+          {/* Primary #FFA365 Curved-Wave Header (Compact) */}
+          <div className="relative overflow-hidden bg-[#FFA365] px-5 pt-4 pb-6 sm:px-6 sm:pt-4 sm:pb-7 text-[#000000]">
             <svg
               aria-hidden="true"
               viewBox="0 0 420 180"
@@ -123,7 +130,7 @@ export function CognitiveLabSection() {
               />
             </svg>
 
-            <div className="relative z-10 flex items-center justify-between gap-2 mb-3">
+            <div className="relative z-10 flex items-center justify-between gap-2 mb-2">
               <span className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#000000]/80">
                 Leaderboard
               </span>
@@ -133,286 +140,217 @@ export function CognitiveLabSection() {
             </div>
 
             <div className="relative z-10 flex items-center justify-between gap-3">
-              <div className="space-y-1.5">
-                <h3 className="font-poster uppercase text-[2rem] sm:text-[2.45rem] leading-[0.94] text-[#000000]">
-                  YOU&apos;RE
-                  <br />
-                  AMAZING!
-                </h3>
-                <p className="text-[13px] sm:text-[14px] font-medium text-[#000000]/80">
-                  Keep learning and climb higher!
-                </p>
-              </div>
+              <h3 className="font-poster uppercase text-[1.625rem] sm:text-[1.875rem] leading-[0.95] text-[#000000]">
+                YOU&apos;RE AMAZING!
+              </h3>
 
               <span
                 aria-hidden="true"
-                className="inline-flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-[22px] bg-[#000000]/12 text-[#000000]"
+                className="inline-flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-[18px] bg-[#000000]/12 text-[#000000]"
               >
-                <SFTrophyIcon className="w-9 h-9 sm:w-11 sm:h-11" />
+                <SFTrophyIcon className="w-6 h-6 sm:w-7 sm:h-7" />
               </span>
             </div>
           </div>
 
           {/* Overlapping Rounded Black Sheet Body */}
-          <div className="relative z-10 -mt-4 flex-1 rounded-t-[24px] bg-[#0A0A0B] px-5 pt-5 pb-5 space-y-3.5 flex flex-col">
-            {/* Friends | Global Segmented Toggle */}
-            <div
-              role="tablist"
-              aria-label="Leaderboard scope"
-              className="grid grid-cols-2 rounded-full bg-white/[0.06] border border-white/[0.08] p-1"
-            >
-              {(["friends", "global"] as const).map((tab) => {
-                const active = boardTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setBoardTab(tab)}
-                    className={`min-h-[40px] rounded-full text-[13px] font-semibold capitalize whitespace-nowrap transition-colors cursor-pointer ${
-                      active
-                        ? "bg-[#FFA365] text-[#000000]"
-                        : "text-white/65 hover:text-white"
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* 5 Ranked Scholar Rows */}
-            <ol className="space-y-2 flex-1">
-              {entries.map((entry, idx) => (
-                <li
-                  key={`${boardTab}-${entry.name}`}
-                  className={`flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 border transition-colors ${
-                    idx === 0
-                      ? "bg-[#FFA365]/12 border-[#FFA365]/35"
-                      : "bg-white/[0.04] border-white/[0.08]"
-                  }`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`h-7 w-7 shrink-0 rounded-full text-[12px] font-extrabold inline-flex items-center justify-center tabular-nums ${
-                        RANK_PILL_STYLES[idx] ?? RANK_PILL_STYLES[4]
-                      }`}
-                    >
-                      {idx + 1}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`h-8 w-8 shrink-0 rounded-full font-extrabold text-[13px] inline-flex items-center justify-center ${
-                        entry.accent
-                          ? "bg-[#FFA365] text-[#000000]"
-                          : "bg-white/15 text-white"
-                      }`}
-                    >
-                      {entry.initials}
-                    </span>
-                    <span className="text-[14px] font-bold text-white truncate">
-                      {entry.name}
-                    </span>
-                  </div>
-
-                  <span className="inline-flex items-center gap-1.5 text-[14px] font-extrabold tabular-nums text-white shrink-0">
-                    {entry.xp}
-                    <SFStarIcon className="w-4 h-4 text-[#FFA365]" />
-                  </span>
-                </li>
-              ))}
-            </ol>
-
-            <div className="pt-1 space-y-2 text-center">
-              <Link
-                href="/dashboard"
-                className="oxyain-btn-primary ios-touch w-full min-h-[48px] text-[0.9375rem]"
-              >
-                <SFChartBarIcon className="w-4 h-4" />
-                <span>Keep Learning</span>
-              </Link>
-              <p className="text-[12px] text-white/50">
-                Complete more challenges to climb the leaderboard!
-              </p>
-            </div>
-          </div>
-        </article>
-
-        {/* Right: Stacked Mind Rings + Interactive Quick Warmup */}
-        <div className="lg:col-span-6 flex flex-col gap-5">
-          {/* Mind Rings Card */}
-          <div className="flex-1 rounded-[28px] bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] p-5 sm:p-6 flex flex-col justify-between gap-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="text-[12px] font-semibold text-[#FFA365]">
-                  {activeLens.delta}
-                </span>
-                <h3 className="text-[20px] sm:text-[22px] font-bold tracking-tight text-white mt-0.5">
-                  {activeLens.headline}
-                </h3>
-              </div>
-
+          <div className="relative z-10 -mt-3.5 flex-1 rounded-t-[24px] bg-[#0A0A0B] px-5 pt-4 pb-5 flex flex-col justify-between gap-3.5">
+            <div className="space-y-3">
+              {/* Friends | Global Segmented Toggle */}
               <div
                 role="tablist"
-                aria-label="Cognitive lens"
-                className="grid grid-cols-3 rounded-full bg-white/[0.06] border border-white/[0.08] p-1"
+                aria-label="Leaderboard scope"
+                className="grid grid-cols-2 rounded-full bg-white/[0.06] border border-white/[0.08] p-1"
               >
-                {MIND_LENSES.map((lens) => {
-                  const active = lens.id === lensId;
+                {(["friends", "global"] as const).map((tab) => {
+                  const active = boardTab === tab;
                   return (
                     <button
-                      key={lens.id}
+                      key={tab}
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => setLensId(lens.id)}
-                      className={`relative px-2.5 sm:px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap rounded-full cursor-pointer transition-colors min-h-[44px] ${
+                      onClick={() => setBoardTab(tab)}
+                      className={`min-h-[40px] rounded-full text-[13px] font-semibold capitalize whitespace-nowrap transition-colors cursor-pointer ${
                         active
                           ? "bg-[#FFA365] text-[#000000]"
                           : "text-white/65 hover:text-white"
                       }`}
                     >
-                      {lens.label}
+                      {tab === "friends" ? "Friend Groups" : "Global"}
                     </button>
                   );
                 })}
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center">
-              <div className="relative mx-auto w-[156px] h-[156px] sm:w-[172px] sm:h-[172px] flex items-center justify-center">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 200 200"
-                  className="w-full h-full -rotate-90"
-                >
-                  {activeLens.rings.map((ring, idx) => {
-                    const radius = 82 - idx * 21;
-                    const circumference = 2 * Math.PI * radius;
-                    const targetOffset =
-                      circumference - (ring.pct / 100) * circumference;
-
-                    return (
-                      <g key={ring.label}>
-                        <circle
-                          cx="100"
-                          cy="100"
-                          r={radius}
-                          fill="none"
-                          stroke="rgba(255,255,255,0.08)"
-                          strokeWidth="13"
-                        />
-                        <circle
-                          cx="100"
-                          cy="100"
-                          r={radius}
-                          fill="none"
-                          stroke={ring.color}
-                          strokeWidth="13"
-                          strokeLinecap="round"
-                          strokeDasharray={circumference}
-                          strokeDashoffset={targetOffset}
-                          className="transition-[stroke-dashoffset] duration-700 ios-spring"
-                        />
-                      </g>
-                    );
-                  })}
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
-                    Index
-                  </span>
-                  <span className="text-[24px] font-extrabold tracking-tight text-white tabular-nums">
-                    136
-                  </span>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-[13px] sm:text-[14px] leading-relaxed text-white/65">
-                  {activeLens.summary}
-                </p>
-
-                <div className="space-y-2">
-                  {activeLens.rings.map((ring) => (
-                    <div
-                      key={ring.label}
-                      className="flex items-center justify-between rounded-xl bg-white/[0.04] border border-white/[0.08] px-3.5 py-2"
-                    >
-                      <span className="flex items-center gap-2 text-[13px] font-semibold text-white">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: ring.color }}
-                        />
-                        {ring.label}
+              {/* Top 3 Ranked Scholar Rows */}
+              <ol className="space-y-2">
+                {entries.map((entry, idx) => (
+                  <li
+                    key={`${boardTab}-${entry.name}`}
+                    className={`flex items-center justify-between gap-3 rounded-2xl px-3.5 py-2 border transition-colors ${
+                      idx === 0
+                        ? "bg-[#FFA365]/12 border-[#FFA365]/35"
+                        : "bg-white/[0.04] border-white/[0.08]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`h-7 w-7 shrink-0 rounded-full text-[12px] font-extrabold inline-flex items-center justify-center tabular-nums ${
+                          RANK_PILL_STYLES[idx] ?? RANK_PILL_STYLES[4]
+                        }`}
+                      >
+                        {idx + 1}
                       </span>
-                      <span className="text-[13px] font-bold tabular-nums text-white/85">
-                        {ring.pct}%
+                      <span
+                        aria-hidden="true"
+                        className={`h-8 w-8 shrink-0 rounded-full font-extrabold text-[13px] inline-flex items-center justify-center ${
+                          entry.accent
+                            ? "bg-[#FFA365] text-[#000000]"
+                            : "bg-white/15 text-white"
+                        }`}
+                      >
+                        {entry.initials}
+                      </span>
+                      <span className="text-[14px] font-bold text-white truncate">
+                        {entry.name}
                       </span>
                     </div>
-                  ))}
-                </div>
-              </div>
+
+                    <span className="inline-flex items-center gap-1.5 text-[14px] font-extrabold tabular-nums text-white shrink-0">
+                      {entry.xp}
+                      <SFStarIcon className="w-4 h-4 text-[#FFA365]" />
+                    </span>
+                  </li>
+                ))}
+              </ol>
             </div>
+
+            <Link
+              href="/challenges"
+              className="oxyain-btn-primary ios-touch w-full min-h-[46px] text-[0.9375rem]"
+            >
+              <SFChartBarIcon className="w-4 h-4" />
+              <span>View Challenges</span>
+            </Link>
           </div>
+        </article>
 
-          {/* Interactive Quick Warmup */}
-          <div className="rounded-[28px] bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/88 md:backdrop-blur-md border border-white/[0.12] p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[12px] font-bold uppercase tracking-wider text-[#FFA365]">
-                Quick Warmup
+        {/* Right: Equal-Height Game Hubs Rings Card */}
+        <article className="lg:col-span-6 rounded-[28px] bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="text-[12px] font-semibold text-[#FFA365]">
+                {activeLens.delta}
               </span>
-              <Link
-                href="/dashboard"
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#FFA365] hover:underline whitespace-nowrap"
-              >
-                <span>Open Dashboard</span>
-              </Link>
+              <h3 className="text-[20px] sm:text-[22px] font-bold tracking-tight text-white mt-0.5">
+                {activeLens.headline}
+              </h3>
             </div>
 
-            <p className="text-[20px] sm:text-[22px] font-extrabold tracking-tight text-white font-mono">
-              14 × 6 − 9 = ?
-            </p>
-
-            <div className="grid grid-cols-3 gap-2.5">
-              {[73, 75, 79].map((val) => {
-                const isChosen = warmupAnswer === val;
-                const isCorrect = val === 75;
-                let style =
-                  "bg-white/[0.07] border-white/[0.12] text-white hover:bg-white/[0.14]";
-                if (warmupAnswer !== null) {
-                  if (isCorrect) {
-                    style = "bg-[#FFA365] border-[#FFA365] text-[#000000]";
-                  } else if (isChosen) {
-                    style = "bg-white/18 border-white/50 text-white";
-                  }
-                }
+            <div
+              role="tablist"
+              aria-label="Cognitive lens"
+              className="grid grid-cols-3 rounded-full bg-white/[0.06] border border-white/[0.08] p-1"
+            >
+              {MIND_LENSES.map((lens) => {
+                const active = lens.id === lensId;
                 return (
                   <button
-                    key={val}
+                    key={lens.id}
                     type="button"
-                    onClick={() => setWarmupAnswer(val)}
-                    className={`ios-touch rounded-xl border font-mono font-bold text-[16px] transition-all active:scale-95 cursor-pointer ${style}`}
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setLensId(lens.id)}
+                    className={`relative px-2.5 sm:px-3.5 py-1.5 text-[12px] font-semibold whitespace-nowrap rounded-full cursor-pointer transition-colors min-h-[44px] ${
+                      active
+                        ? "bg-[#FFA365] text-[#000000]"
+                        : "text-white/65 hover:text-white"
+                    }`}
                   >
-                    {val}
+                    {lens.label}
                   </button>
                 );
               })}
             </div>
-
-            {warmupAnswer !== null && (
-              <p className="text-[12px] text-white/75 flex items-center gap-1.5">
-                <SFCheckSealIcon className="w-4 h-4 text-[#FFA365] shrink-0" />
-                <span>
-                  {warmupAnswer === 75
-                    ? "Spot on! 14 × 6 = 84, minus 9 = 75."
-                    : "Close — 14 × 6 = 84, and 84 − 9 = 75."}
-                </span>
-              </p>
-            )}
           </div>
-        </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center flex-1">
+            <div className="relative mx-auto w-[156px] h-[156px] sm:w-[172px] sm:h-[172px] flex items-center justify-center">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 200 200"
+                className="w-full h-full -rotate-90"
+              >
+                {activeLens.rings.map((ring, idx) => {
+                  const radius = 82 - idx * 21;
+                  const circumference = 2 * Math.PI * radius;
+                  const targetOffset =
+                    circumference - (ring.pct / 100) * circumference;
+
+                  return (
+                    <g key={ring.label}>
+                      <circle
+                        cx="100"
+                        cy="100"
+                        r={radius}
+                        fill="none"
+                        stroke="rgba(255,255,255,0.08)"
+                        strokeWidth="13"
+                      />
+                      <circle
+                        cx="100"
+                        cy="100"
+                        r={radius}
+                        fill="none"
+                        stroke={ring.color}
+                        strokeWidth="13"
+                        strokeLinecap="round"
+                        strokeDasharray={circumference}
+                        strokeDashoffset={targetOffset}
+                        className="transition-[stroke-dashoffset] duration-700 ios-spring"
+                      />
+                    </g>
+                  );
+                })}
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                  {activeLens.centerLabel}
+                </span>
+                <span className="text-[24px] font-extrabold tracking-tight text-white tabular-nums">
+                  {activeLens.centerStat}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <p className="text-[13px] sm:text-[14px] leading-relaxed text-white/65">
+                {activeLens.summary}
+              </p>
+
+              <div className="space-y-2">
+                {activeLens.rings.map((ring) => (
+                  <div
+                    key={ring.label}
+                    className="flex items-center justify-between rounded-xl bg-white/[0.04] border border-white/[0.08] px-3.5 py-2"
+                  >
+                    <span className="flex items-center gap-2 text-[13px] font-semibold text-white">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: ring.color }}
+                      />
+                      {ring.label}
+                    </span>
+                    <span className="text-[13px] font-bold tabular-nums text-white/85">
+                      {ring.pct}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </article>
       </div>
     </section>
   );

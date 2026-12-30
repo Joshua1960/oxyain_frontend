@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   DAILY_CHALLENGES,
+  getGameGroup,
   OXYAIN_GAMES,
   SCHOLAR_LEADERBOARD,
   type LeaderboardScholar,
@@ -146,7 +147,7 @@ const FEATURED_LOGIC_CARDS = [
 ];
 
 export function DashboardView() {
-  const { user, claimedChallenges, claimChallenge, setSpotlightOpen } =
+  const { user, claimedChallenges, claimChallenge } =
     useOxyain();
   const [query, setQuery] = useState("");
   const [scholars, setScholars] = useState<LeaderboardScholar[]>([]);
@@ -203,7 +204,7 @@ export function DashboardView() {
   }, [query]);
 
   return (
-    <div className="space-y-6 pb-4">
+    <div className="space-y-6 sm:space-y-7 pb-6">
       {/* ==================== TOP HEADER + SEARCH ==================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
@@ -233,16 +234,6 @@ export function DashboardView() {
             aria-label="Search games"
             className="w-full bg-transparent text-[0.9375rem] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none"
           />
-          {!query && (
-            <button
-              type="button"
-              onClick={() => setSpotlightOpen(true)}
-              aria-label="Open Spotlight Search"
-              className="hidden md:inline-flex items-center rounded-md bg-[var(--ios-elevated-secondary)] px-2 py-0.5 text-[0.6875rem] font-mono font-semibold text-[var(--ios-label-tertiary)] hover:text-[var(--ios-label)] shrink-0 cursor-pointer"
-            >
-              ⌘K
-            </button>
-          )}
         </label>
       </div>
 
@@ -377,9 +368,9 @@ export function DashboardView() {
             <Link
               key={sport.id}
               href={sport.href}
-              className={`group relative overflow-hidden rounded-[14px] min-h-[154px] sm:min-h-[168px] p-5 flex flex-col justify-center border border-white/10 transition-transform duration-200 ios-spring hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${sport.gradientClass}`}
+              className={`group relative overflow-hidden rounded-[14px] min-h-[148px] sm:min-h-[168px] p-4 sm:p-5 flex flex-col justify-center border border-white/10 transition-transform duration-200 ios-spring hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${sport.gradientClass}`}
             >
-              <div className="relative z-10 max-w-[60%] space-y-1.5">
+              <div className="relative z-10 max-w-[64%] space-y-1.5">
                 <h3 className="font-display text-[1.375rem] sm:text-[1.5rem] font-bold tracking-tight text-white leading-tight">
                   {sport.title}
                 </h3>
@@ -406,11 +397,11 @@ export function DashboardView() {
             href="/games/logic-memory"
             className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
           >
-            <span>See all 12</span>
+            <span>See all {OXYAIN_GAMES.filter((g) => getGameGroup(g) === "logic-memory").length}</span>
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {FEATURED_LOGIC_CARDS.map((card) => (
             <Link
               key={card.slug}

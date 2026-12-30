@@ -7,116 +7,215 @@ export interface GameInstructionSpec {
 
 export const LOGIC_MEMORY_INSTRUCTIONS: Record<string, GameInstructionSpec> = {
   "code-breaker": {
-    badge: "Deductive Logic",
+    badge: "Puzzle Quiz",
     steps: [
-      "Read each logic, binary, or number-sequence puzzle carefully and evaluate the four choices.",
-      "Select the single valid conclusion or next value to build your accuracy streak and score multiplier.",
-      "Clear all puzzles in the session to earn XP and climb the leaderboard.",
+      "Read the short puzzle or number pattern on the screen.",
+      "Pick the one answer out of four that fits the rule.",
+      "Finish all questions in a row to earn your score and XP.",
     ],
-    tip: "Eliminate impossible choices first—binary place values (16, 8, 4, 2, 1) and step differences reveal most answers fast.",
+    tip: "Cross out answers that clearly don't fit first—it makes the right one jump out.",
   },
   "number-rush": {
-    badge: "60s Speed Sprint",
+    badge: "60s Quick Math",
     steps: [
-      "Solve rapid addition, subtraction, and multiplication prompts as fast as you can before the timer runs out.",
-      "Tap the correct answer to chain streaks and boost your score multiplier on consecutive hits.",
-      "Finish all rounds before the countdown expires to save your best score and XP.",
+      "A simple math sum pops up—solve it before the clock runs out.",
+      "Tap the right answer quickly to keep your streak going for extra points.",
+      "Answer as many as you can until the timer hits zero.",
     ],
-    tip: "Check the last digit first on multiplications to spot the right answer in under a second.",
+    tip: "For multiplying, just check the last digit first—you can often spot the right answer right away.",
   },
   "recall-grid": {
-    badge: "100 Levels · 1 Mistake",
+    badge: "Up to 100 Levels",
     steps: [
-      "Watch closely as randomized tiles flash on the grid (starting at 3×3 and expanding to 4×4 as you advance).",
-      "Once the flash ends, tap every highlighted tile from memory to clear the level.",
-      "Climb all the way to Level 100—be careful, because one wrong tile ends the run immediately.",
+      "Watch which squares light up on the grid before they turn off.",
+      "Tap those exact same squares from memory.",
+      "Each round adds more squares—be careful, one wrong tap ends the game.",
     ],
-    tip: "Group lit tiles into simple shapes (an L, triangle, or diagonal) instead of memorizing squares one by one.",
+    tip: "Picture the lit squares as a simple shape (like an L or a line) instead of memorizing them one by one.",
   },
   "letter-memory": {
-    badge: "3-Back · 2s Timeline",
+    badge: "Remember Last 3 Letters",
     steps: [
-      "Memorize the first 3 warm-up letters as they appear one by one (each letter stays visible for 2 seconds).",
-      "From the 4th letter onward, judge whether the new letter appeared among the last 3 letters shown before it.",
-      "Tap Yes (Match) or No (New) before the 2-second bar expires—each letter shifts the 3-letter window forward.",
+      "First, memorize the first 3 letters shown one at a time (each stays for 2 seconds).",
+      "From the 4th letter on, ask yourself: did I see this letter in the last 3 letters?",
+      "Tap Yes (Match) or No (New) before the 2-second bar runs out.",
     ],
-    tip: "Silently repeat only the latest 3 letters in order and drop the oldest one as soon as a new letter appears.",
+    tip: "Quietly repeat only the newest 3 letters in your head and forget the oldest one each time.",
     controlsHint: "Keyboard: Y = Yes · N = No · Space = Next",
   },
   "number-series": {
-    badge: "Easy · Med · Hard · Timed",
+    badge: "Find the Next Number",
     steps: [
-      "Pick Easy (15s), Intermediate (12s), or Hard (10s) to set puzzle difficulty and your countdown per question.",
-      "Analyze the randomized sequence to deduce the hidden rule—step shifts, ratios, squares, or alternating operations.",
-      "Select the missing next term before time runs out; a single mistake or timeout ends the game.",
+      "Pick Easy (15s), Medium (12s), or Hard (10s) to set how fast the clock runs.",
+      "Look at the row of numbers and spot how they change (like +2, ×3, or alternating jumps).",
+      "Tap the next number before time runs out—one wrong tap or timeout ends the game.",
     ],
-    tip: "Check differences between neighboring terms first—steadily growing steps usually point to quadratic or square rules.",
+    tip: "Find the gap between each pair of numbers next to each other. That usually reveals the trick fast.",
   },
   "numerical-matrix": {
-    badge: "3×3 Grid · Timed",
+    badge: "3×3 Number Grid",
     steps: [
-      "Choose Easy (20s), Intermediate (15s), or Hard (12s) to play randomized 3×3 number grids against the clock.",
-      "Examine the first two rows and columns to identify the shared addition, product, or multi-step algebraic rule.",
-      "Pick the missing bottom-right value before the timer expires—one wrong answer or timeout ends the run.",
+      "Choose Easy (20s), Medium (15s), or Hard (12s) before the round starts.",
+      "Look at the first two rows and columns to see how the numbers add up or multiply.",
+      "Tap the number that belongs in the bottom-right box before time runs out—one mistake ends the game.",
     ],
-    tip: "Test row sums first, then row products or column steps; the same rule holds consistently across every row or column.",
+    tip: "Try adding the numbers across each row first. If that doesn't match, try going down each column.",
   },
   "backward-span": {
-    badge: "Reverse Recall · 3 Lives",
+    badge: "Type It Backwards · 3 Lives",
     steps: [
-      "Choose Digits (0–9), Letters (A–Z), or Mixed mode, then watch the randomized sequence flash one item at a time.",
-      "When the prompt opens, type the entire sequence back in exact REVERSE order—from last shown to first.",
-      "Each correct round grows your span by 1; you have 3 lives before Game Over.",
+      "Pick Numbers, Letters, or Mixed, then watch them flash one at a time.",
+      "When it's your turn, type them BACKWARDS—starting with the last one shown and ending with the first.",
+      "Every right answer makes the list one item longer. You get 3 tries before Game Over.",
     ],
-    tip: "Visualize the items left-to-right as they appear, then read your mental strip back from right to left.",
-    controlsHint: "Keyboard: Type reversed sequence · Enter = Check Answer",
+    tip: "Imagine the items lined up from left to right as they flash, then read your line from right to left.",
+    controlsHint: "Keyboard: Type in reverse · Enter = Check Answer",
   },
   "number-analogies": {
-    badge: "8 Rounds · A : B :: C : ?",
+    badge: "8 Rounds · Match the Pair",
     steps: [
-      "Study the first number pair (A : B) to spot the mathematical relationship turning A into B.",
-      "Apply that exact same rule to C to solve the missing fourth value across 8 rounds.",
-      "Tap the correct choice from the four options to build streaks and boost your XP.",
+      "Look at the first pair of numbers (like 2 → 4) to see what changed.",
+      "Do that exact same thing to the third number to find the missing one.",
+      "Tap the right answer from the four choices to earn bonus points.",
     ],
-    tip: "Test simple rules first: multiplying, squaring, doubling plus an offset, or dividing evenly.",
-  },
-  "digit-span": {
-    badge: "Forward Recall · 3 Lives",
-    steps: [
-      "Watch each digit flash one by one on screen, starting at a 3-digit sequence.",
-      "Tap the numbers back in the exact same forward order using the on-screen 0–9 keypad.",
-      "Every cleared round adds one more digit to your span; you have 3 lives to set a new personal best.",
-    ],
-    tip: "Chunk longer numbers into pairs or triplets (like a phone number) to remember more digits effortlessly.",
+    tip: "Try the easy math moves first: doubling, adding a fixed amount, squaring, or dividing.",
   },
   "odd-one-out": {
-    badge: "8 Rounds · Classification",
+    badge: "8 Rounds · Spot the Odd One",
     steps: [
-      "Inspect the four numbers shown—three of them obey a shared mathematical property.",
-      "Spot the single outlier (such as a composite among primes, a non-square, or a non-multiple) and tap it.",
-      "Clear all 8 rounds with high accuracy and consecutive streaks to maximize your score.",
+      "Look at the four numbers—three of them share something in common.",
+      "Find the one number that doesn't belong with the other three and tap it.",
+      "Complete all 8 rounds with as few mistakes as possible.",
     ],
-    tip: "Run a quick mental check: primes vs. composites, perfect squares, shared multiples, and even vs. odd.",
+    tip: "Check simple groups first: even vs. odd, multiples of 3 or 5, or neat squares like 4, 9, 16.",
   },
-  "missing-operator": {
-    badge: "10 Rounds · Arithmetic",
+  "mental-rotation": {
+    badge: "8 Rounds · Spin the Shape",
     steps: [
-      "Read the incomplete equation showing two numbers and their target answer (for example, 8 ? 4 = 32).",
-      "Tap the exact operator (+, −, ×, or ÷) that makes the equation mathematically true.",
-      "Complete all 10 rounds accurately to chain streak bonuses and earn top XP.",
+      "Look closely at the main block shape at the top.",
+      "Imagine turning it around like a clock hand (quarter turn, half turn, or three-quarter turn)—do not flip it over.",
+      "Tap the one picture that is the exact same shape after turning.",
     ],
-    tip: "Compare the result to the first number: a much larger result usually means ×, while a smaller one points to − or ÷.",
+    tip: "Watch the longest side or a single sticking-out corner—flipped fakes will point the wrong way.",
+  },
+  "abstract-matrices": {
+    badge: "8 Rounds · Finish the Grid",
+    steps: [
+      "Look across the top two rows of shapes to see what changes from left to right.",
+      "Notice things like shape type, turning angle, number of dots, or shading.",
+      "Tap the tile that belongs in the empty bottom-right square.",
+    ],
+    tip: "Check one detail at a time—first the shape, then how many there are, then the shading.",
+  },
+  "chimp-test": {
+    badge: "Tap 1, 2, 3… · 3 Lives",
+    steps: [
+      "Numbers starting from 1 appear around the grid—take a moment to remember where they are.",
+      "As soon as you tap 1, all the other numbers hide behind blank squares.",
+      "Tap 2, 3, 4… in order from memory. Each cleared round adds one more number.",
+    ],
+    tip: "Trace the order with your eyes like a path (1 → 2 → 3 → 4) before you tap 1.",
+  },
+  "reaction-speed": {
+    badge: "5 Quick Taps",
+    steps: [
+      "Tap Start Trial and wait while the box stays yellow/orange.",
+      "Don't tap early! Wait until the box turns bright green.",
+      "The second it turns green and says GO, tap as fast as you can.",
+    ],
+    tip: "Keep your eyes on the middle of the box and hover your finger just above it.",
+  },
+  "stroop-focus": {
+    badge: "12 Rounds · Watch the Color",
+    steps: [
+      "A color word shows up painted in a different color (like the word RED painted in blue).",
+      "Ignore what the word says—tap the button for the COLOR the letters are painted in.",
+      "Beat the 3.5-second timer on each round to keep your streak alive.",
+    ],
+    tip: "Try not to read the word out loud—just glance at the paint color and tap fast.",
+  },
+  "verbal-analogies": {
+    badge: "10 Rounds · Word Pairs",
+    steps: [
+      "Read the first pair of words to see how they relate (for example, Hot is the opposite of Cold).",
+      "Match that exact same relationship to the next word.",
+      "Pick the best word out of the four choices.",
+    ],
+    tip: "Make a short sentence like 'A is the opposite of B' or 'A is used for B', then test each option.",
+  },
+  "mechanical-aptitude": {
+    badge: "8 Rounds · Everyday Physics",
+    steps: [
+      "Look at the simple picture of gears, seesaws, pulleys, or springs.",
+      "Figure out which way things will move or which side is heavier or easier to lift.",
+      "Tap your answer and read the quick explanation after each question.",
+    ],
+    tip: "Remember: two touching gears always spin in opposite directions, and a longer seesaw side lifts more easily.",
+  },
+  "cube-folding": {
+    badge: "8 Rounds · Fold the Box",
+    steps: [
+      "Look at the flat cutout made of 6 colored squares.",
+      "Imagine folding the sides up to turn it into a closed 3D cube box.",
+      "Tap the square that ends up straight across from the marked square.",
+    ],
+    tip: "On any straight row of three squares, the two outside ones always end up on opposite sides of the box.",
+  },
+  "calcudoku-grid": {
+    badge: "3×3 Number Puzzle",
+    steps: [
+      "Fill every square using only 1, 2, or 3—no number can repeat in the same row or column.",
+      "Each colored group shows a small goal, like '5+' (must add up to 5) or '2×' (must multiply to 2).",
+      "Tap a square to change it (1 → 2 → 3 → blank), then tap Check Grid when you're done.",
+    ],
+    tip: "Start with single-square groups or multiply groups first—they tell you the exact numbers right away.",
+  },
+  "balloon-risk": {
+    badge: "8 Balloons · Don't Pop It",
+    steps: [
+      "Tap Pump Balloon to make it bigger and earn +15 points for this round.",
+      "Every balloon pops at a surprise size—if it pops, you lose this balloon's points.",
+      "Tap Bank Points anytime to safely keep your points and move to the next balloon.",
+    ],
+    tip: "You don't need to push every balloon to the limit—banking steady points usually wins bigger.",
+  },
+  "skyscrapers": {
+    badge: "4×4 Tower Puzzle",
+    steps: [
+      "Put heights 1, 2, 3, and 4 in every row and column with no repeats.",
+      "The numbers outside the box show how many towers you can see from that side—taller towers hide shorter ones behind them.",
+      "Tap a square to cycle 1 → 2 → 3 → 4 → blank. Outside clues turn green when that line is right.",
+    ],
+    tip: "A clue of 4 always means 1–2–3–4 in order. A clue of 1 means the tallest tower (4) goes right next to it.",
+  },
+  "peek-decision": {
+    badge: "8 Rounds · Guess the Machine",
+    steps: [
+      "One hidden machine mostly drops Amber balls, the other mostly drops Cyan balls (65% vs 35%).",
+      "Tap Open Box (−10 pts) to peek at one ball and gather clues.",
+      "When you feel sure, pick Amber Machine or Cyan Machine—guessing right early wins more points.",
+    ],
+    tip: "One lucky ball can trick you! Checking 2 to 4 boxes usually gives you the safest guess.",
+  },
+  "paper-folding": {
+    badge: "8 Rounds · Fold & Punch",
+    steps: [
+      "Look at the picture showing how a square sheet of paper is folded.",
+      "Spot where the hole is punched on the folded piece.",
+      "Pick the unfolded sheet that shows where ALL the holes end up after you open it flat.",
+    ],
+    tip: "Unfold one crease at a time in your head and mirror every hole straight across the fold line.",
   },
 };
 
 const DEFAULT_INSTRUCTION_SPEC: GameInstructionSpec = {
   badge: "Quick Drill",
   steps: [
-    "Read each prompt carefully as soon as the round begins.",
-    "Choose the best answer quickly to build accuracy streaks and earn bonus XP.",
-    "Complete the session to save your score and track your progress.",
+    "Read the question on the screen when the round starts.",
+    "Pick the best answer quickly to build streaks and earn bonus points.",
+    "Finish the game to save your score and XP.",
   ],
-  tip: "Stay focused on accuracy first—speed naturally follows once you recognize the pattern.",
+  tip: "Go for the right answer first—you'll naturally get faster as you play.",
 };
 
 export function getLogicMemoryInstructions(slug: string): GameInstructionSpec {

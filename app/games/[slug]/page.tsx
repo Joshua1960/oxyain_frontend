@@ -61,7 +61,7 @@ export default async function GameDetailPage({
     return (
       <DashboardShell>
         <div className="max-w-3xl mx-auto space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex lg:hidden flex-wrap items-center justify-between gap-3">
             <Link
               href={groupMeta.href}
               className="ios-touch inline-flex items-center text-[0.9375rem] font-semibold text-[var(--ios-accent)] hover:opacity-80"
@@ -88,7 +88,17 @@ export default async function GameDetailPage({
           {groupId === "logic-memory" ? (
             <LogicMemoryGameFlow game={game} backHref={groupMeta.href} />
           ) : (
-            <PlayableGameArena game={game} autoStart exitHref={groupMeta.href} />
+            <div className="space-y-3">
+              <div className="flex items-center justify-start">
+                <Link
+                  href={groupMeta.href}
+                  className="ios-touch min-h-[44px] inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 text-[0.8125rem] font-semibold text-[var(--ios-label)] hover:border-[var(--ios-accent)]/60 whitespace-nowrap transition-colors"
+                >
+                  Exit to Subjects
+                </Link>
+              </div>
+              <PlayableGameArena game={game} autoStart exitHref={groupMeta.href} />
+            </div>
           )}
         </div>
       </DashboardShell>
@@ -99,7 +109,7 @@ export default async function GameDetailPage({
     <DashboardShell>
       <div className="space-y-6">
         {/* iOS Stack Navigation Row */}
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex lg:hidden items-center justify-between gap-3">
           <Link
             href={groupMeta.href}
             className="ios-touch inline-flex items-center text-[15px] font-semibold text-[var(--ios-accent)] hover:opacity-80"

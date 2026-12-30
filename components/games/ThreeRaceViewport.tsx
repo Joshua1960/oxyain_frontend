@@ -3,7 +3,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import type { MatchState, SportDiscipline } from "@/lib/game/rules";
-import { computeAdaptiveFov } from "@/lib/game/three-studio";
 import {
   createRacerModelInstance,
   getCachedRaceModel,
@@ -12,6 +11,12 @@ import {
   type CarRigHandles,
   type SprinterRigHandles,
 } from "@/lib/game/race-models";
+
+function computeAdaptiveFov(baseFov: number, aspect: number): number {
+  if (aspect >= 0.85) return baseFov;
+  const portraitDelta = Math.min(0.48, 0.85 - aspect);
+  return Math.min(76, baseFov + portraitDelta * 36);
+}
 
 interface ThreeRaceViewportProps {
   matchRef: React.MutableRefObject<MatchState | null>;

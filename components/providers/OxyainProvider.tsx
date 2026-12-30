@@ -15,6 +15,11 @@ import {
   profileApi,
   type AuthSnapshotResponse,
 } from "@/lib/api";
+import { sanitizeGameSessionInput } from "@/lib/validation";
+import {
+  enqueueOfflineSession,
+  flushOfflineSessions,
+} from "@/lib/pwa/offline-queue";
 
 export type ThemeMode = "dark" | "light";
 
@@ -65,8 +70,6 @@ interface OxyainContextValue {
   claimChallenge: (id: string, xpReward: number) => void;
   completedGames: string[];
   markGameCompleted: (slug: string) => void;
-  spotlightOpen: boolean;
-  setSpotlightOpen: (open: boolean) => void;
   highContrast: boolean;
   toggleHighContrast: () => void;
   streakFreezeEnabled: boolean;
@@ -100,7 +103,6 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
   const [authHydrated, setAuthHydrated] = useState<boolean>(false);
   const [claimedChallenges, setClaimedChallenges] = useState<string[]>([]);
   const [completedGames, setCompletedGames] = useState<string[]>([]);
-  const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [highContrast, setHighContrast] = useState(false);
   const [streakFreezeEnabled, setStreakFreezeEnabledState] = useState(true);
   const [dailyStudyLimitMins, setDailyStudyLimitMinsState] = useState(30);
@@ -291,22 +293,30 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
 
   const recordGameSession = useCallback(
     async (input: RecordGameSessionInput) => {
-      addXp(input.xpEarned);
-      markGameCompleted(input.slug);
+      const sanitized = sanitizeGameSessionInput(input);
+      if (!sanitized) return;
 
-      if (!offlineSimulated && user.isSignedIn) {
-        try {
-          const snapshot = await catalogApi.recordSession(input.slug, {
-            mode: input.mode ?? "game3d",
-            score: input.score,
-            bestStreak: input.bestStreak,
-            accuracy: input.accuracy,
-            xpEarned: input.xpEarned,
-          });
-          applySnapshot(snapshot);
-        } catch {
-          // Retain optimistic progress if offline
-        }
+      addXp(sanitized.xpEarned);
+      markGameCompleted(sanitized.slug);
+
+      if (!user.isSignedIn) return;
+
+      if (offlineSimulated || (typeof navigator !== "undefined" && !navigator.onLine)) {
+        enqueueOfflineSession(sanitized);
+        return;
+      }
+
+      try {
+        const snapshot = await catalogApi.recordSession(sanitized.slug, {
+          mode: sanitized.mode,
+          score: sanitized.score,
+          bestStreak: sanitized.bestStreak,
+          accuracy: sanitized.accuracy,
+          xpEarned: sanitized.xpEarned,
+        });
+        applySnapshot(snapshot);
+      } catch {
+        enqueueOfflineSession(sanitized);
       }
     },
     [addXp, applySnapshot, markGameCompleted, offlineSimulated, user.isSignedIn]
@@ -394,20 +404,31 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
     };
   }, [applySnapshot]);
 
-  // Global Cmd+K / Ctrl+K Spotlight listener
+  // Flush queued offline game sessions once signed in & back online
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setSpotlightOpen((prev) => !prev);
-      }
-      if (e.key === "Escape") {
-        setSpotlightOpen(false);
-      }
+    if (!user.isSignedIn || offlineSimulated || typeof window === "undefined") {
+      return;
+    }
+
+    const syncQueued = () => {
+      void flushOfflineSessions(async (session) => {
+        const snapshot = await catalogApi.recordSession(session.slug, {
+          mode: session.mode,
+          score: session.score,
+          bestStreak: session.bestStreak,
+          accuracy: session.accuracy,
+          xpEarned: session.xpEarned,
+        });
+        applySnapshot(snapshot);
+      });
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+
+    syncQueued();
+    window.addEventListener("online", syncQueued);
+    return () => {
+      window.removeEventListener("online", syncQueued);
+    };
+  }, [applySnapshot, offlineSimulated, user.isSignedIn]);
 
   const contextValue = useMemo<OxyainContextValue>(
     () => ({
@@ -430,8 +451,6 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
       claimChallenge,
       completedGames,
       markGameCompleted,
-      spotlightOpen,
-      setSpotlightOpen,
       highContrast,
       toggleHighContrast,
       streakFreezeEnabled,
@@ -461,7 +480,6 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
       claimChallenge,
       completedGames,
       markGameCompleted,
-      spotlightOpen,
       highContrast,
       toggleHighContrast,
       streakFreezeEnabled,

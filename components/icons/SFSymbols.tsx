@@ -42,48 +42,6 @@ export function SFGameControllerIcon({ className = "w-5 h-5" }: IconProps) {
   );
 }
 
-export function SFJoyConIcon({ className = "w-5 h-5" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <rect x="4" y="4" width="6.5" height="16" rx="3.25" />
-      <rect x="13.5" y="4" width="6.5" height="16" rx="3.25" />
-      <circle cx="7.25" cy="9" r="1.2" fill="currentColor" stroke="none" />
-      <circle cx="16.75" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
-      <circle cx="16.75" cy="9" r="0.85" fill="currentColor" stroke="none" />
-      <circle cx="7.25" cy="14.5" r="0.85" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
-export function SFJoystickIcon({ className = "w-5 h-5" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <circle cx="12" cy="6.5" r="3" />
-      <path d="M12 9.5v5" />
-      <rect x="4.5" y="14.5" width="15" height="5" rx="2" />
-      <circle cx="8" cy="17" r="0.9" fill="currentColor" stroke="none" />
-    </svg>
-  );
-}
-
 export function SFBooksIcon({ className = "w-5 h-5" }: IconProps) {
   return (
     <svg
@@ -213,23 +171,6 @@ export function SFSparklesIcon({ className = "w-5 h-5" }: IconProps) {
   );
 }
 
-export function SFChevronRightIcon({ className = "w-4 h-4" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="m9 6 6 6-6 6" />
-    </svg>
-  );
-}
-
 export function SFChevronLeftIcon({ className = "w-4 h-4" }: IconProps) {
   return (
     <svg
@@ -275,60 +216,6 @@ export function SFPlayIcon({ className = "w-5 h-5" }: IconProps) {
       className={className}
     >
       <path d="M7.5 5.6v12.8c0 .88.97 1.41 1.71.93l9.77-6.4a1.1 1.1 0 0 0 0-1.86L9.21 4.67a1.1 1.1 0 0 0-1.71.93Z" />
-    </svg>
-  );
-}
-
-export function SFAppleLogoIcon({ className = "w-5 h-5" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={className}
-    >
-      <path d="M16.52 12.65c-.03-2.66 2.18-3.95 2.28-4.01-1.24-1.81-3.17-2.06-3.85-2.09-1.62-.17-3.19.97-4.02.97-.83 0-2.1-.95-3.47-.92-1.77.03-3.41 1.05-4.32 2.64-1.86 3.21-.47 7.94 1.31 10.54.89 1.27 1.93 2.7 3.3 2.65 1.33-.05 1.84-.85 3.45-.85 1.61 0 2.08.85 3.47.82 1.44-.03 2.34-1.28 3.2-2.56 1.02-1.48 1.43-2.92 1.45-3-.03-.02-2.77-1.06-2.8-4.19ZM13.89 4.86c.73-.89 1.23-2.11 1.09-3.36-1.06.05-2.36.71-3.12 1.59-.67.77-1.26 2.03-1.11 3.22 1.19.09 2.41-.56 3.14-1.45Z" />
-    </svg>
-  );
-}
-
-export function SFGoogleIcon({ className = "w-5 h-5" }: IconProps) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={className}>
-      <path
-        fill="#EA4335"
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53Z"
-      />
-      <path
-        fill="#4285F4"
-        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23Z"
-      />
-    </svg>
-  );
-}
-
-export function SFFaceIdIcon({ className = "w-5 h-5" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M4 16v2a2 2 0 0 0 2 2h2M16 20h2a2 2 0 0 0 2-2v-2" />
-      <path d="M9 9.5v1.5M15 9.5v1.5M12 9.5v3.2a1 1 0 0 1-1 1M9 15.8a4.2 4.2 0 0 0 6 0" />
     </svg>
   );
 }
@@ -546,39 +433,6 @@ export function SFStarIcon({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
-export function SFArrowUpRightIcon({ className = "w-4 h-4" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M7 17 17 7M9 7h8v8" />
-    </svg>
-  );
-}
-
-export function SFMoreDotsIcon({ className = "w-5 h-5" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={className}
-    >
-      <circle cx="6" cy="12" r="1.6" />
-      <circle cx="12" cy="12" r="1.6" />
-      <circle cx="18" cy="12" r="1.6" />
-    </svg>
-  );
-}
-
-
 export function SFPauseIcon({ className = "w-5 h-5" }: IconProps) {
   return (
     <svg
@@ -708,24 +562,6 @@ export function SFChevronUpIcon({ className = "w-4 h-4" }: IconProps) {
       className={className}
     >
       <path d="m18 15-6-6-6 6" />
-    </svg>
-  );
-}
-
-export function SFArrowUpIcon({ className = "w-5 h-5" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M12 19V5" />
-      <path d="M6 11l6-6 6 6" />
     </svg>
   );
 }

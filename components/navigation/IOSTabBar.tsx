@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { triggerHaptic } from "@/lib/pwa/haptics";
 import {
   SFBoltIcon,
   SFBooksIcon,
@@ -26,7 +27,7 @@ export function IOSTabBar({ hideAt = "lg" }: { hideAt?: "md" | "lg" }) {
   return (
     <nav
       aria-label="Primary Bottom Navigation"
-      className={`${hideClass} fixed inset-x-0 bottom-0 z-40 pointer-events-none px-3.5 pb-[calc(10px+env(safe-area-inset-bottom))]`}
+      className={`${hideClass} fixed inset-x-0 bottom-0 z-40 pointer-events-none px-[max(8vw,env(safe-area-inset-left))] sm:px-5 pb-[calc(10px+env(safe-area-inset-bottom))]`}
     >
       <div className="pointer-events-auto mx-auto max-w-[440px] ios-tab-bar rounded-[26px] px-1.5 py-1.5 flex items-center justify-around gap-0.5">
         {TAB_ITEMS.map(({ href, label, Icon }) => {
@@ -36,6 +37,7 @@ export function IOSTabBar({ hideAt = "lg" }: { hideAt?: "md" | "lg" }) {
             <Link
               key={href}
               href={href}
+              onClick={() => triggerHaptic("light")}
               aria-current={isActive ? "page" : undefined}
               className={`min-h-[44px] flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 rounded-[20px] px-1 py-1 transition-all duration-200 ios-spring active:scale-95 ${
                 isActive

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { OxyainGame } from "@/lib/oxyain-data";
 import { getLogicMemoryInstructions } from "@/lib/game/instructions";
 import { PlayableGameArena } from "@/components/games/PlayableGameArena";
@@ -26,6 +27,7 @@ export function LogicMemoryGameFlow({
   game,
   backHref,
 }: LogicMemoryGameFlowProps) {
+  const router = useRouter();
   const [showRules, setShowRules] = useState(true);
   const [hasStarted, setHasStarted] = useState(false);
   const spec = getLogicMemoryInstructions(game.slug);
@@ -36,9 +38,8 @@ export function LogicMemoryGameFlow({
   }, []);
 
   const handleArenaExit = useCallback(() => {
-    setHasStarted(false);
-    setShowRules(true);
-  }, []);
+    router.push(backHref);
+  }, [backHref, router]);
 
   useEffect(() => {
     if (!showRules) return;
@@ -63,7 +64,14 @@ export function LogicMemoryGameFlow({
     <>
       {/* Underlying Game Arena (mounted only after modal dismissal so timers wait) */}
       <div className="space-y-3">
-        <div className="flex justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href={backHref}
+            className="ios-touch min-h-[44px] inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 text-[0.8125rem] font-semibold text-[var(--ios-label)] hover:border-[var(--ios-accent)]/60 whitespace-nowrap transition-colors"
+          >
+            Exit to Games
+          </Link>
+
           <button
             type="button"
             onClick={() => setShowRules(true)}
@@ -75,7 +83,12 @@ export function LogicMemoryGameFlow({
         </div>
 
         {hasStarted ? (
-          <PlayableGameArena game={game} autoStart onExit={handleArenaExit} />
+          <PlayableGameArena
+            game={game}
+            autoStart
+            onExit={handleArenaExit}
+            exitHref={backHref}
+          />
         ) : (
           <div
             aria-hidden="true"
@@ -90,9 +103,9 @@ export function LogicMemoryGameFlow({
           role="dialog"
           aria-modal="true"
           aria-labelledby="quick-rules-title"
-          className="fixed inset-0 lg:left-[var(--oxyain-sidebar-w,244px)] z-40 flex items-center justify-center p-4 sm:p-6 bg-[#000000]/88 backdrop-blur-md animate-[oxyain-fade_180ms_ease-out]"
+          className="fixed inset-0 lg:left-[var(--oxyain-sidebar-w,244px)] z-40 flex items-center justify-center px-[8vw] py-4 sm:p-6 bg-[#000000]/88 backdrop-blur-md animate-[oxyain-fade_180ms_ease-out]"
         >
-          <div className="w-full max-w-[336px] sm:max-w-[760px] lg:max-w-[840px] max-h-[68dvh] sm:max-h-[75dvh] flex flex-col overflow-hidden rounded-[22px] sm:rounded-[28px] bg-[#000000] border border-white/[0.12] text-white">
+          <div className="w-full max-w-[380px] sm:max-w-[760px] lg:max-w-[840px] max-h-[68dvh] sm:max-h-[75dvh] flex flex-col overflow-hidden rounded-[22px] sm:rounded-[28px] bg-[#000000] border border-white/[0.12] text-white">
             {/* Organic-Vector Playful Hero Header */}
             <div className="shrink-0 relative overflow-hidden bg-[linear-gradient(135deg,#FFB885_0%,#FFA365_55%,#E68647_100%)] px-4 pt-3 pb-5 sm:px-7 sm:pt-4 sm:pb-8 text-[#0B0D12]">
               <svg

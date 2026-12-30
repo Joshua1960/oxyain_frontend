@@ -73,7 +73,7 @@ export function LandingView() {
             </div>
           </div>
 
-          {/* Right: Dots + Signup pill */}
+          {/* Right: Dots + Get Started pill */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <div
               aria-hidden="true"
@@ -86,9 +86,9 @@ export function LandingView() {
 
             <Link
               href={user.isSignedIn ? "/dashboard" : "/auth?mode=signup"}
-              className="inline-flex items-center justify-center rounded-full bg-white hover:bg-white/90 text-[#000000] font-semibold text-[12px] sm:text-[13px] px-3 xs:px-4 min-h-[44px] sm:min-h-[40px] transition-transform active:scale-95 whitespace-nowrap"
+              className="inline-flex items-center justify-center rounded-full bg-white hover:bg-white/90 text-[#000000] font-semibold text-[12px] sm:text-[13px] px-3.5 xs:px-4 min-h-[44px] sm:min-h-[40px] transition-transform active:scale-95 whitespace-nowrap"
             >
-              {user.isSignedIn ? `Lv.${user.level}` : "Signup"}
+              {user.isSignedIn ? `Lv.${user.level}` : "Get Started"}
             </Link>
           </div>
         </div>
@@ -98,10 +98,10 @@ export function LandingView() {
         {/* ==================== HERO SECTION (Ref Phone 1) ==================== */}
         <section className="relative overflow-hidden pt-10 sm:pt-14 pb-10 sm:pb-16">
           <div className="relative z-10 mx-auto max-w-[1200px] ios-px-responsive text-center">
-            <h1 className="font-poster uppercase tracking-[0.02em] leading-[0.86] text-[clamp(3.35rem,16vw,10.5rem)] text-white transition-all duration-500">
+            <h1 className="font-poster uppercase tracking-[0.02em] leading-[0.86] text-[clamp(2.75rem,13.2vw,10.5rem)] text-white transition-all duration-500">
               FUN GAMES
             </h1>
-            <p className="font-poster uppercase tracking-[0.03em] leading-[0.94] text-[clamp(2rem,9.2vw,5.6rem)] text-white/92 mt-2 sm:mt-2.5">
+            <p className="font-poster uppercase tracking-[0.03em] leading-[0.94] text-[clamp(1.65rem,7.8vw,5.6rem)] text-white/92 mt-2 sm:mt-2.5">
               EDUCATIVE MIND
             </p>
 
@@ -194,10 +194,10 @@ export function LandingView() {
                   <span className="h-2 w-2 rounded-full bg-[#FFA365] shrink-0" />
                   <span className="truncate">
                     {selectedHeroCard === "left"
-                      ? "Car Racing · Scale Up Your Speed"
+                      ? "Car Racing · Answer Fast to Boost"
                       : selectedHeroCard === "right"
-                        ? "Bike Racing · Lean & Boost"
-                        : "Sprints · Test Your Reflexes"}
+                        ? "Bike Racing · Lean & Win Streaks"
+                        : "Sprints · 3D Track Reflex Race"}
                   </span>
                 </Link>
               </div>
@@ -309,7 +309,7 @@ export function LandingView() {
             </div>
 
             <Link
-              href={`/games?category=${encodeURIComponent(activeFanCard.category)}`}
+              href={activeFanCard.href}
               className="oxyain-btn-primary ios-touch px-9 min-h-[48px] text-[0.9375rem]"
             >
               <span>Play {activeFanCard.title}</span>
@@ -333,36 +333,83 @@ export function LandingView() {
               href="/games/subject"
               className="text-[13px] font-semibold text-[#FFA365] hover:underline py-2 whitespace-nowrap"
             >
-              All Subjects
+              All {SUBJECT_DISCIPLINES.length} Subjects
             </Link>
           </div>
 
-          <div className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1">
+          <div className="flex gap-3 sm:gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-[8vw] pb-1">
             {SUBJECT_DISCIPLINES.map((sub) => (
               <Link
                 key={sub.id}
                 href={`/games/${sub.featuredGameSlug}`}
-                className="group snap-start shrink-0 w-[160px] xs:w-[178px] sm:w-[204px] rounded-[22px] bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] overflow-hidden hover:border-[#FFA365]/50 transition-colors"
+                className="group snap-start shrink-0 w-[164px] xs:w-[182px] sm:w-[208px] rounded-[22px] bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] overflow-hidden hover:border-[#FFA365]/50 transition-colors"
               >
-                <div className="relative aspect-square w-full bg-[#000000] overflow-hidden">
-                  <Image
-                    src={sub.image}
-                    alt={`${sub.name} 3D artwork`}
-                    fill
-                    sizes="(max-width: 640px) 180px, 210px"
-                    className="object-cover transition-transform duration-500 ios-spring group-hover:scale-105"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0C0C0E] to-transparent"
-                  />
+                <div className="relative aspect-[5/4] w-full bg-[#141416] flex items-center justify-center p-5 border-b border-white/[0.06]">
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-[#000000]/80 border border-white/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FFA365]">
+                    {sub.learnersCount}
+                  </span>
+                  <div className="mt-3 transition-transform duration-300 ios-spring group-hover:scale-105">
+                    {sub.id === "quantum-quiz" && (
+                      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-16 h-16 sm:w-20 sm:h-20">
+                        <ellipse cx="60" cy="60" rx="46" ry="17" fill="none" stroke="#FFFFFF" strokeWidth="5" />
+                        <ellipse cx="60" cy="60" rx="46" ry="17" fill="none" stroke="#FFA365" strokeWidth="5" transform="rotate(60 60 60)" />
+                        <ellipse cx="60" cy="60" rx="46" ry="17" fill="none" stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="5" transform="rotate(-60 60 60)" />
+                        <circle cx="60" cy="60" r="10" fill="#FFA365" />
+                      </svg>
+                    )}
+                    {sub.id === "mechanical-aptitude" && (
+                      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-16 h-16 sm:w-20 sm:h-20">
+                        <circle cx="44" cy="54" r="24" fill="#000000" stroke="#FFA365" strokeWidth="6" strokeDasharray="10 5" />
+                        <circle cx="44" cy="54" r="8" fill="#FFA365" />
+                        <circle cx="84" cy="74" r="18" fill="#000000" stroke="#FFFFFF" strokeWidth="5" strokeDasharray="8 5" />
+                        <circle cx="84" cy="74" r="6" fill="#FFFFFF" />
+                      </svg>
+                    )}
+                    {sub.id === "lexicon-duel" && (
+                      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-16 h-16 sm:w-20 sm:h-20">
+                        <path d="M18 34 C34 26, 48 28, 60 38 L60 92 C48 84, 34 82, 18 88 Z" fill="#FFFFFF" fillOpacity="0.14" stroke="#FFFFFF" strokeWidth="4.5" strokeLinejoin="round" />
+                        <path d="M102 34 C86 26, 72 28, 60 38 L60 92 C72 84, 86 82, 102 88 Z" fill="#FFA365" fillOpacity="0.2" stroke="#FFA365" strokeWidth="4.5" strokeLinejoin="round" />
+                        <path d="M30 50 H48 M30 64 H48" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" />
+                        <path d="M72 50 H90 M72 64 H84" stroke="#FFA365" strokeWidth="4" strokeLinecap="round" />
+                      </svg>
+                    )}
+                    {sub.id === "verbal-analogies" && (
+                      <div aria-hidden="true" className="flex flex-col items-center justify-center gap-2 font-mono font-extrabold">
+                        <span className="rounded-xl bg-white/12 border border-white/25 px-3.5 py-1 text-[15px] text-white">
+                          A : B
+                        </span>
+                        <span className="rounded-xl bg-[#FFA365] px-3.5 py-1 text-[15px] text-[#000000]">
+                          C : ?
+                        </span>
+                      </div>
+                    )}
+                    {sub.id === "geo-atlas-sprint" && (
+                      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-16 h-16 sm:w-20 sm:h-20">
+                        <circle cx="60" cy="60" r="42" fill="#000000" stroke="#FFFFFF" strokeWidth="4.5" />
+                        <ellipse cx="60" cy="60" rx="20" ry="42" fill="none" stroke="#FFA365" strokeWidth="4" />
+                        <path d="M18 60 H102" stroke="#FFFFFF" strokeOpacity="0.65" strokeWidth="3.5" />
+                        <path d="M24 41 Q60 50 96 41" fill="none" stroke="#FFA365" strokeWidth="3.5" />
+                        <path d="M24 79 Q60 70 96 79" fill="none" stroke="#FFFFFF" strokeOpacity="0.65" strokeWidth="3.5" />
+                      </svg>
+                    )}
+                    {sub.id === "algebra-velocity" && (
+                      <div aria-hidden="true" className="rounded-2xl bg-[#000000] border-2 border-[#FFA365]/65 px-4 py-3 text-center font-mono">
+                        <p className="text-[18px] sm:text-[20px] font-extrabold leading-none text-white">
+                          x² + y
+                        </p>
+                        <p className="mt-1.5 text-[14px] font-bold leading-none text-[#FFA365]">
+                          = 12
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div className="px-3.5 pb-3.5 pt-1">
+                <div className="px-3.5 py-3">
                   <p className="text-[14px] font-bold text-white truncate">
                     {sub.name}
                   </p>
-                  <p className="text-[12px] text-white/55 truncate">
-                    {sub.modulesCount} modules
+                  <p className="text-[12px] text-white/55 truncate mt-0.5">
+                    {sub.formats[1] ?? sub.tagline}
                   </p>
                 </div>
               </Link>
@@ -379,11 +426,14 @@ export function LandingView() {
               aria-label="Footer links"
               className="flex flex-wrap items-center justify-center sm:justify-start gap-x-6 gap-y-2 text-[13px] text-white/70"
             >
-              <Link href="/about" className="hover:text-white py-1">
-                Contact
+              <Link href="/play" className="hover:text-white py-1">
+                3D Racing
               </Link>
-              <Link href="/about#terms" className="hover:text-white py-1">
-                Terms and Conditions
+              <Link href="/games/logic-memory" className="hover:text-white py-1">
+                Logic &amp; Memory
+              </Link>
+              <Link href="/games/subject" className="hover:text-white py-1">
+                Subjects
               </Link>
               <Link href="/challenges" className="hover:text-white py-1">
                 Challenges
@@ -394,24 +444,28 @@ export function LandingView() {
               {[
                 {
                   label: "TikTok",
+                  href: "/play",
                   path: "M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5",
                 },
                 {
                   label: "Facebook",
+                  href: "/games/logic-memory",
                   path: "M15 3h-3a4 4 0 0 0-4 4v3H5v4h3v7h4v-7h3l1-4h-4V7a1 1 0 0 1 1-1h3V3Z",
                 },
                 {
                   label: "LinkedIn",
+                  href: "/games/subject",
                   path: "M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6ZM2 9h4v12H2zM4 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
                 },
                 {
                   label: "Instagram",
+                  href: "/challenges",
                   path: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5.2-1.2a.8.8 0 1 0 0 1.6.8.8 0 0 0 0-1.6Z",
                 },
               ].map((social) => (
                 <Link
                   key={social.label}
-                  href="/about"
+                  href={social.href}
                   aria-label={`Oxyain on ${social.label}`}
                   className="ios-touch inline-flex items-center justify-center rounded-full text-white/75 hover:text-white hover:bg-white/10 transition-colors"
                 >

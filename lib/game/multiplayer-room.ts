@@ -1,5 +1,9 @@
 import type { QuestionDifficultyId, SubjectId } from "@/lib/game/questions";
 import {
+  isValidRoomProgressUpdate,
+  isValidRoomState,
+} from "@/lib/validation";
+import {
   COMPETITOR_LIVERIES,
   type CompetitorCount,
   type MatchLengthId,
@@ -137,9 +141,9 @@ function readStoredRoom(code: string): RoomState | null {
   try {
     const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${code}`);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as RoomState;
-    if (!parsed || typeof parsed.code !== "string") return null;
-    return parsed;
+    const parsed = JSON.parse(raw) as unknown;
+    if (!isValidRoomState(parsed)) return null;
+    return parsed as RoomState;
   } catch {
     return null;
   }
@@ -393,9 +397,13 @@ export function createLocalBroadcastRoomAdapter(): MultiplayerRoomAdapter {
         const msg = event.data;
         if (!msg) return;
         if (msg.type === "room:state") {
-          handlers.onState(msg.state);
+          if (isValidRoomState(msg.state)) {
+            handlers.onState(msg.state);
+          }
         } else if (msg.type === "room:progress") {
-          handlers.onProgress(msg.update);
+          if (isValidRoomProgressUpdate(msg.update)) {
+            handlers.onProgress(msg.update);
+          }
         } else if (msg.type === "room:sync-request") {
           const current = readStoredRoom(code);
           if (current && ch) {
@@ -407,8 +415,10 @@ export function createLocalBroadcastRoomAdapter(): MultiplayerRoomAdapter {
       const handleStorage = (event: StorageEvent) => {
         if (event.key !== `${STORAGE_PREFIX}${code}` || !event.newValue) return;
         try {
-          const parsed = JSON.parse(event.newValue) as RoomState;
-          handlers.onState(parsed);
+          const parsed = JSON.parse(event.newValue) as unknown;
+          if (isValidRoomState(parsed)) {
+            handlers.onState(parsed as RoomState);
+          }
         } catch {
           // Ignore malformed storage writes
         }

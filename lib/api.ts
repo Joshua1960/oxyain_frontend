@@ -34,6 +34,14 @@ export function isBackendReachable(): boolean {
   ) {
     return false;
   }
+  // Prevent insecure mixed-content requests when serving over HTTPS
+  if (
+    window.location.protocol === "https:" &&
+    API_BASE_URL.startsWith("http://") &&
+    !LOCAL_API_PATTERN.test(API_BASE_URL)
+  ) {
+    return false;
+  }
   return true;
 }
 
@@ -129,15 +137,32 @@ function setGetCache(key: string, payload: unknown): void {
   });
 }
 
-function clearGetCache(): void {
-  getResponseCache.clear();
-  inflightGets.clear();
+export function invalidateGetCache(prefix?: string): void {
+  if (!prefix) {
+    getResponseCache.clear();
+    inflightGets.clear();
+    return;
+  }
+  for (const key of Array.from(getResponseCache.keys())) {
+    if (key.startsWith(prefix)) getResponseCache.delete(key);
+  }
+  for (const key of Array.from(inflightGets.keys())) {
+    if (key.startsWith(prefix)) inflightGets.delete(key);
+  }
+}
+
+const TRANSIENT_RETRY_STATUSES = new Set([502, 503, 504]);
+const GET_RETRY_DELAY_MS = 350;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
-  retryOnCsrf = true
+  retryOnCsrf = true,
+  retriesLeft = 1
 ): Promise<T> {
   if (!isBackendReachable()) {
     throw new ApiError(
@@ -201,18 +226,37 @@ export async function apiFetch<T>(
         headers,
         signal: controller.signal,
       });
+    } catch (err) {
+      if (
+        method === "GET" &&
+        retriesLeft > 0 &&
+        !callerSignal?.aborted
+      ) {
+        await sleep(GET_RETRY_DELAY_MS);
+        return apiFetch<T>(path, options, retryOnCsrf, retriesLeft - 1);
+      }
+      throw err;
     } finally {
       clearTimeout(timeoutId);
       callerSignal?.removeEventListener("abort", onCallerAbort);
     }
 
+    if (
+      method === "GET" &&
+      retriesLeft > 0 &&
+      TRANSIENT_RETRY_STATUSES.has(response.status)
+    ) {
+      await sleep(GET_RETRY_DELAY_MS);
+      return apiFetch<T>(path, options, retryOnCsrf, retriesLeft - 1);
+    }
+
     if (response.status === 419 && retryOnCsrf && MUTATING_METHODS.has(method)) {
       await ensureCsrfCookie(true);
-      return apiFetch<T>(path, options, false);
+      return apiFetch<T>(path, options, false, retriesLeft);
     }
 
     if (MUTATING_METHODS.has(method) && response.ok) {
-      clearGetCache();
+      invalidateGetCache();
     }
 
     if (response.status === 204) {

@@ -13,7 +13,7 @@ const SUBJECT_FILTER_CHIPS = ["All", "Science", "Word", "Geography", "Math"] as 
 
 const SUBJECT_ARTWORK: Record<string, () => React.ReactNode> = {
   "quantum-quiz": () => (
-    <svg aria-hidden="true" viewBox="0 0 140 140" className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 drop-shadow-lg">
+    <svg aria-hidden="true" viewBox="0 0 140 140" className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 drop-shadow-lg">
       <ellipse cx="70" cy="70" rx="54" ry="20" fill="none" stroke="#7DD3FC" strokeWidth="5.5" />
       <ellipse cx="70" cy="70" rx="54" ry="20" fill="none" stroke="#E0F2FE" strokeWidth="5.5" transform="rotate(60 70 70)" />
       <ellipse cx="70" cy="70" rx="54" ry="20" fill="none" stroke="#38BDF8" strokeWidth="5.5" transform="rotate(-60 70 70)" />
@@ -28,11 +28,11 @@ const SUBJECT_ARTWORK: Record<string, () => React.ReactNode> = {
       width={120}
       height={120}
       aria-hidden="true"
-      className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 object-contain drop-shadow-lg"
+      className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 object-contain drop-shadow-lg"
     />
   ),
   "geo-atlas-sprint": () => (
-    <svg aria-hidden="true" viewBox="0 0 140 140" className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 drop-shadow-lg">
+    <svg aria-hidden="true" viewBox="0 0 140 140" className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 drop-shadow-lg">
       <circle cx="70" cy="70" r="52" fill="#0EA5E9" stroke="#BAE6FD" strokeWidth="4.5" />
       <path d="M36 52 C48 40, 62 46, 68 58 C74 68, 60 80, 50 76 C40 72, 28 62, 36 52 Z" fill="#22C55E" />
       <path d="M84 36 C96 42, 108 56, 100 72 C94 84, 80 80, 78 66 C76 52, 74 32, 84 36 Z" fill="#4ADE80" />
@@ -47,8 +47,22 @@ const SUBJECT_ARTWORK: Record<string, () => React.ReactNode> = {
       width={120}
       height={120}
       aria-hidden="true"
-      className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 object-contain drop-shadow-lg"
+      className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 object-contain drop-shadow-lg"
     />
+  ),
+  "verbal-analogies": () => (
+    <div aria-hidden="true" className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 flex flex-col items-center justify-center gap-1.5 font-mono font-extrabold">
+      <span className="rounded-xl bg-black/15 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.75rem] sm:text-[0.9375rem]">A : B</span>
+      <span className="rounded-xl bg-[#FFA365] text-[#0B0D12] px-2.5 py-0.5 sm:px-3 sm:py-1 text-[0.75rem] sm:text-[0.9375rem]">C : ?</span>
+    </div>
+  ),
+  "mechanical-aptitude": () => (
+    <svg aria-hidden="true" viewBox="0 0 140 140" className="w-16 h-16 sm:w-24 sm:h-24 shrink-0">
+      <circle cx="52" cy="64" r="28" fill="#1E293B" stroke="#FFA365" strokeWidth="7" strokeDasharray="11 6" />
+      <circle cx="52" cy="64" r="9" fill="#FFA365" />
+      <circle cx="98" cy="84" r="22" fill="#1E293B" stroke="#38BDF8" strokeWidth="6" strokeDasharray="9 5" />
+      <circle cx="98" cy="84" r="7" fill="#38BDF8" />
+    </svg>
   ),
 };
 
@@ -57,6 +71,8 @@ const DISPLAY_ORDER = [
   "lexicon-duel",
   "geo-atlas-sprint",
   "algebra-velocity",
+  "mechanical-aptitude",
+  "verbal-analogies",
 ];
 
 export function SubjectGamesView() {
@@ -111,7 +127,7 @@ export function SubjectGamesView() {
                 4 Subjects
               </span>
               <span className="inline-flex items-center rounded-full bg-white/35 border border-[#0B0D12]/10 text-[#0B0D12] px-4 py-2 text-[0.8125rem] font-bold">
-                Interactive Quests
+                {games.length} Quests
               </span>
             </div>
           </div>
@@ -182,7 +198,7 @@ export function SubjectGamesView() {
               <Link
                 key={game.slug}
                 href={`/games/${game.slug}`}
-                className={`group relative overflow-hidden rounded-[28px] p-5 sm:p-6 min-h-[224px] flex flex-col justify-between gap-4 transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.98] ${
+                className={`group relative overflow-hidden rounded-[28px] p-4 sm:p-6 min-h-[208px] sm:min-h-[224px] flex flex-col justify-between gap-3 sm:gap-4 transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.98] ${
                   isDarkCard
                     ? "bg-[#14151B] text-white border border-white/[0.1]"
                     : "bg-[#C4C7FD] text-[#0B0D12] border border-[#0B0D12]/10"

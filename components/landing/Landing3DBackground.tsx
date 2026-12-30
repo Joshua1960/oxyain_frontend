@@ -35,14 +35,14 @@ interface ResponsiveLayout {
 const CANVAS_FONT_FAMILY =
   '"Plus Jakarta Sans", Inter, system-ui, -apple-system, sans-serif';
 
-const STAGE_COUNT = 6;
+const STAGE_COUNT = 5;
 const MAX_STAGE_INDEX = STAGE_COUNT - 1;
 // Tight vertical spacing eliminates dead black gaps between scenes
 const SPACING = 13.5;
-// Complete all 6 scenes by 88% scroll so Backward Span is fully framed before footer ends
+// Complete all 5 scenes by 88% scroll so Backward Span is fully framed before footer ends
 const SCROLL_END_RATIO = 0.88;
 // Horizontal stage anchor offsets (scaled by responsive xFactor)
-const STAGE_BASE_X = [1.8, -1.5, -1.4, 1.5, -1.2, 1.1] as const;
+const STAGE_BASE_X = [1.8, -1.4, 1.5, -1.2, 1.1] as const;
 
 function computeLayout(width: number, height: number): ResponsiveLayout {
   const aspect = width / Math.max(1, height);
@@ -134,6 +134,21 @@ export function Landing3DBackground() {
       if (cancelled || !canvasRef.current) return;
 
       const isMobile = window.innerWidth < 768;
+      const navExt = navigator as Navigator & {
+        connection?: { saveData?: boolean };
+        deviceMemory?: number;
+      };
+      const saveData = navExt.connection?.saveData === true;
+      const lowMemory =
+        typeof navExt.deviceMemory === "number" && navExt.deviceMemory <= 2;
+      const lowCpuMobile =
+        isMobile && (navigator.hardwareConcurrency ?? 4) <= 2;
+
+      // Skip initializing WebGL entirely on low-power / save-data devices
+      if (saveData || lowMemory || lowCpuMobile) {
+        return;
+      }
+
       let renderer: THREE.WebGLRenderer;
       try {
         renderer = new THREE.WebGLRenderer({
@@ -151,16 +166,9 @@ export function Landing3DBackground() {
       };
       canvas.addEventListener("webglcontextlost", onWebglContextLost);
 
-      const navConnection = (
-        navigator as Navigator & { connection?: { saveData?: boolean } }
-      ).connection;
-      const isLowPowerDevice =
-        (navigator.hardwareConcurrency ?? 4) <= 2 ||
-        navConnection?.saveData === true;
-
-      const prefersReducedMotion =
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        isLowPowerDevice;
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
       const isFinePointer = window.matchMedia("(pointer: fine)").matches;
 
       const getPixelRatio = () =>
@@ -204,13 +212,13 @@ export function Landing3DBackground() {
       warmPoint.position.set(0, 3, 5);
       scene.add(warmPoint);
 
-      // Ambient floating dust particles enveloping all 6 tightly-spaced scenes
+      // Ambient floating dust particles enveloping all 5 tightly-spaced scenes
       const dustCount = isMobile ? 340 : 620;
       const dustGeo = new THREE.BufferGeometry();
       const dustPos = new Float32Array(dustCount * 3);
       for (let i = 0; i < dustCount; i += 1) {
         dustPos[i * 3] = (Math.random() - 0.5) * 60;
-        dustPos[i * 3 + 1] = -Math.random() * 92 + 16;
+        dustPos[i * 3 + 1] = -Math.random() * 78 + 16;
         dustPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
       }
       dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
@@ -398,84 +406,9 @@ export function Landing3DBackground() {
       }
 
       // ==========================================================
-      // SCENE 02: BIKE RACING (y = -SPACING)
+      // SCENE 02: RECALL GRID GAME (y = -SPACING)
       // ==========================================================
-      const bikeStage = stageGroups[1];
-      const bikeGroup = new THREE.Group();
-
-      const bikeBody = new THREE.Mesh(
-        new THREE.BoxGeometry(0.62, 0.72, 2.35),
-        obsidianMat,
-      );
-      bikeBody.position.set(0, 0.88, 0);
-      bikeGroup.add(bikeBody);
-
-      const fairing = new THREE.Mesh(
-        new THREE.ConeGeometry(0.45, 1.25, 6),
-        goldMat,
-      );
-      fairing.rotation.x = Math.PI / 2;
-      fairing.position.set(0, 1.05, 1.35);
-      bikeGroup.add(fairing);
-
-      const riderTorso = new THREE.Mesh(
-        new THREE.BoxGeometry(0.46, 0.68, 0.82),
-        glassMat,
-      );
-      riderTorso.position.set(0, 1.48, -0.05);
-      riderTorso.rotation.x = 0.65;
-      bikeGroup.add(riderTorso);
-      const riderHelmet = new THREE.Mesh(
-        new THREE.SphereGeometry(0.24, 18, 18),
-        obsidianMat,
-      );
-      riderHelmet.position.set(0, 1.82, 0.42);
-      bikeGroup.add(riderHelmet);
-
-      const bikeWheelGeo = new THREE.TorusGeometry(0.44, 0.14, 14, 28);
-      const bikeNeonRingGeo = new THREE.TorusGeometry(0.32, 0.025, 10, 24);
-      const bikeWheels: THREE.Mesh[] = [];
-      [-1.08, 1.15].forEach((z) => {
-        const bw = new THREE.Mesh(bikeWheelGeo, obsidianMat);
-        bw.rotation.y = Math.PI / 2;
-        bw.position.set(0, 0.55, z);
-        bikeGroup.add(bw);
-        const neonRing = new THREE.Mesh(bikeNeonRingGeo, cyanGlowMat);
-        neonRing.rotation.y = Math.PI / 2;
-        neonRing.position.set(0, 0.55, z);
-        bikeGroup.add(neonRing);
-        bikeWheels.push(bw);
-      });
-
-      const exhaustTrailGeo = new THREE.CylinderGeometry(0.05, 0.01, 4.8, 10);
-      [-0.22, 0.22].forEach((x) => {
-        const trail = new THREE.Mesh(exhaustTrailGeo, goldGlowMat);
-        trail.rotation.x = Math.PI / 2;
-        trail.position.set(x, 0.65, -3.4);
-        bikeGroup.add(trail);
-      });
-
-      bikeGroup.position.set(0, -0.6, 0);
-      bikeGroup.rotation.z = -0.34;
-      bikeGroup.rotation.y = 0.42;
-      bikeStage.add(bikeGroup);
-
-      const tunnelRingGeo = new THREE.TorusGeometry(5.2, 0.06, 12, 48);
-      const tunnelRings: THREE.Mesh[] = [];
-      for (let i = 0; i < 10; i += 1) {
-        const r = new THREE.Mesh(
-          tunnelRingGeo,
-          i % 2 === 0 ? cyanGlowMat : goldMat,
-        );
-        r.position.set(0, 0.4, -i * 2.8 + 7);
-        bikeStage.add(r);
-        tunnelRings.push(r);
-      }
-
-      // ==========================================================
-      // SCENE 03: RECALL GRID GAME (y = -SPACING * 2)
-      // ==========================================================
-      const gridStage = stageGroups[2];
+      const gridStage = stageGroups[1];
       const gridGroup = new THREE.Group();
       gridGroup.position.set(0, 0.2, 0);
       gridGroup.rotation.x = 0.48;
@@ -520,9 +453,9 @@ export function Landing3DBackground() {
       gridStage.add(basePlane);
 
       // ==========================================================
-      // SCENE 04: MCQ QUIZ (y = -SPACING * 3)
+      // SCENE 03: MCQ QUIZ (y = -SPACING * 2)
       // ==========================================================
-      const mcqStage = stageGroups[3];
+      const mcqStage = stageGroups[2];
       const mcqGroup = new THREE.Group();
       mcqGroup.position.set(0, 0.3, 0);
 
@@ -566,9 +499,9 @@ export function Landing3DBackground() {
       mcqStage.add(mcqGroup);
 
       // ==========================================================
-      // SCENE 05: NUMBER SERIES (y = -SPACING * 4)
+      // SCENE 04: NUMBER SERIES (y = -SPACING * 3)
       // ==========================================================
-      const seriesStage = stageGroups[4];
+      const seriesStage = stageGroups[3];
       const seriesGroup = new THREE.Group();
       seriesGroup.position.set(0, 0.2, 0);
 
@@ -613,9 +546,9 @@ export function Landing3DBackground() {
       seriesStage.add(seriesGroup);
 
       // ==========================================================
-      // SCENE 06: NUMBER BACKWARD SPAN (y = -SPACING * 5)
+      // SCENE 05: NUMBER BACKWARD SPAN (y = -SPACING * 4)
       // ==========================================================
-      const backStage = stageGroups[5];
+      const backStage = stageGroups[4];
       const backGroup = new THREE.Group();
       backGroup.position.set(0, 0.2, 0);
 
@@ -683,7 +616,7 @@ export function Landing3DBackground() {
           document.documentElement.scrollHeight - window.innerHeight,
         );
         const rawProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-        // Finish showing all 6 scenes by 88% scroll so none are cut off at bottom
+        // Finish showing all 5 scenes by 88% scroll so none are cut off at bottom
         return Math.min(1, rawProgress / SCROLL_END_RATIO);
       };
 
@@ -695,11 +628,11 @@ export function Landing3DBackground() {
       let smoothMouseY = 0;
 
       const updateMcqOrientation = () => {
-        const mcqScale = stageGroups[3].scale.y;
+        const mcqScale = stageGroups[2].scale.y;
         mcqCards.forEach((c) => {
           c.mesh.lookAt(
             camera.position.x,
-            -SPACING * 3 + c.mesh.position.y * mcqScale,
+            -SPACING * 2 + c.mesh.position.y * mcqScale,
             camera.position.z,
           );
         });
@@ -711,7 +644,7 @@ export function Landing3DBackground() {
         camera.position.set(0, currentY + 1.15, layout.cameraZ);
         camera.lookAt(0, currentY + 0.05, 0);
         warmPoint.position.set(0, currentY + 3.2, 5);
-        if (stageGroups[3].visible) {
+        if (stageGroups[2].visible) {
           updateMcqOrientation();
         }
         renderer.render(scene, camera);
@@ -825,20 +758,8 @@ export function Landing3DBackground() {
           });
         }
 
-        // 02: Bike Racing
+        // 02: Recall Grid
         if (stageGroups[1].visible) {
-          bikeWheels.forEach((w) => {
-            w.rotation.x += 15 * dt;
-          });
-          bikeGroup.position.y = -0.6 + Math.sin(t * 3.1) * 0.1;
-          tunnelRings.forEach((r) => {
-            r.position.z += 13 * dt;
-            if (r.position.z > 10) r.position.z = -18;
-          });
-        }
-
-        // 03: Recall Grid
-        if (stageGroups[2].visible) {
           gridGroup.rotation.z = Math.sin(t * 0.5) * 0.06;
           if (t - lastPulseTime > 0.45) {
             lastPulseTime = t;
@@ -860,8 +781,8 @@ export function Landing3DBackground() {
           });
         }
 
-        // 04: MCQ Quiz
-        if (stageGroups[3].visible) {
+        // 03: MCQ Quiz
+        if (stageGroups[2].visible) {
           coreCrystal.rotation.y += 0.85 * dt;
           coreCrystal.rotation.x += 0.48 * dt;
           crystalHalo.rotation.z -= 0.6 * dt;
@@ -874,13 +795,13 @@ export function Landing3DBackground() {
           updateMcqOrientation();
         }
 
-        // 05: Number Series
-        if (stageGroups[4].visible) {
+        // 04: Number Series
+        if (stageGroups[3].visible) {
           seriesGroup.rotation.y = t * 0.28;
         }
 
-        // 06: Backward Span
-        if (stageGroups[5].visible) {
+        // 05: Backward Span
+        if (stageGroups[4].visible) {
           focalRing.rotation.z += 0.72 * dt;
           plaques.forEach((p) => {
             p.position.z += 5.4 * dt;

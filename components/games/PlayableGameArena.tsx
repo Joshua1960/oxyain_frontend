@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { scaleGameXp, type OxyainGame, type QuizQuestion } from "@/lib/oxyain-data";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import type { SubjectId } from "@/lib/game/questions";
+import { generateUnique, rememberSignature } from "@/lib/game/random-deck";
+import { getSessionQuizDeck } from "@/lib/game/subject-banks";
 import {
   SFBoltIcon,
   SFCheckSealIcon,
@@ -28,6 +30,13 @@ const IqMemoryGamesArena = dynamic(
   () =>
     import("@/components/games/IqMemoryGamesArena").then(
       (m) => m.IqMemoryGamesArena,
+    ),
+);
+
+const AzTestGamesArena = dynamic(
+  () =>
+    import("@/components/games/AzTestGamesArena").then(
+      (m) => m.AzTestGamesArena,
     ),
 );
 
@@ -139,11 +148,39 @@ export function PlayableGameArena({
     game.engineType === "backward-span" ||
     game.engineType === "letter-memory" ||
     game.engineType === "number-analogies" ||
-    game.engineType === "digit-span" ||
-    game.engineType === "odd-one-out" ||
-    game.engineType === "missing-operator"
+    game.engineType === "odd-one-out"
   ) {
-    return <IqMemoryGamesArena game={game} autoStart={autoStart} />;
+    return (
+      <IqMemoryGamesArena
+        game={game}
+        autoStart={autoStart}
+        onExit={onExit || exitHref ? resolvedOnExit : undefined}
+      />
+    );
+  }
+
+  if (
+    game.engineType === "mental-rotation" ||
+    game.engineType === "abstract-matrices" ||
+    game.engineType === "chimp-test" ||
+    game.engineType === "reaction-speed" ||
+    game.engineType === "stroop-focus" ||
+    game.engineType === "verbal-analogies" ||
+    game.engineType === "mechanical-aptitude" ||
+    game.engineType === "cube-folding" ||
+    game.engineType === "calcudoku-grid" ||
+    game.engineType === "balloon-risk" ||
+    game.engineType === "skyscrapers" ||
+    game.engineType === "peek-decision" ||
+    game.engineType === "paper-folding"
+  ) {
+    return (
+      <AzTestGamesArena
+        game={game}
+        autoStart={autoStart}
+        onExit={onExit || exitHref ? resolvedOnExit : undefined}
+      />
+    );
   }
 
   if (game.engineType === "3d-arena") {
@@ -239,6 +276,7 @@ export function PlayableGameArena({
 
           {game.engineType === "quiz-arena" && (
             <QuizArenaEngine
+              gameSlug={game.slug}
               questions={game.questions ?? []}
               onScore={(pts, nextStreak, msg) => {
                 setScore((s) => s + pts);
@@ -345,62 +383,86 @@ function createMathProblem(
   round: number,
   variant: "arithmetic" | "algebra",
 ): MathProblem {
-  if (variant === "algebra") {
-    const mode = round % 3;
-    if (mode === 0) {
-      // ax + b = c
-      const a = randInt(2, 6 + Math.floor(round / 3));
-      const x = randInt(2, 12);
-      const b = randInt(2, 15);
-      const c = a * x + b;
-      return {
-        prompt: `Solve for x:  ${a}x + ${b} = ${c}`,
-        answer: x,
-        choices: makeChoices(x, 5),
-      };
-    }
-    if (mode === 1) {
-      // ax - b = c
-      const a = randInt(2, 7 + Math.floor(round / 3));
-      const x = randInt(3, 14);
-      const b = randInt(2, 14);
-      const c = a * x - b;
-      return {
-        prompt: `Solve for x:  ${a}x − ${b} = ${c}`,
-        answer: x,
-        choices: makeChoices(x, 5),
-      };
-    }
-    // x / d + b = c
-    const d = randInt(2, 5);
-    const q = randInt(2, 10);
-    const b = randInt(1, 9);
-    const c = q + b;
-    const answer = d * q;
-    return {
-      prompt: `Solve for x:  x / ${d} + ${b} = ${c}`,
-      answer,
-      choices: makeChoices(answer, d * 2 + 2),
-    };
-  }
+  const key = variant === "algebra" ? "math-sprint-alg" : "math-sprint-arith";
+  return generateUnique(
+    key,
+    () => {
+      if (variant === "algebra") {
+        const mode = randInt(0, 4);
+        if (mode === 0) {
+          const a = randInt(2, 7 + Math.floor(round / 3));
+          const x = randInt(2, 14);
+          const b = randInt(2, 18);
+          const c = a * x + b;
+          return { prompt: `Solve for x:  ${a}x + ${b} = ${c}`, answer: x, choices: makeChoices(x, 6) };
+        }
+        if (mode === 1) {
+          const a = randInt(2, 8 + Math.floor(round / 3));
+          const x = randInt(3, 15);
+          const b = randInt(2, 16);
+          const c = a * x - b;
+          return { prompt: `Solve for x:  ${a}x − ${b} = ${c}`, answer: x, choices: makeChoices(x, 6) };
+        }
+        if (mode === 2) {
+          const d = randInt(2, 6);
+          const q = randInt(2, 11);
+          const b = randInt(1, 12);
+          const c = q + b;
+          const answer = d * q;
+          return { prompt: `Solve for x:  x / ${d} + ${b} = ${c}`, answer, choices: makeChoices(answer, d * 2 + 2) };
+        }
+        if (mode === 3) {
+          const a = randInt(2, 6);
+          const b = randInt(1, 9);
+          const x = randInt(2, 12);
+          const c = a * (x + b);
+          return { prompt: `Solve for x:  ${a}(x + ${b}) = ${c}`, answer: x, choices: makeChoices(x, 5) };
+        }
+        const a = randInt(4, 9);
+        const c = randInt(2, a - 1);
+        const x = randInt(2, 11);
+        const b = randInt(1, 12);
+        const d = (a - c) * x + b;
+        return { prompt: `Solve for x:  ${a}x + ${b} = ${c}x + ${d}`, answer: x, choices: makeChoices(x, 5) };
+      }
 
-  const opIndex = round % 3;
-  if (opIndex === 0) {
-    const a = randInt(6, 28 + round * 2);
-    const b = randInt(5, 24 + round);
-    const answer = a + b;
-    return { prompt: `${a} + ${b} = ?`, answer, choices: makeChoices(answer, 9) };
-  }
-  if (opIndex === 1) {
-    const big = randInt(18, 48 + round * 2);
-    const small = randInt(5, big - 4);
-    const answer = big - small;
-    return { prompt: `${big} − ${small} = ?`, answer, choices: makeChoices(answer, 9) };
-  }
-  const m1 = randInt(3, 11 + Math.floor(round / 4));
-  const m2 = randInt(3, 9 + Math.floor(round / 5));
-  const answer = m1 * m2;
-  return { prompt: `${m1} × ${m2} = ?`, answer, choices: makeChoices(answer, 12) };
+      const opIndex = randInt(0, 5);
+      if (opIndex === 0) {
+        const a = randInt(8, 38 + round * 3);
+        const b = randInt(6, 32 + round * 2);
+        const answer = a + b;
+        return { prompt: `${a} + ${b} = ?`, answer, choices: makeChoices(answer, 11) };
+      }
+      if (opIndex === 1) {
+        const big = randInt(22, 68 + round * 3);
+        const small = randInt(6, big - 5);
+        const answer = big - small;
+        return { prompt: `${big} − ${small} = ?`, answer, choices: makeChoices(answer, 11) };
+      }
+      if (opIndex === 2) {
+        const m1 = randInt(3, 12 + Math.floor(round / 3));
+        const m2 = randInt(3, 11 + Math.floor(round / 4));
+        const answer = m1 * m2;
+        return { prompt: `${m1} × ${m2} = ?`, answer, choices: makeChoices(answer, 14) };
+      }
+      if (opIndex === 3) {
+        const d = randInt(2, 11);
+        const q = randInt(3, 14);
+        return { prompt: `${d * q} ÷ ${d} = ?`, answer: q, choices: makeChoices(q, 6) };
+      }
+      if (opIndex === 4) {
+        const n = randInt(4, 15);
+        const answer = n * n;
+        return { prompt: `${n}² = ?`, answer, choices: makeChoices(answer, 16) };
+      }
+      const a = randInt(2, 9);
+      const b = randInt(2, 9);
+      const c = randInt(3, 18);
+      const answer = a * b + c;
+      return { prompt: `${a} × ${b} + ${c} = ?`, answer, choices: makeChoices(answer, 12) };
+    },
+    (p) => p.prompt,
+  );
 }
 
 function MathSprintEngine({
@@ -419,8 +481,12 @@ function MathSprintEngine({
   const [streak, setStreak] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(45);
   const [selected, setSelected] = useState<number | null>(null);
+  const [problem, setProblem] = useState<MathProblem | null>(null);
 
-  const problem = useMemo(() => createMathProblem(round, variant), [round, variant]);
+  useEffect(() => {
+    const next = createMathProblem(round, variant);
+    queueMicrotask(() => setProblem(next));
+  }, [round, variant]);
 
   useEffect(() => {
     if (secondsLeft <= 0) {
@@ -434,7 +500,7 @@ function MathSprintEngine({
   }, [secondsLeft, currentScore, onFinish]);
 
   const handlePick = (val: number) => {
-    if (selected !== null) return;
+    if (!problem || selected !== null) return;
     setSelected(val);
     const correct = val === problem.answer;
     const nextStreak = correct ? streak + 1 : 0;
@@ -455,6 +521,14 @@ function MathSprintEngine({
       }
     }, 420);
   };
+
+  if (!problem) {
+    return (
+      <div className="py-10 text-center text-[14px] text-[var(--ios-label-secondary)]">
+        Preparing sprint…
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
@@ -516,7 +590,7 @@ function generateRandomMatrixRound(
   let tiles: number[] = [];
   let sig = "";
 
-  for (let attempt = 0; attempt < 32; attempt += 1) {
+  for (let attempt = 0; attempt < 48; attempt += 1) {
     const pool = Array.from({ length: total }, (_, i) => i);
     for (let i = pool.length - 1; i > 0; i -= 1) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -526,10 +600,10 @@ function generateRandomMatrixRound(
     }
     tiles = pool.slice(0, targetCount);
     sig = `${gridSize}:${[...tiles].sort((a, b) => a - b).join("-")}`;
-    if (!seen.has(sig)) break;
+    if (!seen.has(sig) && rememberSignature("recall-grid", sig, 240)) break;
   }
 
-  if (seen.size > 120) seen.clear();
+  if (seen.size > 180) seen.clear();
   seen.add(sig);
   return { gridSize, tiles };
 }
@@ -660,25 +734,38 @@ function MemoryMatrixEngine({
 /* ---------------- 3. Quiz Engine ---------------- */
 
 function QuizArenaEngine({
+  gameSlug,
   questions,
   onScore,
   onFinish,
   currentScore,
 }: {
+  gameSlug: string;
   questions: QuizQuestion[];
   onScore: (pts: number, nextStreak: number, msg: string) => void;
   onFinish: (finalScore: number) => void;
   currentScore: number;
 }) {
+  const [deck, setDeck] = useState<QuizQuestion[]>([]);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [streak, setStreak] = useState(0);
 
-  const q = questions[index];
+  useEffect(() => {
+    const fresh = getSessionQuizDeck(gameSlug, questions, 8);
+    queueMicrotask(() => {
+      setDeck(fresh);
+      setIndex(0);
+      setSelected(null);
+      setStreak(0);
+    });
+  }, [gameSlug, questions]);
+
+  const q = deck[index];
   if (!q) {
     return (
       <div className="py-6 text-center text-[var(--ios-label-secondary)]">
-        No questions found.
+        Preparing randomized questions…
       </div>
     );
   }
@@ -694,7 +781,7 @@ function QuizArenaEngine({
   };
 
   const handleNext = () => {
-    if (index + 1 >= questions.length) {
+    if (index + 1 >= deck.length) {
       onFinish(currentScore);
     } else {
       setSelected(null);
@@ -706,17 +793,17 @@ function QuizArenaEngine({
     <div className="space-y-4">
       <div className="flex items-center justify-between text-[13px] font-semibold text-[var(--ios-label-secondary)]">
         <span>
-          Question {index + 1} / {questions.length}
+          Question {index + 1} / {deck.length}
         </span>
         <span className="text-[var(--ios-accent)] tabular-nums">
-          {Math.round(((index + 1) / questions.length) * 100)}%
+          {Math.round(((index + 1) / deck.length) * 100)}%
         </span>
       </div>
 
       <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden">
         <div
           className="h-full rounded-full bg-[var(--ios-accent)] transition-all duration-300"
-          style={{ width: `${((index + 1) / questions.length) * 100}%` }}
+          style={{ width: `${((index + 1) / deck.length) * 100}%` }}
         />
       </div>
 
@@ -768,7 +855,7 @@ function QuizArenaEngine({
             onClick={handleNext}
             className="oxyain-btn-primary ios-touch shrink-0 px-5 text-[14px] cursor-pointer"
           >
-            {index + 1 >= questions.length ? "Finish" : "Next"}
+            {index + 1 >= deck.length ? "Finish" : "Next"}
           </button>
         </div>
       )}

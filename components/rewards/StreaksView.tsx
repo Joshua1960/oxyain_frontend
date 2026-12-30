@@ -100,7 +100,13 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
   const displayXp = user.xp;
 
   return (
-    <div className={embedded ? "space-y-4" : "max-w-[600px] mx-auto space-y-5 sm:space-y-6 py-2 sm:py-6"}>
+    <div
+      className={
+        embedded
+          ? "h-full flex flex-col justify-between gap-3"
+          : "max-w-[600px] mx-auto space-y-5 sm:space-y-6 py-2 sm:py-6"
+      }
+    >
       {!embedded && (
         <div className="px-1">
           <h1 className="font-display text-[1.75rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
@@ -117,30 +123,54 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
         aria-label="Current streak summary"
         className={
           embedded
-            ? "rounded-[28px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-5 xs:px-5 xs:py-6 sm:px-7 sm:py-7 space-y-5"
-            : "rounded-[34px] sm:rounded-[44px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-5 xs:px-7 xs:py-8 sm:px-10 sm:py-10 space-y-6 sm:space-y-7"
+            ? "flex-1 flex flex-col justify-between rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-4 xs:px-5 xs:py-4 sm:px-6 sm:py-4 lg:py-3.5 gap-3"
+            : "rounded-[34px] sm:rounded-[40px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-5 xs:px-7 xs:py-7 sm:px-9 sm:py-7 space-y-5 sm:space-y-6"
         }
       >
         {/* Top Row: Flame + Streak count + Controller badge */}
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
-            <PinkFlameBadge className="w-12 h-12 sm:w-16 sm:h-16 shrink-0" />
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <PinkFlameBadge
+              className={
+                embedded
+                  ? "w-10 h-10 sm:w-11 sm:h-11 shrink-0"
+                  : "w-12 h-12 sm:w-14 sm:h-14 shrink-0"
+              }
+            />
             <div className="min-w-0">
-              <p className="text-[0.8125rem] sm:text-[0.9375rem] font-bold uppercase tracking-[0.14em] text-[var(--ios-label-tertiary)]">
+              <p className="text-[0.75rem] sm:text-[0.8125rem] font-bold uppercase tracking-[0.14em] text-[var(--ios-label-tertiary)]">
                 Streak
               </p>
               <p className="mt-0.5 flex items-baseline gap-2 leading-none">
-                <span className="font-display text-[2rem] sm:text-[2.5rem] font-extrabold tabular-nums text-[var(--ios-label)]">
+                <span
+                  className={`font-display font-extrabold tabular-nums text-[var(--ios-label)] ${
+                    embedded
+                      ? "text-[1.625rem] sm:text-[1.875rem]"
+                      : "text-[2rem] sm:text-[2.25rem]"
+                  }`}
+                >
                   {displayStreak}
                 </span>
-                <span className="text-[0.9375rem] sm:text-[1.125rem] font-bold uppercase tracking-wide text-[var(--ios-label)]">
+                <span
+                  className={`font-bold uppercase tracking-wide text-[var(--ios-label)] ${
+                    embedded
+                      ? "text-[0.875rem] sm:text-[0.9375rem]"
+                      : "text-[0.9375rem] sm:text-[1.0625rem]"
+                  }`}
+                >
                   {displayStreak === 1 ? "Day" : "Days"}
                 </span>
               </p>
             </div>
           </div>
 
-          <ControllerBadge className="w-11 h-11 sm:w-14 sm:h-14 shrink-0" />
+          <ControllerBadge
+            className={
+              embedded
+                ? "w-9 h-9 sm:w-10 sm:h-10 shrink-0"
+                : "w-11 h-11 sm:w-12 sm:h-12 shrink-0"
+            }
+          />
         </div>
 
         {/* Hairline Divider */}
@@ -156,12 +186,20 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
             <div
               key={day.label}
               role="listitem"
-              className="flex flex-col items-center gap-2"
+              className={
+                embedded
+                  ? "flex flex-col items-center gap-1"
+                  : "flex flex-col items-center gap-2"
+              }
             >
               {day.status === "done" ? (
                 <span
                   aria-label={`${day.label}: completed`}
-                  className="w-8 h-8 xs:w-10 xs:h-10 sm:w-12 sm:h-12 rounded-full bg-[#22D65E] text-[#062B14] inline-flex items-center justify-center"
+                  className={`rounded-full bg-[#22D65E] text-[#062B14] inline-flex items-center justify-center ${
+                    embedded
+                      ? "w-8 h-8 sm:w-9 sm:h-9"
+                      : "w-8 h-8 xs:w-10 xs:h-10 sm:w-11 sm:h-11"
+                  }`}
                 >
                   <svg
                     aria-hidden="true"
@@ -171,7 +209,7 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
                     strokeWidth="3"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="w-5 h-5"
+                    className={embedded ? "w-4 h-4" : "w-5 h-5"}
                   >
                     <path d="M5 12.5l4.5 4.5L19 7.5" />
                   </svg>
@@ -179,7 +217,11 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
               ) : day.status === "today" ? (
                 <span
                   aria-label={`${day.label}: in progress today`}
-                  className="relative w-8 h-8 xs:w-10 xs:h-10 sm:w-12 sm:h-12 inline-flex items-center justify-center"
+                  className={`relative inline-flex items-center justify-center ${
+                    embedded
+                      ? "w-8 h-8 sm:w-9 sm:h-9"
+                      : "w-8 h-8 xs:w-10 xs:h-10 sm:w-11 sm:h-11"
+                  }`}
                 >
                   <svg aria-hidden="true" viewBox="0 0 48 48" className="w-full h-full">
                     <circle
@@ -206,11 +248,15 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
               ) : (
                 <span
                   aria-label={`${day.label}: upcoming`}
-                  className="w-8 h-8 xs:w-10 xs:h-10 sm:w-12 sm:h-12 rounded-full bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)]"
+                  className={`rounded-full bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] ${
+                    embedded
+                      ? "w-8 h-8 sm:w-9 sm:h-9"
+                      : "w-8 h-8 xs:w-10 xs:h-10 sm:w-11 sm:h-11"
+                  }`}
                 />
               )}
 
-              <span className="text-[0.6875rem] sm:text-[0.8125rem] font-semibold text-[var(--ios-label-secondary)]">
+              <span className="text-[0.6875rem] sm:text-[0.75rem] font-semibold text-[var(--ios-label-secondary)]">
                 {day.label}
               </span>
             </div>
@@ -218,22 +264,50 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
         </div>
 
         {/* Bottom Total XP Display */}
-        <div className="pt-2 flex flex-wrap items-end justify-between gap-3">
+        <div
+          className={
+            embedded
+              ? "pt-0.5 flex flex-wrap items-center justify-between gap-2.5"
+              : "pt-1.5 flex flex-wrap items-end justify-between gap-3"
+          }
+        >
           <div>
-            <p className="font-display text-[2.25rem] xs:text-[2.75rem] sm:text-[3.25rem] font-extrabold leading-none tracking-tight tabular-nums text-[var(--ios-label)]">
+            <p
+              className={
+                embedded
+                  ? "font-display text-[1.75rem] xs:text-[1.875rem] sm:text-[2rem] font-extrabold leading-none tracking-tight tabular-nums text-[var(--ios-label)]"
+                  : "font-display text-[2.25rem] xs:text-[2.75rem] sm:text-[3.25rem] font-extrabold leading-none tracking-tight tabular-nums text-[var(--ios-label)]"
+              }
+            >
               {displayXp.toLocaleString()}{" "}
-              <span className="text-[1.375rem] sm:text-[1.75rem] font-bold tracking-normal">
+              <span
+                className={
+                  embedded
+                    ? "text-[1.0625rem] sm:text-[1.1875rem] font-bold tracking-normal"
+                    : "text-[1.375rem] sm:text-[1.625rem] font-bold tracking-normal"
+                }
+              >
                 XP
               </span>
             </p>
-            <p className="mt-1.5 text-[0.8125rem] text-[var(--ios-label-tertiary)]">
+            <p
+              className={
+                embedded
+                  ? "mt-1 text-[0.75rem] text-[var(--ios-label-tertiary)]"
+                  : "mt-1.5 text-[0.8125rem] text-[var(--ios-label-tertiary)]"
+              }
+            >
               Best record: {bestStreakDays} {bestStreakDays === 1 ? "day" : "days"}
             </p>
           </div>
 
           <Link
             href="/games/number-rush"
-            className="oxyain-btn-play ios-touch w-full xs:w-auto text-[0.9375rem] px-6 min-h-[46px]"
+            className={
+              embedded
+                ? "oxyain-btn-play ios-touch w-full xs:w-auto text-[0.875rem] px-5 min-h-[44px]"
+                : "oxyain-btn-play ios-touch w-full xs:w-auto text-[0.9375rem] px-6 min-h-[46px]"
+            }
           >
             <SFPlayIcon className="w-4 h-4" />
             <span>Play Today</span>
@@ -242,9 +316,21 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
       </section>
 
       {/* Compact Streak Freeze Card */}
-      <section className="rounded-[22px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-5 py-4 flex items-center justify-between gap-4">
+      <section
+        className={
+          embedded
+            ? "rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 py-2.5 flex items-center justify-between gap-3"
+            : "rounded-[22px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-5 py-4 flex items-center justify-between gap-4"
+        }
+      >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ios-accent-tint)] text-[var(--ios-accent)]">
+          <span
+            className={
+              embedded
+                ? "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--ios-accent-tint)] text-[var(--ios-accent)]"
+                : "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ios-accent-tint)] text-[var(--ios-accent)]"
+            }
+          >
             <SFShieldCheckIcon className="w-5 h-5" />
           </span>
           <div className="min-w-0">

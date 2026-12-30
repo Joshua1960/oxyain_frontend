@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOxyain } from "@/components/providers/OxyainProvider";
+import { getGameGroup, OXYAIN_GAMES } from "@/lib/oxyain-data";
 import { StreaksView } from "@/components/rewards/StreaksView";
 import { FriendGroupsPanel } from "@/components/profile/FriendGroupsPanel";
 import {
@@ -38,14 +39,14 @@ const QUICK_TRACKS = [
   {
     href: "/games/logic-memory",
     label: "Logic",
-    sub: "12 games",
+    sub: `${OXYAIN_GAMES.filter((g) => getGameGroup(g) === "logic-memory").length} games`,
     bgClass: "bg-[#8B5CF6]/18 border-[#8B5CF6]/30 text-[#A78BFA]",
     Icon: SFBrainIcon,
   },
   {
     href: "/games/subject",
     label: "Subjects",
-    sub: "4 quests",
+    sub: `${OXYAIN_GAMES.filter((g) => getGameGroup(g) === "subject").length} quests`,
     bgClass: "bg-[#38BDF8]/18 border-[#38BDF8]/30 text-[#38BDF8]",
     Icon: SFBooksIcon,
   },
@@ -189,10 +190,10 @@ export function ProfileView() {
         ].map(({ label, value, color, tint, Icon }) => (
           <div
             key={label}
-            className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 py-3 flex items-center gap-3"
+            className="rounded-[20px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3 py-2.5 sm:px-3.5 sm:py-3 flex items-center gap-2.5"
           >
             <span
-              className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${tint} ${color}`}
+              className={`inline-flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-2xl ${tint} ${color}`}
             >
               <Icon className="w-5 h-5" />
             </span>
@@ -209,13 +210,13 @@ export function ProfileView() {
       </div>
 
       {/* Balanced 2-Column Desktop Grid (fits cleanly inside 100vh) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Left Column: Quest Hero Banner + 4 Pastel Quick Tracks + Sign Out */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 flex flex-col gap-3">
           {/* Playful Organic Vector Banner Card */}
           <section
             aria-label="Continue your quest"
-            className="relative overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#FFB86B_0%,#FF8243_58%,#F25C2A_100%)] p-5 text-[#141416]"
+            className="relative flex-1 flex flex-col justify-center overflow-hidden rounded-[26px] bg-[linear-gradient(135deg,#FFB86B_0%,#FF8243_58%,#F25C2A_100%)] p-4 sm:p-5 text-[#141416]"
           >
             {/* Organic curved vector blob background */}
             <svg
@@ -255,7 +256,7 @@ export function ProfileView() {
                 </Link>
               </div>
 
-              <div className="relative h-28 w-28 sm:h-32 sm:w-32 shrink-0 -mb-4 -mr-2">
+              <div className="relative h-24 w-24 sm:h-32 sm:w-32 shrink-0 -mb-4 -mr-2">
                 <Image
                   src={avatar.src}
                   alt=""
@@ -269,8 +270,8 @@ export function ProfileView() {
             </div>
           </section>
 
-          {/* 4-Tile Quick Tracks (2x2 on narrow phones, 4-across from xs up) */}
-          <div className="grid grid-cols-2 xs:grid-cols-4 gap-2.5">
+          {/* 4-Tile Quick Tracks (2x2 on mobile, 4-across from sm up) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {QUICK_TRACKS.map(({ href, label, sub, bgClass, Icon }) => (
               <Link
                 key={href}
@@ -301,7 +302,7 @@ export function ProfileView() {
         </div>
 
         {/* Right Column: Embedded Daily Streaks Card + Streak Freeze */}
-        <section aria-label="Daily Streaks" className="lg:col-span-7">
+        <section aria-label="Daily Streaks" className="lg:col-span-7 flex flex-col">
           <StreaksView embedded />
         </section>
       </div>

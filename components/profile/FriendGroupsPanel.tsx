@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useOxyain } from "@/components/providers/OxyainProvider";
+import { clampInt, parseFriendGroups, sanitizeText } from "@/lib/validation";
 import {
   SFCheckSealIcon,
   SFCopyIcon,
@@ -76,8 +77,8 @@ export function FriendGroupsPanel() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as FriendGroup[];
-        if (Array.isArray(parsed)) {
+        const parsed = parseFriendGroups(JSON.parse(raw) as unknown);
+        if (parsed.length > 0) {
           queueMicrotask(() => {
             setGroups(parsed);
             setActiveGroupId(parsed[0]?.id ?? null);
@@ -116,7 +117,7 @@ export function FriendGroupsPanel() {
 
   const handleCreateGroup = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = newGroupName.trim();
+    const trimmed = sanitizeText(newGroupName, 32);
     if (!trimmed) {
       setStatusMessage("Enter a group name to create your squad.");
       return;
@@ -146,7 +147,9 @@ export function FriendGroupsPanel() {
 
   const handleJoinGroup = (e: React.FormEvent) => {
     e.preventDefault();
-    const normalized = joinCode.trim().toUpperCase();
+    const normalized = sanitizeText(joinCode, 16)
+      .toUpperCase()
+      .replace(/[^A-Z0-9-]/g, "");
     if (normalized.length < 4) {
       setStatusMessage("Enter a valid friend group code.");
       return;
@@ -184,12 +187,12 @@ export function FriendGroupsPanel() {
   const handleAddFriend = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeGroup) return;
-    const trimmed = friendName.trim();
+    const trimmed = sanitizeText(friendName, 32);
     if (!trimmed) {
       setStatusMessage("Enter your friend's name first.");
       return;
     }
-    const parsedXp = Math.max(0, Math.floor(Number(friendXp) || 0));
+    const parsedXp = clampInt(friendXp, 0, 100_000, 0);
     const newMember: FriendMember = {
       id: `mem-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       name: trimmed,
