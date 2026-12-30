@@ -342,7 +342,7 @@ export function LandingView() {
               <Link
                 key={sub.id}
                 href={`/games/${sub.featuredGameSlug}`}
-                className="group snap-start shrink-0 w-[164px] xs:w-[182px] sm:w-[208px] rounded-[22px] bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] overflow-hidden hover:border-[#FFA365]/50 transition-colors"
+                className="group snap-start shrink-0 w-[164px] xs:w-[182px] sm:w-[208px] rounded-none bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] overflow-hidden hover:border-[#FFA365]/50 transition-colors"
               >
                 <div className="relative aspect-[5/4] w-full bg-[#141416] flex items-center justify-center p-5 border-b border-white/[0.06]">
                   <span className="absolute top-2.5 left-2.5 rounded-full bg-[#000000]/80 border border-white/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FFA365]">

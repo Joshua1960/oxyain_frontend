@@ -109,9 +109,9 @@ export function CognitiveLabSection() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left: Leaderboard Card (Strict 3-colour palette: #FFA365 / #000000 / #FFFFFF) */}
-        <article className="lg:col-span-6 rounded-[28px] overflow-hidden border border-white/[0.1] bg-[#0A0A0B]/95 md:bg-[#0A0A0B]/92 md:backdrop-blur-md flex flex-col">
+        <article className="lg:col-span-6 rounded-none overflow-hidden border border-white/[0.1] bg-[#0A0A0B]/95 md:bg-[#0A0A0B]/92 md:backdrop-blur-md flex flex-col">
           {/* Primary #FFA365 Curved-Wave Header (Compact) */}
-          <div className="relative overflow-hidden bg-[#FFA365] px-5 pt-4 pb-6 sm:px-6 sm:pt-4 sm:pb-7 text-[#000000]">
+          <div className="relative overflow-hidden bg-[#FFA365] px-5 pt-4 pb-4 sm:px-6 sm:pt-4 sm:pb-5 text-[#000000]">
             <svg
               aria-hidden="true"
               viewBox="0 0 420 180"
@@ -153,8 +153,8 @@ export function CognitiveLabSection() {
             </div>
           </div>
 
-          {/* Overlapping Rounded Black Sheet Body */}
-          <div className="relative z-10 -mt-3.5 flex-1 rounded-t-[24px] bg-[#0A0A0B] px-5 pt-4 pb-5 flex flex-col justify-between gap-3.5">
+          {/* Black Sheet Body */}
+          <div className="relative z-10 flex-1 rounded-none bg-[#0A0A0B] px-5 pt-4 pb-5 flex flex-col justify-between gap-3.5">
             <div className="space-y-3">
               {/* Friends | Global Segmented Toggle */}
               <div
@@ -237,7 +237,7 @@ export function CognitiveLabSection() {
         </article>
 
         {/* Right: Equal-Height Game Hubs Rings Card */}
-        <article className="lg:col-span-6 rounded-[28px] bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <article className="lg:col-span-6 rounded-none bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span className="text-[12px] font-semibold text-[#FFA365]">
