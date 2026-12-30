@@ -109,6 +109,7 @@ const CATEGORY_CARDS: Array<{
   bgClass: string;
   iconSrc?: string;
   iconType?: "compass" | "microscope";
+  comingSoon?: boolean;
 }> = [
   { id: "all", label: "All Disciplines", bgClass: "bg-[#F26430]" },
   {
@@ -135,7 +136,12 @@ const CATEGORY_CARDS: Array<{
     bgClass: "bg-[#B91414]",
     iconSrc: "/images/crhox/open-book.png",
   },
-  { id: "business", label: "Custom", bgClass: "bg-[#6E6BF2]" },
+  {
+    id: "business",
+    label: "Custom",
+    bgClass: "bg-[#6E6BF2]",
+    comingSoon: true,
+  },
 ];
 
 const DIFFICULTY_TIERS: Array<{
@@ -163,7 +169,10 @@ export function ThreeTournamentArena({
   // Lobby Config State
   const [discipline, setDiscipline] =
     useState<SportDiscipline>(defaultDiscipline);
-  const [subject, setSubject] = useState<SubjectId>(defaultSubject);
+  const [subject, setSubject] = useState<SubjectId>(
+    defaultSubject === "business" ? "all" : defaultSubject,
+  );
+  const [showCustomInfo, setShowCustomInfo] = useState(false);
   const [difficulty, setDifficulty] =
     useState<QuestionDifficultyId>("adaptive");
   const [matchLength, setMatchLength] = useState<MatchLengthId>("grand-prix");
@@ -209,10 +218,33 @@ export function ThreeTournamentArena({
   const xpAwardedThisRunRef = useRef(false);
   const activeRoomRef = useRef<RoomState | null>(null);
   const launchedRoomSeedRef = useRef<number | null>(null);
+  const phaseRef = useRef<"lobby" | "waiting" | "active" | "replay">(phase);
+  const mobileSetupStepRef = useRef<"category" | "options">(mobileSetupStep);
 
   useEffect(() => {
     activeRoomRef.current = roomState;
   }, [roomState]);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  useEffect(() => {
+    mobileSetupStepRef.current = mobileSetupStep;
+  }, [mobileSetupStep]);
+
+  const clearRoomQueryParam = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("room")) {
+      url.searchParams.delete("room");
+      window.history.replaceState(
+        { oxyainPlayStage: "lobby" },
+        "",
+        `${url.pathname}${url.search}${url.hash}`,
+      );
+    }
+  }, []);
 
   // Eagerly preload the selected .glb model and ThreeRaceViewport chunk immediately on mount
   useEffect(() => {
@@ -224,18 +256,82 @@ export function ThreeTournamentArena({
     void import("@/components/games/ThreeRaceViewport");
   }, []);
 
-  // Pre-fill room code from `?room=CODE` invite links
+  // Pre-select discipline from `?sport=` and pre-fill room code from `?room=CODE` invite links
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    const sportParam = params.get("sport");
     const inviteCode = params.get("room");
-    if (!inviteCode) return;
+    if (!sportParam && !inviteCode) return;
+
     const t = window.setTimeout(() => {
-      setPlayMode("multiplayer");
-      setJoinCodeInput(normalizeRoomCode(inviteCode));
+      if (
+        sportParam === "racing" ||
+        sportParam === "sprinting" ||
+        sportParam === "bike"
+      ) {
+        setDiscipline(sportParam);
+        setMobileSetupStep("options");
+      }
+      if (inviteCode) {
+        setPlayMode("multiplayer");
+        setJoinCodeInput(normalizeRoomCode(inviteCode));
+        setMobileSetupStep("options");
+      }
     }, 0);
     return () => window.clearTimeout(t);
   }, []);
+
+  // Ensure browser Back / mobile swipe-back from waiting room or match returns to 3D game selection
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onPopState = () => {
+      const currentPhase = phaseRef.current;
+      if (currentPhase === "waiting") {
+        const room = activeRoomRef.current;
+        if (room) {
+          void multiplayerRoomClient.leaveRoom(room.code, localPlayerId);
+        }
+        launchedRoomSeedRef.current = null;
+        setRoomState(null);
+        setRoomError(null);
+        setCountdownSec(null);
+        setPhase("lobby");
+        setMobileSetupStep("category");
+        clearRoomQueryParam();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      if (currentPhase === "active" || currentPhase === "replay") {
+        setIsAutoStepping(false);
+        matchRef.current = null;
+        setMatchUi(null);
+        if (activeRoomRef.current) {
+          void multiplayerRoomClient.leaveRoom(
+            activeRoomRef.current.code,
+            localPlayerId,
+          );
+          setRoomState(null);
+          launchedRoomSeedRef.current = null;
+          setCountdownSec(null);
+        }
+        setPhase("lobby");
+        setMobileSetupStep("category");
+        clearRoomQueryParam();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
+      if (mobileSetupStepRef.current === "options") {
+        setMobileSetupStep("category");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    };
+
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [clearRoomQueryParam, localPlayerId]);
 
   const buildAndLaunchMatch = useCallback(
     (mpRoom?: RoomState) => {
@@ -382,6 +478,15 @@ export function ThreeTournamentArena({
       );
       setRoomState(created);
       setPhase("waiting");
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", created.code);
+        window.history.pushState(
+          { oxyainPlayStage: "waiting", roomCode: created.code },
+          "",
+          `${url.pathname}${url.search}${url.hash}`,
+        );
+      }
     } catch (err) {
       setRoomError(err instanceof Error ? err.message : "Could not create room.");
     } finally {
@@ -414,6 +519,15 @@ export function ThreeTournamentArena({
       });
       setRoomState(joined);
       setPhase("waiting");
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", joined.code);
+        window.history.pushState(
+          { oxyainPlayStage: "waiting", roomCode: joined.code },
+          "",
+          `${url.pathname}${url.search}${url.hash}`,
+        );
+      }
     } catch (err) {
       setRoomError(err instanceof Error ? err.message : "Could not join room.");
     } finally {
@@ -460,7 +574,12 @@ export function ThreeTournamentArena({
     setRoomError(null);
     setCountdownSec(null);
     setPhase("lobby");
-  }, [localPlayerId]);
+    setMobileSetupStep("category");
+    clearRoomQueryParam();
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [clearRoomQueryParam, localPlayerId]);
 
   const handleAnswer = useCallback((optionIndex: number) => {
     const current = matchRef.current;
@@ -521,7 +640,12 @@ export function ThreeTournamentArena({
       setCountdownSec(null);
     }
     setPhase("lobby");
-  }, [localPlayerId]);
+    setMobileSetupStep("category");
+    clearRoomQueryParam();
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [clearRoomQueryParam, localPlayerId]);
 
   const handleEnterReplay = useCallback(() => {
     const recorded = recordedFinishStateRef.current ?? matchRef.current;
@@ -842,7 +966,7 @@ export function ThreeTournamentArena({
         <div
           role="tablist"
           aria-label="Game mode"
-          className="inline-flex rounded-[6px] overflow-hidden border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)]"
+          className="grid grid-cols-2 gap-2 p-1.5 rounded-[14px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] w-full sm:w-auto sm:min-w-[280px]"
         >
           <button
             type="button"
@@ -852,10 +976,10 @@ export function ThreeTournamentArena({
               setPlayMode("single");
               setRoomError(null);
             }}
-            className={`min-h-[44px] px-5 sm:px-6 text-[0.875rem] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[46px] px-4 sm:px-5 rounded-[10px] text-[0.875rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
               playMode === "single"
-                ? "bg-[#FF9F0A] text-[#0B0D12]"
-                : "text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)]"
+                ? "bg-[#FFA365] text-[#0B0D12] font-bold border-2 border-[var(--ios-label)] ring-2 ring-[#FFA365]/45"
+                : "border-2 border-transparent text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)] hover:border-[var(--ios-glass-border)]"
             }`}
           >
             Single Player
@@ -868,10 +992,10 @@ export function ThreeTournamentArena({
               setPlayMode("multiplayer");
               setRoomError(null);
             }}
-            className={`min-h-[44px] px-5 sm:px-6 text-[0.875rem] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[46px] px-4 sm:px-5 rounded-[10px] text-[0.875rem] font-semibold transition-all cursor-pointer whitespace-nowrap ${
               playMode === "multiplayer"
-                ? "bg-[#FF9F0A] text-[#0B0D12]"
-                : "text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)]"
+                ? "bg-[#FFA365] text-[#0B0D12] font-bold border-2 border-[var(--ios-label)] ring-2 ring-[#FFA365]/45"
+                : "border-2 border-transparent text-[var(--ios-label)] hover:bg-[var(--ios-elevated-secondary)] hover:border-[var(--ios-glass-border)]"
             }`}
           >
             Multi Player
@@ -911,6 +1035,11 @@ export function ThreeTournamentArena({
                   setDiscipline(card.id);
                   setMobileSetupStep("options");
                   if (typeof window !== "undefined") {
+                    window.history.pushState(
+                      { oxyainPlayStage: "options" },
+                      "",
+                      window.location.href,
+                    );
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }
                 }}
@@ -966,7 +1095,7 @@ export function ThreeTournamentArena({
 
         {/* Select game subject (6 vibrant tiles) */}
         <div className="space-y-3">
-          <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]">
+          <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-medium tracking-[-0.02em] text-[var(--ios-label)]">
             Select game subject
           </h2>
 
@@ -976,20 +1105,40 @@ export function ThreeTournamentArena({
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"
           >
           {CATEGORY_CARDS.map((cat) => {
-            const selected = subject === cat.id;
+            const selected = !cat.comingSoon && subject === cat.id;
             return (
               <button
                 key={cat.id}
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                onClick={() => setSubject(cat.id)}
+                aria-label={
+                  cat.comingSoon
+                    ? `${cat.label} — Coming soon: AI question extractor from PDFs, Docs, and web links`
+                    : cat.label
+                }
+                onClick={() => {
+                  if (cat.comingSoon) {
+                    setShowCustomInfo((prev) => !prev);
+                    return;
+                  }
+                  setShowCustomInfo(false);
+                  setSubject(cat.id);
+                }}
                 className={`relative rounded-[6px] min-h-[104px] p-3.5 text-left flex flex-col justify-end transition-transform duration-200 ios-spring active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${cat.bgClass} ${
                   selected
                     ? "ring-2 ring-[var(--ios-label)] ring-offset-2 ring-offset-[var(--ios-bg-app)]"
+                    : cat.comingSoon
+                    ? "opacity-90 hover:opacity-100"
                     : "hover:brightness-105"
                 }`}
               >
+                {cat.comingSoon && (
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-black/45 border border-white/25 px-2.5 py-0.5 text-[0.6875rem] font-medium text-white leading-tight whitespace-nowrap">
+                    Coming Soon
+                  </span>
+                )}
+
                 {/* Top-right: selection dot or 3D subject icon */}
                 <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
                   {cat.iconSrc && (
@@ -1018,16 +1167,54 @@ export function ThreeTournamentArena({
                 <span className="text-[0.875rem] font-semibold leading-tight text-white pr-4">
                   {cat.label}
                 </span>
+                {cat.comingSoon && (
+                  <span className="mt-0.5 text-[0.6875rem] font-normal leading-tight text-white/80">
+                    AI PDF, Docs &amp; Links
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
+
+        {showCustomInfo && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-[20px] bg-[var(--ios-elevated-card)] border border-[var(--ios-glass-border)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          >
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[0.9375rem] font-medium text-[var(--ios-label)]">
+                  Custom Question Sets
+                </p>
+                <span className="rounded-full bg-[#6E6BF2]/18 text-[#6E6BF2] border border-[#6E6BF2]/30 px-2.5 py-0.5 text-[0.6875rem] font-medium">
+                  Coming Soon
+                </span>
+              </div>
+              <p className="text-[0.8125rem] text-[var(--ios-label-secondary)] leading-relaxed">
+                Create your own question sets using our AI extractor from PDFs, Docs, and web links.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {["PDF", "Docs", "Web Links"].map((format) => (
+                <span
+                  key={format}
+                  className="rounded-full bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] px-3 py-1 text-[0.75rem] font-medium text-[var(--ios-label-secondary)] whitespace-nowrap"
+                >
+                  {format}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom 2-Column Controls: Difficulty + Distance */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-3">
-          <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]">
+          <h2 className="font-display text-[1.125rem] sm:text-[1.25rem] font-medium tracking-[-0.02em] text-[var(--ios-label)]">
             Select game difficulty
           </h2>
           <div

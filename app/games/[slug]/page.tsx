@@ -55,50 +55,33 @@ export default async function GameDetailPage({
     .concat(OXYAIN_GAMES.filter((g) => getGameGroup(g) !== groupMeta.id))
     .slice(0, 3);
 
-  // Logic & Memory games show a pre-game "How to Play" screen before launching,
-  // while Subject games launch straight into gameplay (like AZTest).
+  // Keep every Subject and Logic/Memory game strictly under 100dvh on all screens.
   if (isDirectPlay) {
     return (
-      <DashboardShell>
-        <div className="max-w-3xl mx-auto space-y-5">
-          <div className="flex lg:hidden flex-wrap items-center justify-between gap-3">
-            <Link
-              href={groupMeta.href}
-              className="ios-touch inline-flex items-center text-[0.9375rem] font-semibold text-[var(--ios-accent)] hover:opacity-80"
-            >
-              <span>Back to {groupMeta.shortLabel}</span>
-            </Link>
-
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-[var(--ios-tag-bg)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--ios-tag-text)]">
-                {game.difficulty}
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <h1 className="font-display text-[1.5rem] sm:text-[1.875rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
-              {game.title}
-            </h1>
-            <p className="mt-1 text-[0.875rem] sm:text-[0.9375rem] text-[var(--ios-label-secondary)]">
-              {game.description}
-            </p>
-          </div>
-
+      <DashboardShell viewportFit>
+        <div className="max-w-3xl w-full mx-auto flex-1 min-h-0 flex flex-col gap-2">
           {groupId === "logic-memory" ? (
             <LogicMemoryGameFlow game={game} backHref={groupMeta.href} />
           ) : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-start">
+            <>
+              <div className="shrink-0 flex items-center justify-between gap-2">
                 <Link
                   href={groupMeta.href}
-                  className="ios-touch min-h-[44px] inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 text-[0.8125rem] font-semibold text-[var(--ios-label)] hover:border-[var(--ios-accent)]/60 whitespace-nowrap transition-colors"
+                  className="ios-touch min-h-[44px] shrink-0 inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 text-[0.8125rem] font-semibold text-[var(--ios-label)] hover:border-[var(--ios-accent)]/60 whitespace-nowrap transition-colors"
                 >
-                  Exit to Subjects
+                  Exit
                 </Link>
+                <h1 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-semibold tracking-tight text-[var(--ios-label)] truncate text-center min-w-0">
+                  {game.title}
+                </h1>
+                <span className="shrink-0 rounded-full bg-[var(--ios-tag-bg)] border border-[var(--ios-glass-border)] px-3 py-1.5 text-[0.75rem] font-semibold text-[var(--ios-tag-text)] whitespace-nowrap">
+                  {game.difficulty}
+                </span>
               </div>
-              <PlayableGameArena game={game} autoStart exitHref={groupMeta.href} />
-            </div>
+              <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+                <PlayableGameArena game={game} autoStart exitHref={groupMeta.href} />
+              </div>
+            </>
           )}
         </div>
       </DashboardShell>

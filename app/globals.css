@@ -25,6 +25,10 @@
   --ios-accent-ink: #0b0d12;
   --ios-tag-bg: rgba(255, 255, 255, 0.08);
   --ios-tag-text: rgba(235, 235, 245, 0.82);
+  --ios-pill-active-bg: #ffffff;
+  --ios-pill-active-fg: #0b0d12;
+  --ios-tab-active-bg: rgba(255, 163, 101, 0.16);
+  --ios-tab-active-fg: #ffa365;
   --ios-green: #30d158;
   --ios-orange: #ff9f0a;
   --ios-red: #ff453a;
@@ -32,28 +36,32 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  --ios-bg: #f4f5f8;
-  --ios-bg-secondary: #ffffff;
-  --ios-bg-app: #f4f5f8;
-  --ios-bg-sidebar: #ffffff;
-  --ios-elevated: #ffffff;
-  --ios-elevated-secondary: #e8eaf0;
+  --ios-bg: #e8e6e1;
+  --ios-bg-secondary: #f4f2ee;
+  --ios-bg-app: #e8e6e1;
+  --ios-bg-sidebar: #f2f0ec;
+  --ios-elevated: rgba(255, 255, 255, 0.9);
+  --ios-elevated-secondary: #eceae5;
   --ios-elevated-card: #ffffff;
-  --ios-elevated-card-hover: #f0f2f6;
-  --ios-surface-pill: rgba(255, 255, 255, 0.92);
-  --ios-glass-bg: rgba(255, 255, 255, 0.86);
-  --ios-glass-border: rgba(15, 23, 42, 0.12);
-  --ios-glass-highlight: rgba(15, 23, 42, 0.045);
-  --ios-label: #0f172a;
-  --ios-label-secondary: rgba(15, 23, 42, 0.72);
-  --ios-label-tertiary: rgba(15, 23, 42, 0.52);
-  --ios-separator: rgba(15, 23, 42, 0.11);
+  --ios-elevated-card-hover: #f7f6f3;
+  --ios-surface-pill: rgba(255, 255, 255, 0.84);
+  --ios-glass-bg: rgba(255, 255, 255, 0.78);
+  --ios-glass-border: rgba(17, 17, 17, 0.07);
+  --ios-glass-highlight: rgba(255, 255, 255, 0.65);
+  --ios-label: #111111;
+  --ios-label-secondary: #6e6d6a;
+  --ios-label-tertiary: #94928d;
+  --ios-separator: rgba(17, 17, 17, 0.08);
   --ios-accent: #ffa365;
-  --ios-accent-hover: #f28d4b;
-  --ios-accent-tint: rgba(255, 163, 101, 0.22);
-  --ios-accent-ink: #0b0d12;
-  --ios-tag-bg: rgba(15, 23, 42, 0.07);
-  --ios-tag-text: rgba(15, 23, 42, 0.82);
+  --ios-accent-hover: #f2914f;
+  --ios-accent-tint: rgba(255, 163, 101, 0.2);
+  --ios-accent-ink: #111111;
+  --ios-tag-bg: rgba(255, 255, 255, 0.6);
+  --ios-tag-text: #111111;
+  --ios-pill-active-bg: #111111;
+  --ios-pill-active-fg: #ffffff;
+  --ios-tab-active-bg: #111111;
+  --ios-tab-active-fg: #ffffff;
   --ios-green: #187938;
   --ios-orange: #b45309;
   --ios-red: #c81e1e;
@@ -83,6 +91,8 @@ body {
   color: var(--ios-label);
   font-family: var(--font-sans);
   font-size: 16px;
+  font-weight: 400;
+  letter-spacing: -0.008em;
   line-height: 1.5;
   overflow-x: clip;
   overscroll-behavior-y: none;
@@ -115,20 +125,23 @@ a,
   h1 {
     font-size: clamp(1.625rem, 1.35rem + 1.1vw, 2.25rem);
     /* 26px mobile -> 36px desktop */
-    line-height: 1.15;
-    letter-spacing: -0.025em;
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
   }
 
   h2 {
     font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.875rem);
     /* 20px mobile -> 30px desktop */
-    line-height: 1.22;
-    letter-spacing: -0.02em;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
   }
 
   h3 {
     font-size: clamp(1.125rem, 1rem + 0.45vw, 1.5rem);
     /* 18px mobile -> 24px desktop */
+    font-weight: 500;
     line-height: 1.3;
     letter-spacing: -0.015em;
   }
@@ -165,7 +178,105 @@ a,
 
 [data-theme="light"] .oxyain-gamified-bg {
   background-color: var(--ios-bg-app);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none'%3E%3Cg stroke='%230f172a' stroke-opacity='0.06' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M32 28h12M38 22v12'/%3E%3Ccircle cx='112' cy='40' r='8'/%3E%3Cpolygon points='178,24 188,42 168,42'/%3E%3Crect x='18' y='98' width='14' height='14' rx='3' transform='rotate(18 25 105)'/%3E%3Cpath d='M92 108l10-18 4 12h9l-10 18-4-12z' stroke='%23d97736' stroke-opacity='0.14'/%3E%3Cpath d='M168 102l6 6m0-6l-6 6'/%3E%3Ccircle cx='54' cy='176' r='5' stroke='%23d97736' stroke-opacity='0.12'/%3E%3Cpath d='M124 166h12M130 160v12'/%3E%3Crect x='180' y='162' width='16' height='11' rx='5.5'/%3E%3Ccircle cx='185' cy='167.5' r='1.2' fill='%230f172a' fill-opacity='0.06' stroke='none'/%3E%3Ccircle cx='191' cy='167.5' r='1.2' fill='%230f172a' fill-opacity='0.06' stroke='none'/%3E%3Cpath d='M78 72l2-4 2 4 4 2-4 2-2 4-2-4-4-2z' fill='%230f172a' fill-opacity='0.05' stroke='none'/%3E%3Cpath d='M148 134l1.8-3.6 1.8 3.6 3.6 1.8-3.6 1.8-1.8 3.6-1.8-3.6-3.6-1.8z' fill='%23d97736' fill-opacity='0.1' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none'%3E%3Cg stroke='%23111111' stroke-opacity='0.075' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M32 28h12M38 22v12'/%3E%3Ccircle cx='112' cy='40' r='8'/%3E%3Cpolygon points='178,24 188,42 168,42'/%3E%3Crect x='18' y='98' width='14' height='14' rx='3' transform='rotate(18 25 105)'/%3E%3Cpath d='M92 108l10-18 4 12h9l-10 18-4-12z' stroke='%23d97736' stroke-opacity='0.16'/%3E%3Cpath d='M168 102l6 6m0-6l-6 6'/%3E%3Ccircle cx='54' cy='176' r='5' stroke='%23d97736' stroke-opacity='0.14'/%3E%3Cpath d='M124 166h12M130 160v12'/%3E%3Crect x='180' y='162' width='16' height='11' rx='5.5'/%3E%3Ccircle cx='185' cy='167.5' r='1.2' fill='%23111111' fill-opacity='0.075' stroke='none'/%3E%3Ccircle cx='191' cy='167.5' r='1.2' fill='%23111111' fill-opacity='0.075' stroke='none'/%3E%3Cpath d='M78 72l2-4 2 4 4 2-4 2-2 4-2-4-4-2z' fill='%23111111' fill-opacity='0.06' stroke='none'/%3E%3Cpath d='M148 134l1.8-3.6 1.8 3.6 3.6 1.8-3.6 1.8-1.8 3.6-1.8-3.6-3.6-1.8z' fill='%23d97736' fill-opacity='0.12' stroke='none'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(circle at 50% 0%, #f3f1ed 0%, #e8e6e1 62%, #e2e0da 100%);
+  background-repeat: repeat, no-repeat;
+  background-size: 220px 220px, 100% 100%;
+}
+
+/* Subject cards adapt cleanly between dark matte/periwinkle and warm alabaster bento */
+.oxyain-subject-card-dark {
+  background-color: #14151b;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.oxyain-subject-card-tint {
+  background-color: #c4c7fd;
+  color: #111111;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+}
+
+[data-theme="light"] .oxyain-subject-card-dark {
+  background-color: #ffffff;
+  color: #111111;
+  border: 1px solid rgba(17, 17, 17, 0.07);
+}
+
+[data-theme="light"] .oxyain-subject-card-tint {
+  background-color: #f4f2ee;
+  color: #111111;
+  border: 1px solid rgba(17, 17, 17, 0.07);
+}
+
+.oxyain-subject-card-muted {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.oxyain-subject-card-muted-tint {
+  color: rgba(17, 17, 17, 0.68);
+}
+
+[data-theme="light"] .oxyain-subject-card-muted,
+[data-theme="light"] .oxyain-subject-card-muted-tint {
+  color: #6e6d6a;
+}
+
+.oxyain-subject-card-badge {
+  background-color: rgba(255, 163, 101, 0.2);
+  color: #ffa365;
+}
+
+.oxyain-subject-card-badge-tint {
+  background-color: rgba(17, 17, 17, 0.1);
+  color: #111111;
+}
+
+[data-theme="light"] .oxyain-subject-card-badge {
+  background-color: rgba(255, 163, 101, 0.2);
+  color: #111111;
+}
+
+[data-theme="light"] .oxyain-subject-card-badge-tint {
+  background-color: rgba(17, 17, 17, 0.07);
+  color: #111111;
+}
+
+.oxyain-subject-card-chip {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.oxyain-subject-card-chip-tint {
+  background-color: rgba(255, 255, 255, 0.62);
+  color: #111111;
+}
+
+[data-theme="light"] .oxyain-subject-card-chip {
+  background-color: #eceae5;
+  color: #6e6d6a;
+}
+
+[data-theme="light"] .oxyain-subject-card-chip-tint {
+  background-color: #ffffff;
+  color: #6e6d6a;
+}
+
+.oxyain-subject-card-cta {
+  background-color: #ffffff;
+  color: #111111;
+}
+
+.oxyain-subject-card-cta-tint {
+  background-color: #111111;
+  color: #ffffff;
+}
+
+[data-theme="light"] .oxyain-subject-card-cta,
+[data-theme="light"] .oxyain-subject-card-cta-tint {
+  background-color: #111111;
+  color: #ffffff;
 }
 
 /* Native Apple Vibrancy & Glass */
@@ -295,8 +406,8 @@ a,
 }
 
 [data-theme="light"] .ios-tab-bar {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(15, 23, 42, 0.14);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(17, 17, 17, 0.07);
 }
 
 .ios-touch {
@@ -340,6 +451,20 @@ a,
 
 .animate-oxyain-float {
   animation: oxyain-float 5.5s ease-in-out infinite;
+}
+
+@keyframes oxyain-radar-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-oxyain-radar {
+  animation: oxyain-radar-spin 7.5s linear infinite;
 }
 
 @keyframes oxyain-drawer-in {
@@ -397,6 +522,7 @@ a,
 @media (prefers-reduced-motion: reduce) {
 
   .animate-oxyain-float,
+  .animate-oxyain-radar,
   .animate-pulse,
   .animate-bounce,
   [class*="oxyain-drawer-in"],
@@ -412,17 +538,10 @@ a,
   }
 }
 
-/* Responsive horizontal margins: 8vw each side on mobile (respecting safe-area insets) */
+/* Responsive horizontal margins: 8vw each side on mobile & tablet (< 1024px) */
 .ios-px-responsive {
   padding-left: max(8vw, env(safe-area-inset-left));
   padding-right: max(8vw, env(safe-area-inset-right));
-}
-
-@media (min-width: 640px) {
-  .ios-px-responsive {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
 }
 
 @media (min-width: 1024px) {
@@ -441,13 +560,16 @@ a,
 @media (max-width: 1023px) {
   .ios-type-scale :is(h1, h2):not(.ios-game-stage *, .ios-type-free *) {
     font-size: 1.25rem;
-    line-height: 1.3;
-    letter-spacing: -0.02em;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
   }
 
   .ios-type-scale h3:not(.ios-game-stage *, .ios-type-free *) {
     font-size: 1rem;
-    line-height: 1.35;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
   }
 
   .ios-type-scale p:not(.tabular-nums, .font-mono, .ios-game-stage *, .ios-type-free *) {

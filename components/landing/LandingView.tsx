@@ -35,12 +35,12 @@ const CognitiveLabSection = dynamic(
 
 export function LandingView() {
   const { user } = useOxyain();
-  const [activeFanIdx, setActiveFanIdx] = useState(2);
+  const [activeFanIdx, setActiveFanIdx] = useState(1);
   const [selectedHeroCard, setSelectedHeroCard] = useState<
     "left" | "center" | "right"
   >("center");
 
-  const activeFanCard = FAN_DECK_CARDS[activeFanIdx] ?? FAN_DECK_CARDS[2];
+  const activeFanCard = FAN_DECK_CARDS[activeFanIdx] ?? FAN_DECK_CARDS[0];
   const stepFan = (dir: -1 | 1) => {
     setActiveFanIdx(
       (prev) => (prev + dir + FAN_DECK_CARDS.length) % FAN_DECK_CARDS.length,
@@ -188,7 +188,13 @@ export function LandingView() {
 
               <div className="mt-6 flex justify-center">
                 <Link
-                  href="/play"
+                  href={
+                    selectedHeroCard === "left"
+                      ? "/play?sport=racing"
+                      : selectedHeroCard === "right"
+                        ? "/play?sport=bike"
+                        : "/play?sport=sprinting"
+                  }
                   className="ios-touch max-w-full inline-flex items-center gap-2 rounded-full bg-[#121214]/95 border border-white/15 px-4 sm:px-5 py-2 text-[12px] sm:text-[13px] font-medium text-white hover:bg-white/10 transition-colors"
                 >
                   <span className="h-2 w-2 rounded-full bg-[#FFA365] shrink-0" />

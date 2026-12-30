@@ -41,6 +41,9 @@ export const metadata: Metadata = {
     email: false,
     address: false,
   },
+  other: {
+    "mobile-web-app-capable": "yes",
+  },
   icons: {
     icon: [
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -58,7 +61,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f4f5f8" },
+    { media: "(prefers-color-scheme: light)", color: "#e8e6e1" },
     { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };

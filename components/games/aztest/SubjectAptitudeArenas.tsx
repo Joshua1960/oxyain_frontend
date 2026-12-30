@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { scaleGameXp } from "@/lib/oxyain-data";
 import {
   drawNonRepeatingDeck,
@@ -8,7 +9,8 @@ import {
 } from "@/lib/game/random-deck";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { soundFX } from "@/lib/game/sound";
-import { SFPlayIcon } from "@/components/icons/SFSymbols";
+import { triggerHaptic } from "@/lib/pwa/haptics";
+import { SFClockIcon, SFPlayIcon } from "@/components/icons/SFSymbols";
 import {
   FinishPanel,
   HudBar,
@@ -17,6 +19,26 @@ import {
   type AzTestGamesArenaProps,
   type RunPhase,
 } from "./az-shared";
+
+const Game3DObjectStage = dynamic(
+  () =>
+    import("@/components/games/Game3DObjectStage").then(
+      (m) => m.Game3DObjectStage,
+    ),
+  { ssr: false },
+);
+
+function verbalLevelMeta(idx: number): { level: 1 | 2 | 3; limitSec: number } {
+  if (idx < 4) return { level: 1, limitSec: 18 };
+  if (idx < 7) return { level: 2, limitSec: 15 };
+  return { level: 3, limitSec: 12 };
+}
+
+function mechLevelMeta(idx: number): { level: 1 | 2 | 3; limitSec: number } {
+  if (idx < 3) return { level: 1, limitSec: 20 };
+  if (idx < 6) return { level: 2, limitSec: 16 };
+  return { level: 3, limitSec: 13 };
+}
 
 /* =========================================================================
    6. VERBAL ANALOGIES (24-item randomized verbal reasoning bank)
@@ -95,11 +117,31 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
   const [bestStreak, setBestStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [earnedXp, setEarnedXp] = useState(0);
+  const [pulse, setPulse] = useState<"idle" | "correct" | "wrong">("idle");
+  const [timeLeft, setTimeLeft] = useState(verbalLevelMeta(0).limitSec);
+
+  const lvl = verbalLevelMeta(idx);
 
   useEffect(() => {
     const fresh = drawVerbalDeck(TOTAL);
     queueMicrotask(() => setDeck(fresh));
   }, []);
+
+  useEffect(() => {
+    if (phase !== "playing" || deck.length === 0 || selected !== null) return;
+    if (timeLeft <= 0) {
+      queueMicrotask(() => {
+        setSelected(-1);
+        setStreak(0);
+        setPulse("wrong");
+        soundFX.playWrongStumble();
+        triggerHaptic("medium");
+      });
+      return;
+    }
+    const id = window.setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [deck.length, phase, selected, timeLeft]);
 
   const start = () => {
     setDeck(drawVerbalDeck(TOTAL));
@@ -109,6 +151,8 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
     setStreak(0);
     setBestStreak(0);
     setCorrectCount(0);
+    setPulse("idle");
+    setTimeLeft(verbalLevelMeta(0).limitSec);
     setPhase("playing");
   };
 
@@ -122,11 +166,15 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
     setStreak(nextStreak);
     if (ok) {
       soundFX.playCorrectBoost(nextStreak);
-      setScore((s) => s + 100 + streak * 20);
+      triggerHaptic("light");
+      setPulse("correct");
+      setScore((s) => s + 100 + streak * 20 + timeLeft * 5);
       setBestStreak((b) => Math.max(b, nextStreak));
       setCorrectCount((c) => c + 1);
     } else {
       soundFX.playWrongStumble();
+      triggerHaptic("medium");
+      setPulse("wrong");
     }
   };
 
@@ -144,18 +192,21 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
         xpEarned: xp,
       });
     } else {
-      setIdx((i) => i + 1);
+      const nextIdx = idx + 1;
+      setIdx(nextIdx);
       setSelected(null);
+      setPulse("idle");
+      setTimeLeft(verbalLevelMeta(nextIdx).limitSec);
     }
   };
 
   if (phase === "ready") {
     return (
-      <div className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 sm:p-8 text-center space-y-5">
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 text-center space-y-4">
         <p className="font-display text-[1.25rem] sm:text-[1.5rem] font-bold text-[var(--ios-label)]">
           Brush : Painter <span className="text-[var(--ios-label-tertiary)] mx-2">::</span> Scalpel : <span className="text-[var(--ios-accent)]">?</span>
         </p>
-        <p className="text-[0.9375rem] text-[var(--ios-label-secondary)] max-w-md mx-auto">
+        <p className="text-[0.875rem] text-[var(--ios-label-secondary)] max-w-md mx-auto">
           {game.description}
         </p>
         <button type="button" onClick={start} className="oxyain-btn-primary ios-touch px-8 cursor-pointer">
@@ -168,33 +219,57 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
 
   if (phase === "finished") {
     return (
-      <FinishPanel
-        title="Verbal Complete"
-        score={score}
-        secondaryLabel="Accuracy"
-        secondaryValue={`${Math.round((correctCount / TOTAL) * 100)}%`}
-        earnedXp={earnedXp}
-        onRestart={start}
-        onExit={onExit}
-      />
+      <div className="flex-1 min-h-0 flex flex-col justify-center">
+        <FinishPanel
+          title="Verbal Complete"
+          score={score}
+          secondaryLabel="Accuracy"
+          secondaryValue={`${Math.round((correctCount / TOTAL) * 100)}%`}
+          earnedXp={earnedXp}
+          onRestart={start}
+          onExit={onExit}
+        />
+      </div>
     );
   }
 
   if (!item) {
     return (
-      <div className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 text-center text-[0.875rem] text-[var(--ios-label-secondary)]">
+      <div className="flex-1 min-h-0 flex items-center justify-center rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 text-center text-[0.875rem] text-[var(--ios-label-secondary)]">
         Preparing verbal questions…
       </div>
     );
   }
 
+  const pct = Math.max(0, Math.min(100, (timeLeft / lvl.limitSec) * 100));
+
   return (
-    <div className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-6 space-y-4">
-      <HudBar leftLabel={`Question ${idx + 1} / ${TOTAL}`} score={score} streak={streak} />
-      <h3 className="font-display text-[1.1875rem] sm:text-[1.375rem] font-bold text-[var(--ios-label)] pt-1">
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 gap-2.5">
+      <HudBar
+        leftLabel={`Lv ${lvl.level} · Q${idx + 1} / ${TOTAL}`}
+        score={score}
+        streak={streak}
+        rightExtra={
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ios-elevated-secondary)] px-2.5 py-1 text-[0.75rem] font-semibold text-[var(--ios-accent)] tabular-nums">
+            <SFClockIcon className="w-3.5 h-3.5" />
+            {timeLeft}s
+          </span>
+        }
+      />
+
+      <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden shrink-0">
+        <div
+          className={`h-full rounded-full transition-all duration-300 ${timeLeft <= 4 ? "bg-[var(--ios-red)]" : "bg-[var(--ios-accent)]"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+
+      <Game3DObjectStage variant="prism" streak={streak} pulse={pulse} label={`Level ${lvl.level}`} />
+
+      <h3 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-semibold text-[var(--ios-label)]">
         {item.prompt}
       </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {item.options.map((opt, optIdx) => {
           const isChosen = selected === optIdx;
           const isCorrect = optIdx === item.correctIndex;
@@ -212,7 +287,7 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
               type="button"
               disabled={selected !== null}
               onClick={() => pick(optIdx)}
-              className={`ios-touch rounded-2xl border px-4 py-3 text-left text-[0.9375rem] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer ${cls}`}
+              className={`ios-touch rounded-2xl border px-3.5 py-2.5 text-left text-[0.875rem] sm:text-[0.9375rem] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer ${cls}`}
             >
               {opt}
             </button>
@@ -220,9 +295,9 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
         })}
       </div>
       {selected !== null && (
-        <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-separator)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-[0.8125rem] text-[var(--ios-label-secondary)]">{item.explanation}</p>
-          <button type="button" onClick={next} className="oxyain-btn-primary ios-touch px-5 text-[0.875rem] shrink-0 cursor-pointer">
+        <div className="shrink-0 rounded-2xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-separator)] px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <p className="text-[0.75rem] sm:text-[0.8125rem] text-[var(--ios-label-secondary)] line-clamp-2 min-w-0">{item.explanation}</p>
+          <button type="button" onClick={next} className="oxyain-btn-primary ios-touch min-h-[42px] px-5 text-[0.875rem] shrink-0 cursor-pointer">
             {idx + 1 >= TOTAL ? "Finish" : "Next"}
           </button>
         </div>
@@ -485,11 +560,31 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
   const [bestStreak, setBestStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [earnedXp, setEarnedXp] = useState(0);
+  const [pulse, setPulse] = useState<"idle" | "correct" | "wrong">("idle");
+  const [timeLeft, setTimeLeft] = useState(mechLevelMeta(0).limitSec);
+
+  const lvl = mechLevelMeta(idx);
 
   useEffect(() => {
     const fresh = buildDynamicMechDeck();
     queueMicrotask(() => setDeck(fresh));
   }, []);
+
+  useEffect(() => {
+    if (phase !== "playing" || deck.length === 0 || selected !== null) return;
+    if (timeLeft <= 0) {
+      queueMicrotask(() => {
+        setSelected(-1);
+        setStreak(0);
+        setPulse("wrong");
+        soundFX.playWrongStumble();
+        triggerHaptic("medium");
+      });
+      return;
+    }
+    const id = window.setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [deck.length, phase, selected, timeLeft]);
 
   const start = () => {
     setDeck(buildDynamicMechDeck());
@@ -499,6 +594,8 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
     setStreak(0);
     setBestStreak(0);
     setCorrectCount(0);
+    setPulse("idle");
+    setTimeLeft(mechLevelMeta(0).limitSec);
     setPhase("playing");
   };
 
@@ -512,11 +609,15 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
     setStreak(nextStreak);
     if (ok) {
       soundFX.playCorrectBoost(nextStreak);
-      setScore((s) => s + 120 + streak * 25);
+      triggerHaptic("light");
+      setPulse("correct");
+      setScore((s) => s + 120 + streak * 25 + timeLeft * 5);
       setBestStreak((b) => Math.max(b, nextStreak));
       setCorrectCount((c) => c + 1);
     } else {
       soundFX.playWrongStumble();
+      triggerHaptic("medium");
+      setPulse("wrong");
     }
   };
 
@@ -534,16 +635,19 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
         xpEarned: xp,
       });
     } else {
-      setIdx((i) => i + 1);
+      const nextIdx = idx + 1;
+      setIdx(nextIdx);
       setSelected(null);
+      setPulse("idle");
+      setTimeLeft(mechLevelMeta(nextIdx).limitSec);
     }
   };
 
   if (phase === "ready") {
     return (
-      <div className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 sm:p-8 text-center space-y-5">
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 text-center space-y-4">
         <MechDiagram kind="gears3" />
-        <p className="text-[0.9375rem] text-[var(--ios-label-secondary)] max-w-md mx-auto">
+        <p className="text-[0.875rem] text-[var(--ios-label-secondary)] max-w-md mx-auto">
           {game.description}
         </p>
         <button type="button" onClick={start} className="oxyain-btn-primary ios-touch px-8 cursor-pointer">
@@ -556,36 +660,62 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
 
   if (phase === "finished") {
     return (
-      <FinishPanel
-        title="Mechanical Complete"
-        score={score}
-        secondaryLabel="Accuracy"
-        secondaryValue={`${Math.round((correctCount / deck.length) * 100)}%`}
-        earnedXp={earnedXp}
-        onRestart={start}
-        onExit={onExit}
-      />
+      <div className="flex-1 min-h-0 flex flex-col justify-center">
+        <FinishPanel
+          title="Mechanical Complete"
+          score={score}
+          secondaryLabel="Accuracy"
+          secondaryValue={`${Math.round((correctCount / deck.length) * 100)}%`}
+          earnedXp={earnedXp}
+          onRestart={start}
+          onExit={onExit}
+        />
+      </div>
     );
   }
 
   if (!item) {
     return (
-      <div className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 text-center text-[0.875rem] text-[var(--ios-label-secondary)]">
+      <div className="flex-1 min-h-0 flex items-center justify-center rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 text-center text-[0.875rem] text-[var(--ios-label-secondary)]">
         Preparing mechanical diagrams…
       </div>
     );
   }
 
+  const pct = Math.max(0, Math.min(100, (timeLeft / lvl.limitSec) * 100));
+
   return (
-    <div className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-6 space-y-4">
-      <HudBar leftLabel={`Diagram ${idx + 1} / ${deck.length}`} score={score} streak={streak} />
-      <div className="rounded-2xl bg-[#0B0D12] border border-white/[0.1] p-4">
-        <MechDiagram kind={item.diagram} />
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 gap-2.5">
+      <HudBar
+        leftLabel={`Lv ${lvl.level} · ${idx + 1} / ${deck.length}`}
+        score={score}
+        streak={streak}
+        rightExtra={
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ios-elevated-secondary)] px-2.5 py-1 text-[0.75rem] font-semibold text-[var(--ios-accent)] tabular-nums">
+            <SFClockIcon className="w-3.5 h-3.5" />
+            {timeLeft}s
+          </span>
+        }
+      />
+
+      <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden shrink-0">
+        <div
+          className={`h-full rounded-full transition-all duration-300 ${timeLeft <= 5 ? "bg-[var(--ios-red)]" : "bg-[var(--ios-accent)]"}`}
+          style={{ width: `${pct}%` }}
+        />
       </div>
-      <h3 className="text-[1rem] sm:text-[1.125rem] font-bold text-[var(--ios-label)] leading-snug">
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
+        <div className="rounded-[18px] bg-[#0B0D12] border border-white/[0.1] p-2.5 flex items-center justify-center">
+          <MechDiagram kind={item.diagram} />
+        </div>
+        <Game3DObjectStage variant="gears" streak={streak} pulse={pulse} label="3D Gears" className="hidden sm:block sm:h-full sm:min-h-[106px]" />
+      </div>
+
+      <h3 className="text-[0.9375rem] sm:text-[1.0625rem] font-semibold text-[var(--ios-label)] leading-snug">
         {item.prompt}
       </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {item.options.map((opt, optIdx) => {
           const isChosen = selected === optIdx;
           const isCorrect = optIdx === item.correct;
@@ -603,7 +733,7 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
               type="button"
               disabled={selected !== null}
               onClick={() => pick(optIdx)}
-              className={`ios-touch rounded-2xl border px-4 py-3 text-left text-[0.9375rem] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer ${cls}`}
+              className={`ios-touch rounded-2xl border px-3.5 py-2.5 text-left text-[0.875rem] sm:text-[0.9375rem] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer ${cls}`}
             >
               {opt}
             </button>
@@ -611,9 +741,9 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
         })}
       </div>
       {selected !== null && (
-        <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-separator)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-[0.8125rem] text-[var(--ios-label-secondary)]">{item.explanation}</p>
-          <button type="button" onClick={next} className="oxyain-btn-primary ios-touch px-5 text-[0.875rem] shrink-0 cursor-pointer">
+        <div className="shrink-0 rounded-2xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-separator)] px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <p className="text-[0.75rem] sm:text-[0.8125rem] text-[var(--ios-label-secondary)] line-clamp-2 min-w-0">{item.explanation}</p>
+          <button type="button" onClick={next} className="oxyain-btn-primary ios-touch min-h-[42px] px-5 text-[0.875rem] shrink-0 cursor-pointer">
             {idx + 1 >= deck.length ? "Finish" : "Next"}
           </button>
         </div>

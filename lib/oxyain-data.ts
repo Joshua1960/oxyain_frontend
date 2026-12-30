@@ -6,14 +6,9 @@ export type GameCategory =
   | "Science"
   | "Word"
   | "Geography"
-  | "Spatial"
-  | "Abstract"
   | "Chimp"
   | "Reaction"
-  | "Attention"
-  | "Spatial 3D"
-  | "Grid Logic"
-  | "Decision";
+  | "Attention";
 
 export type GameEngineType =
   | "math-sprint"
@@ -26,19 +21,11 @@ export type GameEngineType =
   | "letter-memory"
   | "number-analogies"
   | "odd-one-out"
-  | "mental-rotation"
-  | "abstract-matrices"
   | "chimp-test"
   | "reaction-speed"
   | "stroop-focus"
   | "verbal-analogies"
-  | "mechanical-aptitude"
-  | "cube-folding"
-  | "calcudoku-grid"
-  | "balloon-risk"
-  | "skyscrapers"
-  | "peek-decision"
-  | "paper-folding";
+  | "mechanical-aptitude";
 
 export interface QuizQuestion {
   id: string;
@@ -604,40 +591,6 @@ export const OXYAIN_GAMES: OxyainGame[] = [
     skills: ["Classification", "Prime & Factor Logic", "Deduction"],
   },
   {
-    slug: "mental-rotation",
-    title: "Mental Rotation",
-    subtitle: "2D shape orientation match",
-    category: "Spatial",
-    mode: "Arcade",
-    difficulty: "Challenger",
-    playersOnline: 0,
-    xpReward: 190,
-    durationLabel: "2.5 min",
-    rating: "4.9",
-    coverImage: "/images/subjects/logic.jpg",
-    engineType: "mental-rotation",
-    description:
-      "Mentally rotate asymmetric block figures to spot the single true rotated match among mirrored distractors.",
-    skills: ["Spatial Reasoning", "Mental Imagery", "Accuracy"],
-  },
-  {
-    slug: "abstract-matrices",
-    title: "Abstract Matrices",
-    subtitle: "Non-verbal pattern grids",
-    category: "Abstract",
-    mode: "Arcade",
-    difficulty: "Master",
-    playersOnline: 0,
-    xpReward: 210,
-    durationLabel: "3 min",
-    rating: "4.9",
-    coverImage: "/images/subjects/logic.jpg",
-    engineType: "abstract-matrices",
-    description:
-      "Decode 3×3 geometric shape matrices tracking rotation, shape cycles, and fill rules to pick the missing tile.",
-    skills: ["Fluid Reasoning", "Visual Induction", "Pattern Logic"],
-  },
-  {
     slug: "chimp-test",
     title: "Chimp Memory Test",
     subtitle: "Flash-mask number order",
@@ -721,108 +674,6 @@ export const OXYAIN_GAMES: OxyainGame[] = [
     description:
       "Analyze visual diagrams of meshed gears, levers, pulleys, springs, and circuits to predict physical behavior.",
     skills: ["Physical Intuition", "Engineering Logic", "Systems"],
-  },
-  {
-    slug: "cube-folding",
-    title: "Cube Folding 3D",
-    subtitle: "Net-to-cube visualization",
-    category: "Spatial 3D",
-    mode: "Arcade",
-    difficulty: "Master",
-    playersOnline: 0,
-    xpReward: 210,
-    durationLabel: "3 min",
-    rating: "4.9",
-    coverImage: "/images/subjects/logic.jpg",
-    engineType: "cube-folding",
-    description:
-      "Study unfolded 2D cube nets and determine which colored symbol folds directly opposite the highlighted face.",
-    skills: ["3D Visualization", "Spatial Folding", "Geometry"],
-  },
-  {
-    slug: "calcudoku-grid",
-    title: "Calcudoku Grid",
-    subtitle: "Arithmetic cage sudoku",
-    category: "Grid Logic",
-    mode: "Arcade",
-    difficulty: "Challenger",
-    playersOnline: 0,
-    xpReward: 205,
-    durationLabel: "3 min",
-    rating: "4.9",
-    coverImage: "/images/subjects/math.jpg",
-    engineType: "calcudoku-grid",
-    description:
-      "Fill a 3×3 grid with 1–3 once per row and column while satisfying every arithmetic cage target.",
-    skills: ["Deductive Logic", "Mental Math", "Constraint Solving"],
-  },
-  {
-    slug: "balloon-risk",
-    title: "Balloon Risk Edge",
-    subtitle: "Risk-reward calibration",
-    category: "Decision",
-    mode: "Arcade",
-    difficulty: "Beginner",
-    playersOnline: 0,
-    xpReward: 175,
-    durationLabel: "2 min",
-    rating: "4.8",
-    coverImage: "/images/icons/play-3d.jpg",
-    engineType: "balloon-risk",
-    description:
-      "Inflate each balloon for +15 points per pump, and bank your pot before it pops across 8 risk trials.",
-    skills: ["Decision Making", "Risk Calibration", "Probability"],
-  },
-  {
-    slug: "skyscrapers",
-    title: "Skyscrapers",
-    subtitle: "4×4 visibility tower logic",
-    category: "Grid Logic",
-    mode: "Arcade",
-    difficulty: "Master",
-    playersOnline: 0,
-    xpReward: 220,
-    durationLabel: "3.5 min",
-    rating: "4.9",
-    coverImage: "/images/subjects/logic.jpg",
-    engineType: "skyscrapers",
-    description:
-      "Place tower heights 1–4 once per row and column so every edge clue matches the number of visible skyscrapers.",
-    skills: ["Deductive Logic", "Spatial Planning", "Constraint Solving"],
-  },
-  {
-    slug: "peek-decision",
-    title: "Peek",
-    subtitle: "Evidence & risk balance",
-    category: "Decision",
-    mode: "Arcade",
-    difficulty: "Challenger",
-    playersOnline: 0,
-    xpReward: 195,
-    durationLabel: "2.5 min",
-    rating: "4.9",
-    coverImage: "/images/icons/play-3d.jpg",
-    engineType: "peek-decision",
-    description:
-      "Open clue boxes at a point cost to infer whether the hidden machine favors amber or cyan before making your call.",
-    skills: ["Bayesian Reasoning", "Decision Under Uncertainty", "Calibration"],
-  },
-  {
-    slug: "paper-folding",
-    title: "Paper Folding",
-    subtitle: "Fold & punch symmetry",
-    category: "Spatial 3D",
-    mode: "Arcade",
-    difficulty: "Challenger",
-    playersOnline: 0,
-    xpReward: 205,
-    durationLabel: "3 min",
-    rating: "4.9",
-    coverImage: "/images/subjects/logic.jpg",
-    engineType: "paper-folding",
-    description:
-      "Visualize folding a square sheet, punching holes through the layers, and picking the exact unfolded hole pattern.",
-    skills: ["Spatial Folding", "Mirror Symmetry", "Visualization"],
   },
 ];
 
@@ -915,19 +766,10 @@ export const FAN_DECK_CARDS: FanDeckCard[] = [
     id: "fan-logic",
     title: "Logic & Memory",
     category: "Logic",
-    tagline: "Recall Grid, Number Series, Skyscrapers & more",
-    stat: "20 Games",
+    tagline: "Recall Grid, Number Series, Backward Span & more",
+    stat: "12 Games",
     iconImage: "/images/subjects/logic.jpg",
     href: "/games/logic-memory",
-  },
-  {
-    id: "fan-subjects",
-    title: "Subject Quests",
-    category: "Science",
-    tagline: "Science, Word, Geography & Math quests",
-    stat: "6 Quests",
-    iconImage: "/images/subjects/science.jpg",
-    href: "/games/subject",
   },
   {
     id: "fan-speed",
@@ -939,13 +781,13 @@ export const FAN_DECK_CARDS: FanDeckCard[] = [
     href: "/games/number-rush",
   },
   {
-    id: "fan-spatial",
-    title: "Visual & 3D",
-    category: "Spatial",
-    tagline: "Mental Rotation, Cube Folding & Paper Folding",
-    stat: "Spatial Puzzles",
+    id: "fan-memory",
+    title: "Memory Drills",
+    category: "Memory",
+    tagline: "Recall Grid, Chimp Test & Backward Span",
+    stat: "Memory Training",
     iconImage: "/images/subjects/memory.jpg",
-    href: "/games/mental-rotation",
+    href: "/games/recall-grid",
   },
 ];
 

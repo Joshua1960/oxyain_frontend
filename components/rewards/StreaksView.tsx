@@ -138,27 +138,27 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
               }
             />
             <div className="min-w-0">
-              <p className="text-[0.75rem] sm:text-[0.8125rem] font-bold uppercase tracking-[0.14em] text-[var(--ios-label-tertiary)]">
+              <p className="text-[0.75rem] sm:text-[0.8125rem] font-medium text-[var(--ios-label-secondary)]">
                 Streak
               </p>
               <p className="mt-0.5 flex items-baseline gap-2 leading-none">
                 <span
-                  className={`font-display font-extrabold tabular-nums text-[var(--ios-label)] ${
+                  className={`font-display font-medium tracking-[-0.03em] tabular-nums text-[var(--ios-label)] ${
                     embedded
-                      ? "text-[1.625rem] sm:text-[1.875rem]"
-                      : "text-[2rem] sm:text-[2.25rem]"
+                      ? "text-[1.75rem] sm:text-[2rem]"
+                      : "text-[2.125rem] sm:text-[2.5rem]"
                   }`}
                 >
                   {displayStreak}
                 </span>
                 <span
-                  className={`font-bold uppercase tracking-wide text-[var(--ios-label)] ${
+                  className={`font-normal text-[var(--ios-label-secondary)] ${
                     embedded
                       ? "text-[0.875rem] sm:text-[0.9375rem]"
                       : "text-[0.9375rem] sm:text-[1.0625rem]"
                   }`}
                 >
-                  {displayStreak === 1 ? "Day" : "Days"}
+                  {displayStreak === 1 ? "day" : "days"}
                 </span>
               </p>
             </div>
@@ -275,16 +275,16 @@ export function StreaksView({ embedded = false }: { embedded?: boolean } = {}) {
             <p
               className={
                 embedded
-                  ? "font-display text-[1.75rem] xs:text-[1.875rem] sm:text-[2rem] font-extrabold leading-none tracking-tight tabular-nums text-[var(--ios-label)]"
-                  : "font-display text-[2.25rem] xs:text-[2.75rem] sm:text-[3.25rem] font-extrabold leading-none tracking-tight tabular-nums text-[var(--ios-label)]"
+                  ? "font-display text-[1.875rem] xs:text-[2rem] sm:text-[2.125rem] font-normal sm:font-medium leading-none tracking-[-0.03em] tabular-nums text-[var(--ios-label)]"
+                  : "font-display text-[2.25rem] xs:text-[2.75rem] sm:text-[3.25rem] font-normal sm:font-medium leading-none tracking-[-0.03em] tabular-nums text-[var(--ios-label)]"
               }
             >
               {displayXp.toLocaleString()}{" "}
               <span
                 className={
                   embedded
-                    ? "text-[1.0625rem] sm:text-[1.1875rem] font-bold tracking-normal"
-                    : "text-[1.375rem] sm:text-[1.625rem] font-bold tracking-normal"
+                    ? "text-[1rem] sm:text-[1.125rem] font-normal text-[var(--ios-label-secondary)] tracking-normal"
+                    : "text-[1.25rem] sm:text-[1.5rem] font-normal text-[var(--ios-label-secondary)] tracking-normal"
                 }
               >
                 XP

@@ -24,7 +24,7 @@ import {
 const HERO_SPORTS = [
   {
     id: "racing" as const,
-    href: "/play",
+    href: "/play?sport=racing",
     title: "Car Racing",
     subtitle: "Scale up your speedometer.",
     gradientClass:
@@ -32,7 +32,7 @@ const HERO_SPORTS = [
   },
   {
     id: "sprinting" as const,
-    href: "/play",
+    href: "/play?sport=sprinting",
     title: "Sprints",
     subtitle: "Test your reflexes down the running track.",
     gradientClass:
@@ -40,7 +40,7 @@ const HERO_SPORTS = [
   },
   {
     id: "bike" as const,
-    href: "/play",
+    href: "/play?sport=bike",
     title: "Bike Racing",
     subtitle: "Fast, consecutive answers unlock win streaks.",
     gradientClass:
@@ -209,7 +209,7 @@ export function DashboardView() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="font-display text-[1.375rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight truncate">
+            <h1 className="font-display text-[1.375rem] sm:text-[2.125rem] font-medium tracking-[-0.03em] text-[var(--ios-label)] leading-tight truncate">
               {user.isSignedIn ? `Welcome back, ${user.name.split(" ")[0]}` : "Oxyain Hub"}
             </h1>
             {user.isSignedIn && (
@@ -224,7 +224,7 @@ export function DashboardView() {
           </p>
         </div>
 
-        <label className="relative flex items-center w-full sm:w-80 min-h-[44px] rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 gap-2.5 focus-within:border-[#FF9F0A] transition-colors shrink-0">
+        <label className="relative flex items-center w-full sm:w-80 min-h-[44px] rounded-full bg-[var(--ios-elevated-card)] border border-[var(--ios-glass-border)] px-4 gap-2.5 focus-within:border-[#FFA365] transition-colors shrink-0">
           <SFSearchIcon className="w-4 h-4 text-[var(--ios-label-tertiary)] shrink-0" />
           <input
             type="search"
@@ -330,17 +330,6 @@ export function DashboardView() {
               >
                 Sign In
               </Link>
-              <div className="hidden md:block relative h-24 w-24 shrink-0 -my-3 -mr-1">
-                <Image
-                  src="/images/mario.png"
-                  alt=""
-                  fill
-                  loading="eager"
-                  sizes="96px"
-                  aria-hidden="true"
-                  className="object-contain object-bottom drop-shadow-[0_12px_18px_rgba(0,0,0,0.3)]"
-                />
-              </div>
             </div>
           </div>
         </section>
@@ -351,7 +340,7 @@ export function DashboardView() {
         <div className="flex items-end justify-between gap-2 px-0.5">
           <h2
             id="home-3d-heading"
-            className="font-display text-[1.25rem] sm:text-[1.5rem] font-bold tracking-tight text-[var(--ios-label)]"
+            className="font-display text-[1.25rem] sm:text-[1.5rem] font-medium tracking-[-0.025em] text-[var(--ios-label)]"
           >
             3D Racing Games
           </h2>
@@ -389,7 +378,7 @@ export function DashboardView() {
         <div className="flex items-end justify-between gap-2 px-0.5">
           <h2
             id="home-logic-heading"
-            className="font-display text-[1.25rem] sm:text-[1.5rem] font-bold tracking-tight text-[var(--ios-label)]"
+            className="font-display text-[1.25rem] sm:text-[1.5rem] font-medium tracking-[-0.025em] text-[var(--ios-label)]"
           >
             Logic &amp; Memory Games
           </h2>
@@ -430,7 +419,7 @@ export function DashboardView() {
           <div className="flex items-end justify-between gap-2 mb-2.5 px-0.5">
             <h2
               id="leaderboard-heading"
-              className="font-display text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]"
+              className="font-display text-[1.25rem] font-medium tracking-[-0.025em] text-[var(--ios-label)]"
             >
               Global Leaderboard
             </h2>
@@ -455,7 +444,7 @@ export function DashboardView() {
           <div className="flex items-end justify-between gap-2 mb-2.5 px-0.5">
             <h2
               id="challenges-heading"
-              className="font-display text-[1.25rem] font-bold tracking-tight text-[var(--ios-label)]"
+              className="font-display text-[1.25rem] font-medium tracking-[-0.025em] text-[var(--ios-label)]"
             >
               Daily Challenges
             </h2>

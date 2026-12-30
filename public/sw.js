@@ -1,4 +1,4 @@
-const STATIC_CACHE = "oxyain-pwa-v2";
+const STATIC_CACHE = "oxyain-pwa-v3";
 const PAGE_CACHE = "oxyain-pages-v1";
 const MODEL_CACHE = "oxyain-models-v1";
 const ACTIVE_CACHES = [STATIC_CACHE, PAGE_CACHE, MODEL_CACHE];
@@ -33,22 +33,24 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter(
-              (key) =>
-                (key.startsWith("oxyain-pwa-") ||
-                  key.startsWith("oxyain-pages-") ||
-                  key.startsWith("oxyain-models-")) &&
-                !ACTIVE_CACHES.includes(key)
-            )
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
+    Promise.all([
+      self.registration.navigationPreload?.enable?.().catch(() => {}),
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(
+            keys
+              .filter(
+                (key) =>
+                  (key.startsWith("oxyain-pwa-") ||
+                    key.startsWith("oxyain-pages-") ||
+                    key.startsWith("oxyain-models-")) &&
+                  !ACTIVE_CACHES.includes(key)
+              )
+              .map((key) => caches.delete(key))
+          )
+        ),
+    ]).then(() => self.clients.claim())
   );
 });
 
@@ -60,10 +62,11 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  // Network-first for HTML navigations with bounded cache + offline fallback
+  // Network-first for HTML navigations with navigation preload + bounded cache + offline fallback
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      Promise.resolve(event.preloadResponse)
+        .then((preload) => preload || fetch(request))
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();

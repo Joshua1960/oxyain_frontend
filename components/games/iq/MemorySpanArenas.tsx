@@ -384,13 +384,10 @@ export function LetterMemoryTaskArena({
     : `Trial #${isLocked ? totalQuestions : totalQuestions + 1}`;
 
   return (
-    <div className="mx-auto w-full max-w-[480px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-8 text-center">
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage mx-auto w-full max-w-[480px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 text-center gap-2.5">
       {/* Header */}
-      <div className="mb-6">
-        <h2 className="font-display text-[1.5rem] font-bold tracking-tight text-[var(--ios-accent)] mb-1.5">
-          {game.title}
-        </h2>
-        <p className="text-[0.875rem] text-[var(--ios-label-secondary)] leading-relaxed">
+      <div className="shrink-0">
+        <p className="text-[0.8125rem] sm:text-[0.875rem] text-[var(--ios-label-secondary)] leading-snug">
           Decide whether the current letter appeared among the{" "}
           <strong className="text-[var(--ios-label)]">last 3 letters</strong>{" "}
           shown before it.
@@ -398,7 +395,7 @@ export function LetterMemoryTaskArena({
       </div>
 
       {/* Stats Bar */}
-      <div className="grid grid-cols-3 gap-3 rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] p-3 mb-7">
+      <div className="grid grid-cols-3 gap-2 rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] p-2.5 shrink-0">
         <div>
           <span className="block text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
             Score
@@ -828,20 +825,17 @@ export function BackwardSpanArena({
   };
 
   return (
-    <div className="mx-auto w-full max-w-[500px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 sm:p-8 text-center">
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage mx-auto w-full max-w-[500px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 text-center gap-2.5">
       {/* Header */}
-      <header className="mb-5">
-        <h2 className="font-display text-[1.5rem] sm:text-[1.65rem] font-extrabold text-[var(--ios-accent)] mb-1.5">
-          {game.title}
-        </h2>
-        <p className="text-[0.875rem] text-[var(--ios-label-secondary)] leading-relaxed">
+      <header className="shrink-0">
+        <p className="text-[0.8125rem] sm:text-[0.875rem] text-[var(--ios-label-secondary)] leading-snug">
           Memorize the randomized sequence shown one by one, then type it{" "}
           <strong className="text-[var(--ios-label)]">in reverse order</strong>.
         </p>
       </header>
 
       {/* Mode Selector */}
-      <div className="flex gap-2 justify-center mb-5">
+      <div className="flex gap-2 justify-center shrink-0">
         {(
           [
             { id: "digits", label: "Digits (0–9)" },

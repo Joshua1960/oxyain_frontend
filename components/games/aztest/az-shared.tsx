@@ -16,7 +16,6 @@ export interface AzTestGamesArenaProps {
 }
 
 export type RunPhase = "ready" | "playing" | "finished";
-export type Cell = [number, number];
 
 export function randInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;

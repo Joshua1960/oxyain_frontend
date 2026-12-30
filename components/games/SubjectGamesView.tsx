@@ -118,7 +118,7 @@ export function SubjectGamesView() {
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-3">
-            <h1 className="font-display text-[1.875rem] sm:text-[2.375rem] font-extrabold tracking-tight leading-[1.04] text-[#0B0D12]">
+            <h1 className="font-display text-[1.875rem] sm:text-[2.375rem] font-medium tracking-[-0.03em] leading-[1.06] text-[#111111]">
               Subject Games
             </h1>
             <div className="flex flex-wrap items-center gap-2">
@@ -159,10 +159,10 @@ export function SubjectGamesView() {
               key={chip}
               type="button"
               onClick={() => setActiveCategory(chip)}
-              className={`min-h-[44px] shrink-0 rounded-full px-5 text-[0.875rem] font-semibold border transition-colors cursor-pointer ${
+              className={`min-h-[44px] shrink-0 rounded-full px-5 text-[0.875rem] font-medium border transition-colors cursor-pointer ${
                 active
-                  ? "bg-[var(--ios-label)] text-[var(--ios-bg)] border-transparent"
-                  : "bg-[var(--ios-elevated)] text-[var(--ios-label-secondary)] border-[var(--ios-glass-border)] hover:text-[var(--ios-label)]"
+                  ? "bg-[var(--ios-pill-active-bg)] text-[var(--ios-pill-active-fg)] border-transparent"
+                  : "bg-[var(--ios-tag-bg)] text-[var(--ios-label-secondary)] border-[var(--ios-glass-border)] hover:text-[var(--ios-label)]"
               }`}
             >
               {chip}
@@ -200,8 +200,8 @@ export function SubjectGamesView() {
                 href={`/games/${game.slug}`}
                 className={`group relative overflow-hidden rounded-[28px] p-4 sm:p-6 min-h-[208px] sm:min-h-[224px] flex flex-col justify-between gap-3 sm:gap-4 transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.98] ${
                   isDarkCard
-                    ? "bg-[#14151B] text-white border border-white/[0.1]"
-                    : "bg-[#C4C7FD] text-[#0B0D12] border border-[#0B0D12]/10"
+                    ? "oxyain-subject-card-dark"
+                    : "oxyain-subject-card-tint"
                 }`}
               >
                 {/* Decorative organic curved stroke */}
@@ -221,10 +221,10 @@ export function SubjectGamesView() {
 
                 <div className="relative z-10 flex items-center justify-between gap-3">
                   <span
-                    className={`inline-flex items-center rounded-full px-3 py-1 text-[0.75rem] font-bold uppercase tracking-wider ${
+                    className={`inline-flex items-center rounded-full px-3 py-1 text-[0.75rem] font-medium ${
                       isDarkCard
-                        ? "bg-[#FA9B5A]/20 text-[#FA9B5A]"
-                        : "bg-[#0B0D12]/12 text-[#312E81]"
+                        ? "oxyain-subject-card-badge"
+                        : "oxyain-subject-card-badge-tint"
                     }`}
                   >
                     {game.category}
@@ -233,12 +233,12 @@ export function SubjectGamesView() {
 
                 <div className="relative z-10 flex items-center justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
-                    <h2 className="font-display text-[1.4375rem] sm:text-[1.625rem] font-extrabold tracking-tight leading-tight">
+                    <h2 className="font-display text-[1.4375rem] sm:text-[1.625rem] font-medium tracking-[-0.025em] leading-tight">
                       {game.title}
                     </h2>
                     <p
                       className={`text-[0.875rem] leading-relaxed line-clamp-2 ${
-                        isDarkCard ? "text-white/75" : "text-[#0B0D12]/75"
+                        isDarkCard ? "oxyain-subject-card-muted" : "oxyain-subject-card-muted-tint"
                       }`}
                     >
                       {game.description}
@@ -251,20 +251,20 @@ export function SubjectGamesView() {
 
                 <div className="relative z-10 flex items-center justify-between gap-3 pt-1">
                   <span
-                    className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-[0.75rem] font-bold ${
+                    className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-[0.75rem] font-medium ${
                       isDarkCard
-                        ? "bg-white/10 text-white/85"
-                        : "bg-white/60 text-[#0B0D12]"
+                        ? "oxyain-subject-card-chip"
+                        : "oxyain-subject-card-chip-tint"
                     }`}
                   >
                     {game.durationLabel}
                   </span>
 
                   <span
-                    className={`inline-flex items-center justify-center rounded-full px-5 min-h-[40px] text-[0.8125rem] font-bold transition-transform duration-200 ios-spring group-hover:scale-[1.03] ${
+                    className={`inline-flex items-center justify-center rounded-full px-5 min-h-[40px] text-[0.8125rem] font-medium transition-transform duration-200 ios-spring group-hover:scale-[1.03] ${
                       isDarkCard
-                        ? "bg-white text-[#0B0D12]"
-                        : "bg-[#0B0D12] text-white"
+                        ? "oxyain-subject-card-cta"
+                        : "oxyain-subject-card-cta-tint"
                     }`}
                   >
                     Play

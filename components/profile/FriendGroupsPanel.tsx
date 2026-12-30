@@ -250,7 +250,7 @@ export function FriendGroupsPanel() {
           <div className="min-w-0">
             <h2
               id="friend-groups-heading"
-              className="font-display text-[1.1875rem] sm:text-[1.375rem] font-extrabold tracking-tight text-[var(--ios-label)] leading-tight"
+              className="font-display text-[1.1875rem] sm:text-[1.375rem] font-medium tracking-[-0.025em] text-[var(--ios-label)] leading-tight"
             >
               Friends Groups
             </h2>
@@ -367,19 +367,19 @@ export function FriendGroupsPanel() {
           </p>
         </div>
       ) : (
-        <div className="rounded-[22px] bg-[#000000] border border-white/[0.12] p-4 sm:p-5 text-white space-y-4">
+        <div className="rounded-[22px] bg-[var(--ios-elevated-secondary)]/75 border border-[var(--ios-glass-border)] p-4 sm:p-5 text-[var(--ios-label)] space-y-4">
           {/* Active Group Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.1]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--ios-separator)]">
             <div className="space-y-0.5 min-w-0">
               <div className="flex items-center gap-2">
                 <SFTrophyIcon className="w-4 h-4 text-[#FBBF24] shrink-0" />
-                <h3 className="font-display text-[1.0625rem] sm:text-[1.1875rem] font-bold truncate">
+                <h3 className="font-display text-[1.0625rem] sm:text-[1.1875rem] font-medium tracking-[-0.015em] truncate">
                   {activeGroup.name} Leaderboard
                 </h3>
               </div>
-              <p className="text-[0.75rem] text-white/60">
+              <p className="text-[0.75rem] text-[var(--ios-label-secondary)]">
                 Invite Code:{" "}
-                <strong className="font-mono text-white tracking-wider">
+                <strong className="font-mono font-medium text-[var(--ios-label)] tracking-wider">
                   {activeGroup.code}
                 </strong>
               </p>
@@ -389,10 +389,10 @@ export function FriendGroupsPanel() {
               <button
                 type="button"
                 onClick={() => void handleCopyCode(activeGroup.code)}
-                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/18 border border-white/15 px-3.5 text-[0.8125rem] font-semibold text-white cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-card)] hover:bg-[var(--ios-elevated-card-hover)] border border-[var(--ios-glass-border)] px-3.5 text-[0.8125rem] font-medium text-[var(--ios-label)] cursor-pointer"
               >
                 {copiedCode ? (
-                  <SFCheckSealIcon className="w-4 h-4 text-[#30D158]" />
+                  <SFCheckSealIcon className="w-4 h-4 text-[var(--ios-green)]" />
                 ) : (
                   <SFCopyIcon className="w-4 h-4" />
                 )}
@@ -401,7 +401,7 @@ export function FriendGroupsPanel() {
               <button
                 type="button"
                 onClick={() => handleDeleteGroup(activeGroup.id)}
-                className="min-h-[44px] inline-flex items-center rounded-full bg-white/6 hover:bg-[#FF453A]/20 border border-white/10 px-3.5 text-[0.8125rem] font-semibold text-[#FF6961] cursor-pointer"
+                className="min-h-[44px] inline-flex items-center rounded-full bg-[var(--ios-elevated-card)] hover:bg-[var(--ios-red)]/12 border border-[var(--ios-glass-border)] px-3.5 text-[0.8125rem] font-medium text-[var(--ios-red)] cursor-pointer"
               >
                 Delete
               </button>
@@ -420,7 +420,7 @@ export function FriendGroupsPanel() {
               placeholder="Friend's name"
               aria-label="Friend name"
               maxLength={32}
-              className="sm:col-span-6 min-h-[44px] rounded-xl bg-white/[0.07] border border-white/[0.12] px-3.5 text-[1rem] sm:text-[0.875rem] text-white placeholder:text-white/45 focus:outline-none focus:border-[#FFA365]"
+              className="sm:col-span-6 min-h-[44px] rounded-xl bg-[var(--ios-elevated-card)] border border-[var(--ios-glass-border)] px-3.5 text-[1rem] sm:text-[0.875rem] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[#FFA365]"
             />
             <input
               type="number"
@@ -430,7 +430,7 @@ export function FriendGroupsPanel() {
               onChange={(e) => setFriendXp(e.target.value)}
               placeholder="XP (optional)"
               aria-label="Friend XP score"
-              className="sm:col-span-3 min-h-[44px] rounded-xl bg-white/[0.07] border border-white/[0.12] px-3.5 text-[1rem] sm:text-[0.875rem] text-white placeholder:text-white/45 focus:outline-none focus:border-[#FFA365]"
+              className="sm:col-span-3 min-h-[44px] rounded-xl bg-[var(--ios-elevated-card)] border border-[var(--ios-glass-border)] px-3.5 text-[1rem] sm:text-[0.875rem] text-[var(--ios-label)] placeholder:text-[var(--ios-label-tertiary)] focus:outline-none focus:border-[#FFA365]"
             />
             <button
               type="submit"
@@ -452,28 +452,28 @@ export function FriendGroupsPanel() {
                   key={member.id}
                   className={`flex items-center justify-between gap-3 rounded-[18px] px-3.5 py-3 border ${
                     isLeader
-                      ? "bg-white text-[#0B0D12] border-white"
-                      : "bg-[#18181B] text-white border-white/[0.08]"
+                      ? "bg-[var(--ios-pill-active-bg)] text-[var(--ios-pill-active-fg)] border-transparent"
+                      : "bg-[var(--ios-elevated-card)] text-[var(--ios-label)] border-[var(--ios-glass-border)]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       style={{ backgroundColor: badgeColor }}
-                      className="h-10 w-10 shrink-0 rounded-full text-[#0B0D12] text-[0.8125rem] font-extrabold inline-flex items-center justify-center tabular-nums"
+                      className="h-10 w-10 shrink-0 rounded-full text-[#0B0D12] text-[0.8125rem] font-semibold inline-flex items-center justify-center tabular-nums"
                     >
                       {getInitials(member.name)}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-[0.9375rem] font-bold truncate">
+                        <p className="text-[0.9375rem] font-medium truncate">
                           {member.name}
                         </p>
                         {member.isSelf && (
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold shrink-0 ${
+                            className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-medium shrink-0 ${
                               isLeader
-                                ? "bg-[#0B0D12] text-white"
-                                : "bg-[#FFA365]/20 text-[#FFA365]"
+                                ? "bg-[var(--ios-accent)] text-[#111111]"
+                                : "bg-[var(--ios-accent-tint)] text-[var(--ios-label)]"
                             }`}
                           >
                             You
@@ -481,8 +481,8 @@ export function FriendGroupsPanel() {
                         )}
                       </div>
                       <p
-                        className={`text-[0.75rem] font-medium tabular-nums ${
-                          isLeader ? "text-[#0B0D12]/65" : "text-white/60"
+                        className={`text-[0.75rem] font-normal tabular-nums ${
+                          isLeader ? "opacity-70" : "text-[var(--ios-label-secondary)]"
                         }`}
                       >
                         {member.xp.toLocaleString()} XP
@@ -496,10 +496,10 @@ export function FriendGroupsPanel() {
                         type="button"
                         onClick={() => handleRemoveFriend(member.id)}
                         aria-label={`Remove ${member.name}`}
-                        className={`min-h-[36px] rounded-full px-2.5 text-[0.75rem] font-semibold cursor-pointer ${
+                        className={`min-h-[36px] rounded-full px-2.5 text-[0.75rem] font-medium cursor-pointer ${
                           isLeader
-                            ? "bg-black/10 text-[#0B0D12]/70 hover:text-[#C81E1E]"
-                            : "bg-white/8 text-white/60 hover:text-[#FF6961]"
+                            ? "bg-white/15 opacity-80 hover:opacity-100"
+                            : "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label-secondary)] hover:text-[var(--ios-red)]"
                         }`}
                       >
                         Remove
@@ -507,7 +507,7 @@ export function FriendGroupsPanel() {
                     )}
                     <span
                       style={{ backgroundColor: badgeColor }}
-                      className="h-8 w-8 rounded-full text-[#0B0D12] text-[0.8125rem] font-extrabold inline-flex items-center justify-center tabular-nums"
+                      className="h-8 w-8 rounded-full text-[#0B0D12] text-[0.8125rem] font-semibold inline-flex items-center justify-center tabular-nums"
                     >
                       {rank}
                     </span>

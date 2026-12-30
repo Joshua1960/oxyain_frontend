@@ -131,7 +131,7 @@ describe("game catalog & instruction coverage", () => {
     const logicGames = OXYAIN_GAMES.filter(
       (g) => getGameGroup(g) === "logic-memory",
     );
-    assert.ok(logicGames.length >= 20);
+    assert.equal(logicGames.length, 12);
     for (const game of logicGames) {
       const spec = LOGIC_MEMORY_INSTRUCTIONS[game.slug];
       assert.ok(spec, `Missing instructions for ${game.slug}`);

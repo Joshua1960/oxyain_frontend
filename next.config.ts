@@ -69,6 +69,8 @@ const nextConfig: NextConfig = {
       { source: "/streaks", destination: "/profile", permanent: true },
       { source: "/subjects", destination: "/games/subject", permanent: true },
       { source: "/support", destination: "/dashboard", permanent: true },
+      { source: "/games", destination: "/games/logic-memory", permanent: true },
+      { source: "/about", destination: "/", permanent: true },
     ];
   },
   async headers() {

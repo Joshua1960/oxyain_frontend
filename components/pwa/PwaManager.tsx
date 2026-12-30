@@ -1,12 +1,19 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useOxyain } from "@/components/providers/OxyainProvider";
 import { SFXMarkIcon } from "@/components/icons/SFSymbols";
 import { triggerHaptic } from "@/lib/pwa/haptics";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+interface WakeLockSentinelLike {
+  released: boolean;
+  release: () => Promise<void>;
 }
 
 const SEEN_INSTALL_KEY = "oxyain_pwa_install_seen_v1";
@@ -37,21 +44,92 @@ function isStandaloneMode(): boolean {
 }
 
 export function PwaManager() {
+  const pathname = usePathname();
+  const { theme } = useOxyain();
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallSheet, setShowInstallSheet] = useState(false);
 
-  // Register Service Worker safely
+  // Register Service Worker safely and listen for updates
   useEffect(() => {
     if (typeof window === "undefined") return;
     if ("serviceWorker" in navigator) {
       void navigator.serviceWorker
         .register("/sw.js", { scope: "/" })
+        .then((reg) => {
+          reg.addEventListener("updatefound", () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener("statechange", () => {
+              if (installing.state === "installed" && navigator.serviceWorker.controller) {
+                void reg.update();
+              }
+            });
+          });
+        })
         .catch(() => {
           // Ignore registration errors in restricted contexts
         });
     }
   }, []);
+
+  // Keep mobile/tablet status bar theme-color synced with active light/dark theme
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const color = theme === "light" ? "#e8e6e1" : "#000000";
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = color;
+  }, [theme]);
+
+  // Screen Wake Lock during active games so phones/tablets don't dim mid-round
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof navigator === "undefined") return;
+    const isGameRoute =
+      pathname?.startsWith("/play") ||
+      (pathname?.startsWith("/games/") &&
+        pathname !== "/games/logic-memory" &&
+        pathname !== "/games/subject");
+    if (!isGameRoute) return;
+
+    const wl = (navigator as Navigator & {
+      wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> };
+    }).wakeLock;
+    if (!wl) return;
+
+    let sentinel: WakeLockSentinelLike | null = null;
+    let active = true;
+
+    const requestLock = async () => {
+      if (!active || document.hidden) return;
+      try {
+        sentinel = await wl.request("screen");
+      } catch {
+        // Wake lock denied or unsupported in this browser state
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void requestLock();
+      }
+    };
+
+    void requestLock();
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", onVisibility);
+      if (sentinel && !sentinel.released) {
+        void sentinel.release().catch(() => {});
+      }
+    };
+  }, [pathname]);
 
   // Capture Android/Desktop install prompt once only per device/browser
   useEffect(() => {
@@ -102,7 +180,7 @@ export function PwaManager() {
       role="dialog"
       aria-modal="false"
       aria-label="Install OXYAIN app"
-      className="fixed inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom))] lg:bottom-6 z-50 flex justify-center px-[max(8vw,env(safe-area-inset-left))] sm:px-5 pointer-events-none animate-[oxyain-pop-in_240ms_cubic-bezier(0.22,1,0.36,1)]"
+      className="fixed inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom))] lg:bottom-6 z-50 flex justify-center px-[max(8vw,env(safe-area-inset-left))] lg:px-5 pointer-events-none animate-[oxyain-pop-in_240ms_cubic-bezier(0.22,1,0.36,1)]"
     >
       <div className="pointer-events-auto w-full max-w-[420px] rounded-[24px] bg-[#121214]/95 backdrop-blur-2xl border border-white/[0.14] p-4 flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">

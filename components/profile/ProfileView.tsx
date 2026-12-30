@@ -67,6 +67,11 @@ export function ProfileView() {
 
   const firstName = user.isSignedIn ? user.name.split(" ")[0] : "Player";
   const avatar = AVATAR_OPTIONS[avatarIdx];
+  const dateLabel = new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -103,22 +108,20 @@ export function ProfileView() {
           </button>
 
           <div className="min-w-0">
+            <p className="text-[0.75rem] font-normal text-[var(--ios-label-secondary)] leading-tight">
+              {dateLabel}
+            </p>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="font-display text-[1.5rem] sm:text-[1.875rem] font-extrabold tracking-tight text-[var(--ios-label)] leading-tight truncate">
-                Hey, {firstName}!
+              <h1 className="font-display text-[1.5rem] sm:text-[1.875rem] font-medium tracking-[-0.03em] text-[var(--ios-label)] leading-tight truncate">
+                Hello {firstName}
               </h1>
               {user.isSignedIn && user.emailVerified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ios-green)]/15 text-[var(--ios-green)] px-2 py-0.5 text-[0.75rem] font-semibold shrink-0">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ios-green)]/15 text-[var(--ios-green)] px-2 py-0.5 text-[0.75rem] font-medium shrink-0">
                   <SFCheckSealIcon className="w-3.5 h-3.5" />
                   Verified
                 </span>
               )}
             </div>
-            <p className="text-[0.875rem] text-[var(--ios-label-secondary)] truncate">
-              {user.isSignedIn
-                ? "Ready to learn today?"
-                : "Tap avatar to swap · Ready to play?"}
-            </p>
           </div>
         </div>
 
@@ -198,10 +201,10 @@ export function ProfileView() {
               <Icon className="w-5 h-5" />
             </span>
             <div className="min-w-0">
-              <p className="font-display text-[1.1875rem] sm:text-[1.3125rem] font-extrabold leading-tight tabular-nums text-[var(--ios-label)] truncate">
+              <p className="font-display text-[1.25rem] sm:text-[1.375rem] font-normal sm:font-medium tracking-[-0.03em] leading-tight tabular-nums text-[var(--ios-label)] truncate">
                 {value}
               </p>
-              <p className="text-[0.75rem] font-medium text-[var(--ios-label-secondary)] truncate">
+              <p className="text-[0.75rem] font-normal text-[var(--ios-label-secondary)] truncate">
                 {label}
               </p>
             </div>

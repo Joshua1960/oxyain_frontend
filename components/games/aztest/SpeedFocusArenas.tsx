@@ -5,7 +5,8 @@ import { scaleGameXp } from "@/lib/oxyain-data";
 import { generateUnique } from "@/lib/game/random-deck";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { soundFX } from "@/lib/game/sound";
-import { SFPlayIcon } from "@/components/icons/SFSymbols";
+import { triggerHaptic } from "@/lib/pwa/haptics";
+import { SFClockIcon, SFPlayIcon } from "@/components/icons/SFSymbols";
 import {
   FinishPanel,
   HudBar,
@@ -47,6 +48,7 @@ export function ChimpTestEngine({ game, autoStart, onExit }: AzTestGamesArenaPro
   const [cleared, setCleared] = useState<number[]>([]);
   const [wrongSlot, setWrongSlot] = useState<number | null>(null);
   const [earnedXp, setEarnedXp] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -55,12 +57,19 @@ export function ChimpTestEngine({ game, autoStart, onExit }: AzTestGamesArenaPro
     };
   }, []);
 
+  useEffect(() => {
+    if (phase !== "playing" || wrongSlot !== null) return;
+    const id = window.setInterval(() => setElapsedSec((t) => t + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [phase, wrongSlot]);
+
   const setupRound = useCallback((count: number) => {
     setBoard(createChimpBoard(count));
     setNextExpected(1);
     setMasked(false);
     setCleared([]);
     setWrongSlot(null);
+    setElapsedSec(0);
   }, []);
 
   const start = () => {
@@ -80,6 +89,7 @@ export function ChimpTestEngine({ game, autoStart, onExit }: AzTestGamesArenaPro
 
     if (val === nextExpected) {
       soundFX.playCorrectBoost(val);
+      triggerHaptic("light");
       const nextCleared = [...cleared, slot];
       setCleared(nextCleared);
       if (val === 1 && levelCount >= 4) {
@@ -88,9 +98,11 @@ export function ChimpTestEngine({ game, autoStart, onExit }: AzTestGamesArenaPro
 
       if (val === levelCount) {
         const nextBest = Math.max(bestCount, levelCount);
-        const nextScore = score + levelCount * 40;
+        const speedBonus = Math.max(0, 20 - elapsedSec) * 5;
+        const nextScore = score + levelCount * 40 + speedBonus;
         setBestCount(nextBest);
         setScore(nextScore);
+        triggerHaptic("success");
 
         if (levelCount >= 14) {
           const xp = scaleGameXp(Math.max(70, Math.round(game.xpReward * 0.6 + nextBest * 20)));
@@ -114,6 +126,7 @@ export function ChimpTestEngine({ game, autoStart, onExit }: AzTestGamesArenaPro
       }
     } else {
       soundFX.playWrongStumble();
+      triggerHaptic("medium");
       setWrongSlot(slot);
       setMasked(false);
       const nextLives = lives - 1;
@@ -179,18 +192,24 @@ export function ChimpTestEngine({ game, autoStart, onExit }: AzTestGamesArenaPro
   }
 
   return (
-    <div className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-6 space-y-4">
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 gap-3">
       <HudBar
         leftLabel={`Tiles: ${levelCount} · Tap #${nextExpected}`}
         score={score}
         rightExtra={
-          <span className="inline-flex items-center rounded-full bg-[var(--ios-red)]/15 text-[var(--ios-red)] px-3 py-1 text-[0.8125rem] font-bold tabular-nums">
-            {lives} {lives === 1 ? "Life" : "Lives"}
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--ios-elevated-secondary)] px-2.5 py-1 text-[0.75rem] font-semibold text-[var(--ios-accent)] tabular-nums">
+              <SFClockIcon className="w-3.5 h-3.5" />
+              {elapsedSec}s
+            </span>
+            <span className="inline-flex items-center rounded-full bg-[var(--ios-red)]/15 text-[var(--ios-red)] px-2.5 py-1 text-[0.75rem] font-bold tabular-nums">
+              {lives} {lives === 1 ? "Life" : "Lives"}
+            </span>
+          </div>
         }
       />
 
-      <div className="grid grid-cols-5 gap-2 sm:gap-2.5 max-w-[440px] mx-auto">
+      <div className="grid grid-cols-5 gap-2 sm:gap-2.5 max-w-[400px] w-full mx-auto my-auto">
         {Array.from({ length: 20 }).map((_, slot) => {
           const val = board[slot];
           const isCleared = cleared.includes(slot);
@@ -328,7 +347,7 @@ export function ReactionSpeedEngine({ game, autoStart, onExit }: AzTestGamesAren
           : "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]";
 
   return (
-    <div className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-6 space-y-4">
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 gap-3">
       <HudBar
         leftLabel={`Trial ${Math.min(TOTAL_TRIALS, times.length + (stage === "result" ? 0 : 1))} / ${TOTAL_TRIALS}`}
         score={times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0}
@@ -342,7 +361,7 @@ export function ReactionSpeedEngine({ game, autoStart, onExit }: AzTestGamesAren
       <button
         type="button"
         onPointerDown={handleTapStage}
-        className={`w-full min-h-[240px] sm:min-h-[280px] rounded-[22px] border border-white/10 p-6 flex flex-col items-center justify-center gap-2 text-center select-none cursor-pointer transition-colors ${panelBg}`}
+        className={`w-full flex-1 min-h-[200px] sm:min-h-[240px] rounded-[22px] border border-white/10 p-5 flex flex-col items-center justify-center gap-2 text-center select-none cursor-pointer transition-colors ${panelBg}`}
       >
         <p className="font-display text-[2rem] sm:text-[2.5rem] font-extrabold tracking-tight leading-none">
           {stage === "idle" && "Tap to Start"}
@@ -511,17 +530,17 @@ export function StroopFocusEngine({ game, autoStart, onExit }: AzTestGamesArenaP
   const pct = Math.max(0, Math.min(100, (timeLeftMs / TIME_PER_ROUND_MS) * 100));
 
   return (
-    <div className="rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4 sm:p-6 space-y-5">
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 gap-3">
       <HudBar leftLabel={`Trial ${round + 1} / ${TOTAL}`} score={score} streak={streak} />
 
-      <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden">
+      <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden shrink-0">
         <div
           className="h-full bg-[#FFA365] transition-all duration-100"
           style={{ width: `${pct}%` }}
         />
       </div>
 
-      <div className="rounded-[22px] bg-[#0B0D12] border border-white/[0.12] py-10 px-4 text-center space-y-2">
+      <div className="rounded-[22px] bg-[#0B0D12] border border-white/[0.12] py-7 sm:py-9 px-4 text-center space-y-1.5">
         <p className="text-[0.75rem] font-semibold uppercase tracking-wider text-white/50">
           Tap the INK Color
         </p>

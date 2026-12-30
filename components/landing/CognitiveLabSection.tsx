@@ -52,16 +52,16 @@ const MIND_LENSES = [
   {
     id: "logic",
     label: "Logic",
-    headline: "20 Brain Drills",
+    headline: "12 Brain Drills",
     summary:
-      "Short, randomized puzzles covering memory grids, sequences, rotation, focus, and risk decisions.",
+      "Short, randomized puzzles covering memory grids, sequences, chimp recall, and focus.",
     rings: [
       { label: "Memory", pct: 92, color: "#FFA365" },
-      { label: "Spatial", pct: 87, color: "#FFFFFF" },
+      { label: "Logic", pct: 87, color: "#FFFFFF" },
       { label: "Speed", pct: 95, color: "rgba(255,163,101,0.5)" },
     ],
-    delta: "20 Games",
-    centerStat: "20",
+    delta: "12 Games",
+    centerStat: "12",
     centerLabel: "Games",
   },
   {

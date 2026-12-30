@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { OxyainLogo } from "@/components/brand/OxyainLogo";
 import { IOSTabBar } from "@/components/navigation/IOSTabBar";
+import { isNavHrefActive } from "@/lib/navigation";
 import {
   SFBoltIcon,
   SFBooksIcon,
@@ -20,6 +21,7 @@ import {
 interface DashboardShellProps {
   children: React.ReactNode;
   pageTitle?: string;
+  viewportFit?: boolean;
 }
 
 interface SidebarLink {
@@ -61,7 +63,7 @@ const REWARDS_SIDEBAR_LINKS: SidebarLink[] = [
   },
 ];
 
-export function DashboardShell({ children }: DashboardShellProps) {
+export function DashboardShell({ children, viewportFit = false }: DashboardShellProps) {
   const pathname = usePathname();
   const {
     theme,
@@ -105,15 +107,15 @@ export function DashboardShell({ children }: DashboardShellProps) {
         {/* Primary Modes */}
         <div className="space-y-1">
           {PRIMARY_SIDEBAR_LINKS.map(({ href, label, Icon }) => {
-            const active = pathname === href || pathname.startsWith(`${href}/`);
+            const active = isNavHrefActive(pathname, href);
             return (
               <Link
                 key={href}
                 href={href}
                 title={isCompact ? label : undefined}
                 className={`ios-touch flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors ${active
-                    ? "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]"
-                    : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated)] hover:text-[var(--ios-label)]"
+                  ? "bg-[var(--ios-elevated-card)] text-[var(--ios-label)] border border-[var(--ios-glass-border)]"
+                  : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated)] hover:text-[var(--ios-label)]"
                   }`}
               >
                 <span className="flex items-center gap-3 min-w-0">
@@ -142,8 +144,8 @@ export function DashboardShell({ children }: DashboardShellProps) {
                   href={href}
                   title={isCompact ? label : undefined}
                   className={`ios-touch flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2.5 rounded-xl px-2.5 py-2 text-[14px] font-medium transition-colors ${active
-                      ? "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]"
-                      : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated-secondary)]/60 hover:text-[var(--ios-label)]"
+                    ? "bg-[var(--ios-elevated-card)] text-[var(--ios-label)] border border-[var(--ios-glass-border)]"
+                    : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated-secondary)]/60 hover:text-[var(--ios-label)]"
                     }`}
                 >
                   <span className="flex items-center gap-3 min-w-0">
@@ -194,7 +196,11 @@ export function DashboardShell({ children }: DashboardShellProps) {
           "--oxyain-sidebar-w": collapsed ? "76px" : "244px",
         } as React.CSSProperties
       }
-      className="min-h-dvh oxyain-gamified-bg text-[var(--ios-label)] flex flex-col lg:flex-row"
+      className={
+        viewportFit
+          ? "h-dvh max-h-dvh overflow-hidden oxyain-gamified-bg text-[var(--ios-label)] flex flex-col lg:flex-row"
+          : "min-h-dvh oxyain-gamified-bg text-[var(--ios-label)] flex flex-col lg:flex-row"
+      }
     >
       {/* Desktop Split Sidebar (lg and up) */}
       <aside
@@ -206,9 +212,15 @@ export function DashboardShell({ children }: DashboardShellProps) {
       </aside>
 
       {/* Main Content Column */}
-      <div className="flex-1 min-w-0 flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-10">
+      <div
+        className={
+          viewportFit
+            ? "flex-1 min-w-0 min-h-0 flex flex-col pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-2"
+            : "flex-1 min-w-0 flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-10"
+        }
+      >
         {/* Minimal Mobile & Tablet Brand Header (Logo + theme toggle; bottom tab bar handles nav) */}
-        <header className="lg:hidden sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[var(--ios-bg-app)]/85 backdrop-blur-2xl border-b border-[var(--ios-separator)]">
+        <header className="lg:hidden sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[var(--ios-bg-app)]/82 backdrop-blur-2xl border-b border-[var(--ios-separator)]">
           <div className="mx-auto max-w-[1220px] ios-px-responsive h-14 flex items-center justify-between gap-3">
             <Link
               href="/dashboard"
@@ -302,7 +314,13 @@ export function DashboardShell({ children }: DashboardShellProps) {
           )}
 
         {/* Main View Content */}
-        <main className="ios-type-scale flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive pt-5 pb-6 sm:pt-8 sm:pb-8">
+        <main
+          className={
+            viewportFit
+              ? "ios-type-scale flex-1 min-h-0 overflow-hidden mx-auto w-full max-w-[1220px] ios-px-responsive pt-2 pb-1.5 lg:pt-3 lg:pb-2 flex flex-col"
+              : "ios-type-scale flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive pt-5 pb-6 sm:pt-8 sm:pb-8"
+          }
+        >
           {children}
         </main>
       </div>

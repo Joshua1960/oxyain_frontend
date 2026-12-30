@@ -25,13 +25,13 @@ export const LOGIC_MEMORY_INSTRUCTIONS: Record<string, GameInstructionSpec> = {
     tip: "For multiplying, just check the last digit first—you can often spot the right answer right away.",
   },
   "recall-grid": {
-    badge: "Up to 100 Levels",
+    badge: "3D Cube Matrix · 100 Levels",
     steps: [
-      "Watch which squares light up on the grid before they turn off.",
-      "Tap those exact same squares from memory.",
-      "Each round adds more squares—be careful, one wrong tap ends the game.",
+      "Watch which 3D crystal cubes light up in order on the floating board.",
+      "Tap those exact same 3D cubes back in sequence (drag gently to tilt the view).",
+      "Each round adds more cubes across 100 levels—one wrong cube ends the game.",
     ],
-    tip: "Picture the lit squares as a simple shape (like an L or a line) instead of memorizing them one by one.",
+    tip: "Picture the glowing path across the board like a simple shape instead of separate squares.",
   },
   "letter-memory": {
     badge: "Remember Last 3 Letters",
@@ -72,40 +72,22 @@ export const LOGIC_MEMORY_INSTRUCTIONS: Record<string, GameInstructionSpec> = {
     controlsHint: "Keyboard: Type in reverse · Enter = Check Answer",
   },
   "number-analogies": {
-    badge: "8 Rounds · Match the Pair",
+    badge: "8 Timed Rounds · 3 Levels",
     steps: [
-      "Look at the first pair of numbers (like 2 → 4) to see what changed.",
-      "Do that exact same thing to the third number to find the missing one.",
-      "Tap the right answer from the four choices to earn bonus points.",
+      "Pick Easy (15s), Medium (12s), or Hard (10s) to set your challenge.",
+      "Look at the first pair of numbers to see the rule, then apply it to the third number.",
+      "Tap the right answer before the timer runs out to earn speed bonuses.",
     ],
     tip: "Try the easy math moves first: doubling, adding a fixed amount, squaring, or dividing.",
   },
   "odd-one-out": {
-    badge: "8 Rounds · Spot the Odd One",
+    badge: "8 Timed Rounds · 3 Levels",
     steps: [
-      "Look at the four numbers—three of them share something in common.",
-      "Find the one number that doesn't belong with the other three and tap it.",
-      "Complete all 8 rounds with as few mistakes as possible.",
+      "Pick Easy (15s), Medium (12s), or Hard (10s) before each round.",
+      "Look at the four numbers—three share a hidden rule. Tap the one outlier.",
+      "Beat the countdown timer across all 8 rounds for extra speed points.",
     ],
     tip: "Check simple groups first: even vs. odd, multiples of 3 or 5, or neat squares like 4, 9, 16.",
-  },
-  "mental-rotation": {
-    badge: "8 Rounds · Spin the Shape",
-    steps: [
-      "Look closely at the main block shape at the top.",
-      "Imagine turning it around like a clock hand (quarter turn, half turn, or three-quarter turn)—do not flip it over.",
-      "Tap the one picture that is the exact same shape after turning.",
-    ],
-    tip: "Watch the longest side or a single sticking-out corner—flipped fakes will point the wrong way.",
-  },
-  "abstract-matrices": {
-    badge: "8 Rounds · Finish the Grid",
-    steps: [
-      "Look across the top two rows of shapes to see what changes from left to right.",
-      "Notice things like shape type, turning angle, number of dots, or shading.",
-      "Tap the tile that belongs in the empty bottom-right square.",
-    ],
-    tip: "Check one detail at a time—first the shape, then how many there are, then the shading.",
   },
   "chimp-test": {
     badge: "Tap 1, 2, 3… · 3 Lives",
@@ -151,60 +133,6 @@ export const LOGIC_MEMORY_INSTRUCTIONS: Record<string, GameInstructionSpec> = {
       "Tap your answer and read the quick explanation after each question.",
     ],
     tip: "Remember: two touching gears always spin in opposite directions, and a longer seesaw side lifts more easily.",
-  },
-  "cube-folding": {
-    badge: "8 Rounds · Fold the Box",
-    steps: [
-      "Look at the flat cutout made of 6 colored squares.",
-      "Imagine folding the sides up to turn it into a closed 3D cube box.",
-      "Tap the square that ends up straight across from the marked square.",
-    ],
-    tip: "On any straight row of three squares, the two outside ones always end up on opposite sides of the box.",
-  },
-  "calcudoku-grid": {
-    badge: "3×3 Number Puzzle",
-    steps: [
-      "Fill every square using only 1, 2, or 3—no number can repeat in the same row or column.",
-      "Each colored group shows a small goal, like '5+' (must add up to 5) or '2×' (must multiply to 2).",
-      "Tap a square to change it (1 → 2 → 3 → blank), then tap Check Grid when you're done.",
-    ],
-    tip: "Start with single-square groups or multiply groups first—they tell you the exact numbers right away.",
-  },
-  "balloon-risk": {
-    badge: "8 Balloons · Don't Pop It",
-    steps: [
-      "Tap Pump Balloon to make it bigger and earn +15 points for this round.",
-      "Every balloon pops at a surprise size—if it pops, you lose this balloon's points.",
-      "Tap Bank Points anytime to safely keep your points and move to the next balloon.",
-    ],
-    tip: "You don't need to push every balloon to the limit—banking steady points usually wins bigger.",
-  },
-  "skyscrapers": {
-    badge: "4×4 Tower Puzzle",
-    steps: [
-      "Put heights 1, 2, 3, and 4 in every row and column with no repeats.",
-      "The numbers outside the box show how many towers you can see from that side—taller towers hide shorter ones behind them.",
-      "Tap a square to cycle 1 → 2 → 3 → 4 → blank. Outside clues turn green when that line is right.",
-    ],
-    tip: "A clue of 4 always means 1–2–3–4 in order. A clue of 1 means the tallest tower (4) goes right next to it.",
-  },
-  "peek-decision": {
-    badge: "8 Rounds · Guess the Machine",
-    steps: [
-      "One hidden machine mostly drops Amber balls, the other mostly drops Cyan balls (65% vs 35%).",
-      "Tap Open Box (−10 pts) to peek at one ball and gather clues.",
-      "When you feel sure, pick Amber Machine or Cyan Machine—guessing right early wins more points.",
-    ],
-    tip: "One lucky ball can trick you! Checking 2 to 4 boxes usually gives you the safest guess.",
-  },
-  "paper-folding": {
-    badge: "8 Rounds · Fold & Punch",
-    steps: [
-      "Look at the picture showing how a square sheet of paper is folded.",
-      "Spot where the hole is punched on the folded piece.",
-      "Pick the unfolded sheet that shows where ALL the holes end up after you open it flat.",
-    ],
-    tip: "Unfold one crease at a time in your head and mirror every hole straight across the fold line.",
   },
 };
 

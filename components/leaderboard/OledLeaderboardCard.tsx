@@ -92,7 +92,7 @@ export function OledLeaderboardCard({
   const restScholars = scholars.slice(2);
 
   return (
-    <div className="relative overflow-hidden rounded-[28px] bg-[#000000] border border-white/[0.12] px-4 py-6 sm:px-6 sm:py-7 text-white ios-type-free">
+    <div className="relative overflow-hidden rounded-[28px] bg-[var(--ios-elevated-card)] border border-[var(--ios-glass-border)] px-4 py-6 sm:px-6 sm:py-7 text-[var(--ios-label)] ios-type-free">
       {/* Decorative pastel edge confetti matching reference */}
       <span
         aria-hidden="true"
@@ -122,7 +122,7 @@ export function OledLeaderboardCard({
       {/* Centered Leaderboard Title */}
       <div className="relative z-10 flex flex-col items-center gap-3 mb-5">
         <div className="inline-flex items-center justify-center gap-2">
-          <h3 className="font-display text-[1.1875rem] sm:text-[1.3125rem] font-bold tracking-tight text-white">
+          <h3 className="font-display text-[1.1875rem] sm:text-[1.3125rem] font-medium tracking-[-0.02em] text-[var(--ios-label)]">
             Leaderboard
           </h3>
           <SFTrophyIcon className="w-5 h-5 text-[#FBBF24]" />
@@ -131,7 +131,7 @@ export function OledLeaderboardCard({
       </div>
 
       {loading ? (
-        <div className="relative z-10 py-14 text-center text-[0.875rem] text-white/60 animate-pulse">
+        <div className="relative z-10 py-14 text-center text-[0.875rem] text-[var(--ios-label-secondary)] animate-pulse">
           Loading rankings…
         </div>
       ) : !champion ? (
@@ -140,7 +140,7 @@ export function OledLeaderboardCard({
             <span className="absolute -top-8 left-1/2 -translate-x-1/2">
               <CrownBadge />
             </span>
-            <div className="relative h-24 w-24 rounded-full bg-[#F3D5FF] overflow-hidden border-2 border-white/20">
+            <div className="relative h-24 w-24 rounded-full bg-[#F3D5FF] overflow-hidden border-2 border-[var(--ios-glass-border)]">
               <Image
                 src="/images/klash.png"
                 alt=""
@@ -154,19 +154,19 @@ export function OledLeaderboardCard({
           </div>
 
           <div className="pt-2 space-y-2">
-            <p className="font-display text-[1.125rem] font-bold text-white">
+            <p className="font-display text-[1.125rem] font-medium tracking-[-0.015em] text-[var(--ios-label)]">
               {isSignedIn && currentUserName
                 ? currentUserName
                 : "Claim #1 Spot"}
             </p>
-            <span className="inline-block rotate-[2deg] rounded-full bg-[#C7F9CC] text-[#0B0D12] px-4 py-1 text-[0.8125rem] font-semibold tabular-nums">
+            <span className="inline-block rotate-[2deg] rounded-full bg-[#C7F9CC] text-[#0B0D12] px-4 py-1 text-[0.8125rem] font-medium tabular-nums">
               {isSignedIn
                 ? `${currentUserXp.toLocaleString()} XP`
                 : "Play to rank"}
             </span>
           </div>
 
-          <p className="max-w-xs text-[0.8125rem] text-white/65 leading-relaxed">
+          <p className="max-w-xs text-[0.8125rem] text-[var(--ios-label-secondary)] leading-relaxed">
             {emptySubtitle ??
               (isSignedIn
                 ? "Keep playing games to climb onto the global podium."
@@ -189,16 +189,16 @@ export function OledLeaderboardCard({
               <span className="absolute -top-8 left-1/2 -translate-x-1/2">
                 <CrownBadge />
               </span>
-              <div className="h-24 w-24 rounded-full bg-[#F3D5FF] text-[#0B0D12] font-display text-[1.75rem] font-extrabold inline-flex items-center justify-center border-2 border-white/15">
+              <div className="h-24 w-24 rounded-full bg-[#F3D5FF] text-[#0B0D12] font-display text-[1.75rem] font-medium inline-flex items-center justify-center border-2 border-[var(--ios-glass-border)]">
                 {getInitials(champion.name)}
               </div>
               <GoldMedalOne />
             </div>
 
-            <p className="mt-2 text-[1.125rem] font-bold tracking-tight text-white">
+            <p className="mt-2 text-[1.125rem] font-medium tracking-[-0.015em] text-[var(--ios-label)]">
               {champion.name}
             </p>
-            <span className="mt-2 inline-block rotate-[2deg] rounded-full bg-[#C7F9CC] text-[#0B0D12] px-4 py-1 text-[0.8125rem] font-semibold tabular-nums">
+            <span className="mt-2 inline-block rotate-[2deg] rounded-full bg-[#C7F9CC] text-[#0B0D12] px-4 py-1 text-[0.8125rem] font-medium tabular-nums">
               {champion.xp.toLocaleString()} XP
             </span>
           </div>
@@ -206,26 +206,26 @@ export function OledLeaderboardCard({
           {/* Ranked List Rows */}
           <div className="space-y-2.5 max-w-xl mx-auto">
             {runnerUp && (
-              <div className="rounded-[22px] bg-white text-[#0B0D12] px-4 py-3.5 flex items-center justify-between gap-3">
+              <div className="rounded-[22px] bg-[var(--ios-pill-active-bg)] text-[var(--ios-pill-active-fg)] px-4 py-3.5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <span
                     style={{ backgroundColor: getRankColor(2) }}
-                    className="h-11 w-11 shrink-0 rounded-full text-[#0B0D12] text-[0.875rem] font-extrabold inline-flex items-center justify-center"
+                    className="h-11 w-11 shrink-0 rounded-full text-[#0B0D12] text-[0.875rem] font-semibold inline-flex items-center justify-center"
                   >
                     {getInitials(runnerUp.name)}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[0.9375rem] font-bold leading-snug truncate">
+                    <p className="text-[0.9375rem] font-medium leading-snug truncate">
                       {runnerUp.name}
                     </p>
-                    <p className="text-[0.75rem] text-[#0B0D12]/60 truncate tabular-nums">
+                    <p className="text-[0.75rem] opacity-65 truncate tabular-nums">
                       {runnerUp.xp.toLocaleString()} XP · {runnerUp.league}
                     </p>
                   </div>
                 </div>
                 <span
                   style={{ backgroundColor: getRankColor(2) }}
-                  className="h-8 w-8 shrink-0 rounded-full text-[#0B0D12] text-[0.8125rem] font-extrabold inline-flex items-center justify-center tabular-nums"
+                  className="h-8 w-8 shrink-0 rounded-full text-[#0B0D12] text-[0.8125rem] font-semibold inline-flex items-center justify-center tabular-nums"
                 >
                   {runnerUp.rank}
                 </span>
@@ -237,27 +237,27 @@ export function OledLeaderboardCard({
               return (
                 <div
                   key={`${scholar.handle}-${scholar.rank}`}
-                  className="rounded-[22px] bg-[#18181B] border border-white/[0.06] px-4 py-3.5 flex items-center justify-between gap-3"
+                  className="rounded-[22px] bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] px-4 py-3.5 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       style={{ backgroundColor: pastel }}
-                      className="h-11 w-11 shrink-0 rounded-full text-[#0B0D12] text-[0.875rem] font-extrabold inline-flex items-center justify-center"
+                      className="h-11 w-11 shrink-0 rounded-full text-[#0B0D12] text-[0.875rem] font-semibold inline-flex items-center justify-center"
                     >
                       {getInitials(scholar.name)}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[0.9375rem] font-bold text-white leading-snug truncate">
+                      <p className="text-[0.9375rem] font-medium text-[var(--ios-label)] leading-snug truncate">
                         {scholar.name}
                       </p>
-                      <p className="text-[0.75rem] text-white/55 truncate tabular-nums">
+                      <p className="text-[0.75rem] text-[var(--ios-label-secondary)] truncate tabular-nums">
                         {scholar.xp.toLocaleString()} XP · {scholar.league}
                       </p>
                     </div>
                   </div>
                   <span
                     style={{ backgroundColor: pastel }}
-                    className="h-8 w-8 shrink-0 rounded-full text-[#0B0D12] text-[0.8125rem] font-extrabold inline-flex items-center justify-center tabular-nums"
+                    className="h-8 w-8 shrink-0 rounded-full text-[#0B0D12] text-[0.8125rem] font-semibold inline-flex items-center justify-center tabular-nums"
                   >
                     {scholar.rank}
                   </span>

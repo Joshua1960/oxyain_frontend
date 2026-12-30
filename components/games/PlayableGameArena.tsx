@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { scaleGameXp, type OxyainGame, type QuizQuestion } from "@/lib/oxyain-data";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import type { SubjectId } from "@/lib/game/questions";
-import { generateUnique, rememberSignature } from "@/lib/game/random-deck";
+import { generateUnique } from "@/lib/game/random-deck";
 import { getSessionQuizDeck } from "@/lib/game/subject-banks";
+import { triggerHaptic } from "@/lib/pwa/haptics";
+import type { Game3DVariant } from "@/components/games/Game3DObjectStage";
 import {
   SFBoltIcon,
   SFCheckSealIcon,
@@ -22,6 +24,22 @@ const ThreeTournamentArena = dynamic(
   () =>
     import("@/components/games/ThreeTournamentArena").then(
       (m) => m.ThreeTournamentArena,
+    ),
+  { ssr: false },
+);
+
+const MemoryCube3DArena = dynamic(
+  () =>
+    import("@/components/games/MemoryCube3DArena").then(
+      (m) => m.MemoryCube3DArena,
+    ),
+  { ssr: false },
+);
+
+const Game3DObjectStage = dynamic(
+  () =>
+    import("@/components/games/Game3DObjectStage").then(
+      (m) => m.Game3DObjectStage,
     ),
   { ssr: false },
 );
@@ -49,8 +67,6 @@ interface PlayableGameArenaProps {
 
 type ArenaPhase = "ready" | "playing" | "finished";
 
-const MEMORY_MAX_LEVEL = 100;
-
 function mapCategoryToSubject(category: OxyainGame["category"]): SubjectId {
   switch (category) {
     case "Math":
@@ -65,6 +81,13 @@ function mapCategoryToSubject(category: OxyainGame["category"]): SubjectId {
     default:
       return "all";
   }
+}
+
+function mapQuiz3DVariant(slug: string): Game3DVariant {
+  if (slug === "quantum-quiz") return "atom";
+  if (slug === "geo-atlas-sprint") return "globe";
+  if (slug === "lexicon-duel") return "prism";
+  return "cryptex";
 }
 
 function randInt(min: number, max: number): number {
@@ -142,6 +165,18 @@ export function PlayableGameArena({
     setPhase("playing");
   }, []);
 
+  if (game.engineType === "memory-matrix") {
+    return (
+      <MemoryCube3DArena
+        gameSlug={game.slug}
+        gameTitle={game.title}
+        xpReward={game.xpReward}
+        autoStart={autoStart}
+        onExit={onExit || exitHref ? resolvedOnExit : undefined}
+      />
+    );
+  }
+
   if (
     game.engineType === "number-series" ||
     game.engineType === "numerical-matrix" ||
@@ -160,19 +195,11 @@ export function PlayableGameArena({
   }
 
   if (
-    game.engineType === "mental-rotation" ||
-    game.engineType === "abstract-matrices" ||
     game.engineType === "chimp-test" ||
     game.engineType === "reaction-speed" ||
     game.engineType === "stroop-focus" ||
     game.engineType === "verbal-analogies" ||
-    game.engineType === "mechanical-aptitude" ||
-    game.engineType === "cube-folding" ||
-    game.engineType === "calcudoku-grid" ||
-    game.engineType === "balloon-risk" ||
-    game.engineType === "skyscrapers" ||
-    game.engineType === "peek-decision" ||
-    game.engineType === "paper-folding"
+    game.engineType === "mechanical-aptitude"
   ) {
     return (
       <AzTestGamesArena
@@ -197,47 +224,42 @@ export function PlayableGameArena({
   return (
     <section
       aria-label={`${game.title} arena`}
-      className="rounded-[24px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-4 sm:p-6"
+      className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] p-3.5 sm:p-5 gap-2.5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--ios-separator)]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[var(--ios-accent)] text-[var(--ios-accent-ink)]">
-            <SFBoltIcon className="w-5 h-5" />
+      <div className="shrink-0 flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--ios-separator)]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--ios-accent)] text-[var(--ios-accent-ink)]">
+            <SFBoltIcon className="w-4 h-4" />
           </span>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
-              Arena
-            </p>
-            <h2 className="text-[17px] sm:text-[19px] font-bold tracking-tight text-[var(--ios-label)] truncate">
-              {game.title}
-            </h2>
-          </div>
+          <h2 className="text-[0.9375rem] sm:text-[1.0625rem] font-semibold tracking-tight text-[var(--ios-label)] truncate">
+            {game.title}
+          </h2>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
-            <SFTrophyIcon className="w-4 h-4 text-[var(--ios-accent)]" />
-            <span>{score} pts</span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="inline-flex items-center gap-1 rounded-full bg-[var(--ios-elevated-secondary)] px-2.5 py-1 text-[0.75rem] font-semibold text-[var(--ios-label)] tabular-nums">
+            <SFTrophyIcon className="w-3.5 h-3.5 text-[var(--ios-accent)]" />
+            <span>{score}</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated-secondary)] px-3 py-1.5 text-[13px] font-semibold text-[var(--ios-label)]">
-            <SFFlameIcon className="w-4 h-4 text-[var(--ios-accent)]" />
+          <div className="inline-flex items-center gap-1 rounded-full bg-[var(--ios-elevated-secondary)] px-2.5 py-1 text-[0.75rem] font-semibold text-[var(--ios-label)] tabular-nums">
+            <SFFlameIcon className="w-3.5 h-3.5 text-[var(--ios-accent)]" />
             <span>{streak}×</span>
           </div>
         </div>
       </div>
 
       {phase === "ready" && (
-        <div className="py-8 sm:py-10 text-center max-w-md mx-auto">
-          <h3 className="text-[22px] sm:text-[26px] font-bold tracking-tight text-[var(--ios-label)] mb-2">
+        <div className="flex-1 flex flex-col items-center justify-center py-6 text-center max-w-md mx-auto">
+          <h3 className="text-[1.375rem] sm:text-[1.625rem] font-bold tracking-tight text-[var(--ios-label)] mb-2">
             Ready to play?
           </h3>
-          <p className="text-[14px] sm:text-[15px] leading-relaxed text-[var(--ios-label-secondary)] mb-6">
+          <p className="text-[0.875rem] sm:text-[0.9375rem] leading-relaxed text-[var(--ios-label-secondary)] mb-5">
             {game.description}
           </p>
           <button
             type="button"
             onClick={resetArena}
-            className="oxyain-btn-primary ios-touch px-7 text-[15px] cursor-pointer"
+            className="oxyain-btn-primary ios-touch px-7 text-[0.9375rem] cursor-pointer"
           >
             <SFPlayIcon className="w-4 h-4" />
             <span>Start</span>
@@ -246,23 +268,10 @@ export function PlayableGameArena({
       )}
 
       {phase === "playing" && (
-        <div className="pt-5">
+        <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5">
           {game.engineType === "math-sprint" && (
             <MathSprintEngine
               variant={game.slug === "algebra-velocity" ? "algebra" : "arithmetic"}
-              onScore={(pts, nextStreak, msg) => {
-                setScore((s) => s + pts);
-                setStreak(nextStreak);
-                setBestStreak((b) => Math.max(b, nextStreak));
-                setFeedback(msg);
-              }}
-              onFinish={finishGame}
-              currentScore={score}
-            />
-          )}
-
-          {game.engineType === "memory-matrix" && (
-            <MemoryMatrixEngine
               onScore={(pts, nextStreak, msg) => {
                 setScore((s) => s + pts);
                 setStreak(nextStreak);
@@ -293,7 +302,7 @@ export function PlayableGameArena({
             <p
               role="status"
               aria-live="polite"
-              className="mt-4 text-center text-[13px] font-medium text-[var(--ios-label-secondary)]"
+              className="shrink-0 text-center text-[0.75rem] font-medium text-[var(--ios-label-secondary)] truncate"
             >
               {feedback}
             </p>
@@ -302,49 +311,49 @@ export function PlayableGameArena({
       )}
 
       {phase === "finished" && (
-        <div className="py-8 text-center max-w-md mx-auto">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--ios-green)]/20 text-[var(--ios-green)]">
-            <SFCheckSealIcon className="w-8 h-8" />
+        <div className="flex-1 flex flex-col items-center justify-center py-4 text-center max-w-md mx-auto">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--ios-green)]/20 text-[var(--ios-green)]">
+            <SFCheckSealIcon className="w-7 h-7" />
           </div>
-          <h3 className="text-[24px] font-bold tracking-tight text-[var(--ios-label)] mb-1">
+          <h3 className="text-[1.375rem] font-bold tracking-tight text-[var(--ios-label)] mb-1">
             Complete
           </h3>
-          <p className="text-[14px] text-[var(--ios-label-secondary)] mb-5">
+          <p className="text-[0.8125rem] text-[var(--ios-label-secondary)] mb-4">
             XP added to your Oxyain profile.
           </p>
 
-          <div className="grid grid-cols-3 gap-1.5 xs:gap-2.5 mb-6">
-            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
-              <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
+          <div className="grid grid-cols-3 gap-2 w-full mb-5">
+            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2.5">
+              <p className="text-[0.7rem] font-medium text-[var(--ios-label-tertiary)]">
                 Score
               </p>
-              <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-label)]">
+              <p className="text-[1.125rem] font-bold text-[var(--ios-label)] tabular-nums">
                 {score}
               </p>
             </div>
-            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
-              <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
+            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2.5">
+              <p className="text-[0.7rem] font-medium text-[var(--ios-label-tertiary)]">
                 Streak
               </p>
-              <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-accent)]">
+              <p className="text-[1.125rem] font-bold text-[var(--ios-accent)] tabular-nums">
                 {bestStreak}×
               </p>
             </div>
-            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2 xs:p-3">
-              <p className="text-[11px] font-medium text-[var(--ios-label-tertiary)]">
+            <div className="rounded-2xl bg-[var(--ios-elevated-secondary)] p-2.5">
+              <p className="text-[0.7rem] font-medium text-[var(--ios-label-tertiary)]">
                 XP
               </p>
-              <p className="text-[16px] xs:text-[20px] font-bold text-[var(--ios-green)]">
+              <p className="text-[1.125rem] font-bold text-[var(--ios-green)] tabular-nums">
                 +{scaleGameXp(Math.max(40, Math.round(game.xpReward * 0.6 + score / 15)))}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 w-full">
             <button
               type="button"
               onClick={resetArena}
-              className="oxyain-btn-primary ios-touch w-full sm:w-auto px-6 text-[15px] cursor-pointer"
+              className="oxyain-btn-primary ios-touch w-full sm:w-auto px-6 text-[0.9375rem] cursor-pointer"
             >
               Play Again
             </button>
@@ -352,14 +361,14 @@ export function PlayableGameArena({
               <button
                 type="button"
                 onClick={resolvedOnExit}
-                className="oxyain-btn-secondary ios-touch w-full sm:w-auto px-6 text-[15px] cursor-pointer"
+                className="oxyain-btn-secondary ios-touch w-full sm:w-auto px-6 text-[0.9375rem] cursor-pointer"
               >
                 Back to Games
               </button>
             ) : (
               <Link
                 href="/dashboard"
-                className="oxyain-btn-secondary ios-touch w-full sm:w-auto px-6 text-[15px]"
+                className="oxyain-btn-secondary ios-touch w-full sm:w-auto px-6 text-[0.9375rem]"
               >
                 Dashboard
               </Link>
@@ -371,7 +380,18 @@ export function PlayableGameArena({
   );
 }
 
-/* ---------------- 1. Math Sprint Engine (Arithmetic + Algebra) ---------------- */
+/* ---------------- 1. Math Sprint Engine (Multilevel + Timed + 3D Core) ---------------- */
+
+type SprintDifficulty = "easy" | "medium" | "hard";
+
+const SPRINT_DIFF_META: Record<
+  SprintDifficulty,
+  { label: string; seconds: number; multiplier: number; rounds: number }
+> = {
+  easy: { label: "Easy", seconds: 60, multiplier: 1, rounds: 10 },
+  medium: { label: "Medium", seconds: 45, multiplier: 1.5, rounds: 12 },
+  hard: { label: "Hard", seconds: 35, multiplier: 2, rounds: 14 },
+};
 
 interface MathProblem {
   prompt: string;
@@ -380,7 +400,7 @@ interface MathProblem {
 }
 
 function createMathProblem(
-  round: number,
+  level: number,
   variant: "arithmetic" | "algebra",
 ): MathProblem {
   const key = variant === "algebra" ? "math-sprint-alg" : "math-sprint-arith";
@@ -388,66 +408,62 @@ function createMathProblem(
     key,
     () => {
       if (variant === "algebra") {
-        const mode = randInt(0, 4);
+        const mode = randInt(0, level === 1 ? 1 : level === 2 ? 3 : 4);
         if (mode === 0) {
-          const a = randInt(2, 7 + Math.floor(round / 3));
-          const x = randInt(2, 14);
-          const b = randInt(2, 18);
-          const c = a * x + b;
-          return { prompt: `Solve for x:  ${a}x + ${b} = ${c}`, answer: x, choices: makeChoices(x, 6) };
+          const a = randInt(2, 5 + level * 2);
+          const x = randInt(2, 10 + level * 3);
+          const b = randInt(2, 16);
+          return { prompt: `${a}x + ${b} = ${a * x + b}`, answer: x, choices: makeChoices(x, 6) };
         }
         if (mode === 1) {
-          const a = randInt(2, 8 + Math.floor(round / 3));
-          const x = randInt(3, 15);
-          const b = randInt(2, 16);
-          const c = a * x - b;
-          return { prompt: `Solve for x:  ${a}x − ${b} = ${c}`, answer: x, choices: makeChoices(x, 6) };
+          const a = randInt(2, 6 + level * 2);
+          const x = randInt(3, 12 + level * 2);
+          const b = randInt(2, 14);
+          return { prompt: `${a}x − ${b} = ${a * x - b}`, answer: x, choices: makeChoices(x, 6) };
         }
         if (mode === 2) {
-          const d = randInt(2, 6);
-          const q = randInt(2, 11);
-          const b = randInt(1, 12);
-          const c = q + b;
+          const d = randInt(2, 5);
+          const q = randInt(2, 10);
+          const b = randInt(1, 10);
           const answer = d * q;
-          return { prompt: `Solve for x:  x / ${d} + ${b} = ${c}`, answer, choices: makeChoices(answer, d * 2 + 2) };
+          return { prompt: `x / ${d} + ${b} = ${q + b}`, answer, choices: makeChoices(answer, d * 2 + 2) };
         }
         if (mode === 3) {
           const a = randInt(2, 6);
           const b = randInt(1, 9);
           const x = randInt(2, 12);
-          const c = a * (x + b);
-          return { prompt: `Solve for x:  ${a}(x + ${b}) = ${c}`, answer: x, choices: makeChoices(x, 5) };
+          return { prompt: `${a}(x + ${b}) = ${a * (x + b)}`, answer: x, choices: makeChoices(x, 5) };
         }
         const a = randInt(4, 9);
         const c = randInt(2, a - 1);
         const x = randInt(2, 11);
         const b = randInt(1, 12);
-        const d = (a - c) * x + b;
-        return { prompt: `Solve for x:  ${a}x + ${b} = ${c}x + ${d}`, answer: x, choices: makeChoices(x, 5) };
+        return { prompt: `${a}x + ${b} = ${c}x + ${(a - c) * x + b}`, answer: x, choices: makeChoices(x, 5) };
       }
 
-      const opIndex = randInt(0, 5);
+      const maxOp = level === 1 ? 2 : level === 2 ? 4 : 5;
+      const opIndex = randInt(0, maxOp);
       if (opIndex === 0) {
-        const a = randInt(8, 38 + round * 3);
-        const b = randInt(6, 32 + round * 2);
+        const a = randInt(6, 28 + level * 14);
+        const b = randInt(5, 24 + level * 12);
         const answer = a + b;
         return { prompt: `${a} + ${b} = ?`, answer, choices: makeChoices(answer, 11) };
       }
       if (opIndex === 1) {
-        const big = randInt(22, 68 + round * 3);
-        const small = randInt(6, big - 5);
+        const big = randInt(18, 52 + level * 18);
+        const small = randInt(5, big - 4);
         const answer = big - small;
         return { prompt: `${big} − ${small} = ?`, answer, choices: makeChoices(answer, 11) };
       }
       if (opIndex === 2) {
-        const m1 = randInt(3, 12 + Math.floor(round / 3));
-        const m2 = randInt(3, 11 + Math.floor(round / 4));
+        const m1 = randInt(2, 8 + level * 2);
+        const m2 = randInt(2, 8 + level * 2);
         const answer = m1 * m2;
         return { prompt: `${m1} × ${m2} = ?`, answer, choices: makeChoices(answer, 14) };
       }
       if (opIndex === 3) {
-        const d = randInt(2, 11);
-        const q = randInt(3, 14);
+        const d = randInt(2, 10);
+        const q = randInt(3, 13);
         return { prompt: `${d * q} ÷ ${d} = ?`, answer: q, choices: makeChoices(q, 6) };
       }
       if (opIndex === 4) {
@@ -476,17 +492,22 @@ function MathSprintEngine({
   onFinish: (finalScore: number) => void;
   currentScore: number;
 }) {
-  const totalRounds = variant === "algebra" ? 10 : 12;
+  const [difficulty, setDifficulty] = useState<SprintDifficulty>("medium");
+  const meta = SPRINT_DIFF_META[difficulty];
   const [round, setRound] = useState(1);
+  const [correctCount, setCorrectCount] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(45);
+  const [secondsLeft, setSecondsLeft] = useState(meta.seconds);
   const [selected, setSelected] = useState<number | null>(null);
+  const [pulse, setPulse] = useState<"idle" | "correct" | "wrong">("idle");
   const [problem, setProblem] = useState<MathProblem | null>(null);
 
+  const stageLevel = Math.min(3, 1 + Math.floor(correctCount / 4));
+
   useEffect(() => {
-    const next = createMathProblem(round, variant);
+    const next = createMathProblem(stageLevel, variant);
     queueMicrotask(() => setProblem(next));
-  }, [round, variant]);
+  }, [round, stageLevel, variant]);
 
   useEffect(() => {
     if (secondsLeft <= 0) {
@@ -499,59 +520,115 @@ function MathSprintEngine({
     return () => clearInterval(timer);
   }, [secondsLeft, currentScore, onFinish]);
 
+  const changeDifficulty = (nextDiff: SprintDifficulty) => {
+    setDifficulty(nextDiff);
+    setRound(1);
+    setCorrectCount(0);
+    setStreak(0);
+    setSelected(null);
+    setPulse("idle");
+    setSecondsLeft(SPRINT_DIFF_META[nextDiff].seconds);
+  };
+
   const handlePick = (val: number) => {
     if (!problem || selected !== null) return;
     setSelected(val);
     const correct = val === problem.answer;
     const nextStreak = correct ? streak + 1 : 0;
-    const pts = correct ? 100 + nextStreak * 20 : 0;
+    const pts = correct ? Math.round((100 + nextStreak * 20) * meta.multiplier * (1 + (stageLevel - 1) * 0.25)) : 0;
     setStreak(nextStreak);
+    if (correct) {
+      setCorrectCount((c) => c + 1);
+      setPulse("correct");
+      triggerHaptic("light");
+    } else {
+      setPulse("wrong");
+      triggerHaptic("medium");
+    }
     onScore(
       pts,
       nextStreak,
-      correct ? `+${pts} pts` : `Answer: ${problem.answer}`,
+      correct ? `+${pts} pts · Level ${stageLevel}` : `Answer: ${problem.answer}`,
     );
 
     setTimeout(() => {
       setSelected(null);
-      if (round >= totalRounds) {
+      setPulse("idle");
+      if (round >= meta.rounds) {
         onFinish(currentScore + pts);
       } else {
         setRound((r) => r + 1);
       }
-    }, 420);
+    }, 380);
   };
 
-  if (!problem) {
-    return (
-      <div className="py-10 text-center text-[14px] text-[var(--ios-label-secondary)]">
-        Preparing sprint…
-      </div>
-    );
-  }
+  const pct = Math.max(0, Math.min(100, (secondsLeft / meta.seconds) * 100));
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between text-[13px] font-semibold text-[var(--ios-label-secondary)]">
-        <span>
-          Round {round} / {totalRounds}
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-[var(--ios-accent)] tabular-nums">
-          <SFClockIcon className="w-4 h-4" />
-          {secondsLeft}s
-        </span>
+    <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5">
+      <div
+        role="radiogroup"
+        aria-label="Difficulty level"
+        className="grid grid-cols-3 gap-1.5 p-1 rounded-[12px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated-secondary)] shrink-0"
+      >
+        {(["easy", "medium", "hard"] as const).map((tier) => {
+          const active = difficulty === tier;
+          return (
+            <button
+              key={tier}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => changeDifficulty(tier)}
+              className={`min-h-[38px] rounded-[9px] text-[0.75rem] sm:text-[0.8125rem] font-semibold transition-all cursor-pointer ${
+                active
+                  ? "bg-[#FFA365] text-[#0B0D12] font-bold border-2 border-[var(--ios-label)]"
+                  : "border-2 border-transparent text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+              }`}
+            >
+              {SPRINT_DIFF_META[tier].label}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="rounded-2xl bg-[var(--ios-elevated-secondary)]/80 border border-[var(--ios-separator)] py-7 px-4 text-center">
-        <p className="text-[24px] sm:text-[36px] font-extrabold tracking-tight text-[var(--ios-label)] font-mono">
-          {problem.prompt}
+      <Game3DObjectStage
+        variant="math-core"
+        streak={streak}
+        pulse={pulse}
+        label={`Level ${stageLevel} · ${round}/${meta.rounds}`}
+      />
+
+      <div className="space-y-1.5 shrink-0">
+        <div className="flex items-center justify-between text-[0.75rem] font-semibold text-[var(--ios-label-secondary)]">
+          <span className="tabular-nums">
+            Round {round} / {meta.rounds}
+          </span>
+          <span className="inline-flex items-center gap-1 text-[var(--ios-accent)] tabular-nums">
+            <SFClockIcon className="w-3.5 h-3.5" />
+            {secondsLeft}s
+          </span>
+        </div>
+        <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              secondsLeft <= 8 ? "bg-[var(--ios-red)]" : "bg-[var(--ios-accent)]"
+            }`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="rounded-2xl bg-[var(--ios-elevated-secondary)]/80 border border-[var(--ios-separator)] py-4 sm:py-5 px-3 text-center">
+        <p className="text-[1.375rem] sm:text-[2rem] font-extrabold tracking-tight text-[var(--ios-label)] font-mono">
+          {problem ? problem.prompt : "…"}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {problem.choices.map((choice) => {
+      <div className="grid grid-cols-2 gap-2.5">
+        {(problem?.choices ?? []).map((choice) => {
           const isChosen = selected === choice;
-          const isCorrect = choice === problem.answer;
+          const isCorrect = problem !== null && choice === problem.answer;
           let tone =
             "bg-[var(--ios-elevated-secondary)] hover:bg-[var(--ios-accent-tint)] text-[var(--ios-label)] border-[var(--ios-separator)]";
           if (selected !== null) {
@@ -566,7 +643,7 @@ function MathSprintEngine({
               key={choice}
               type="button"
               onClick={() => handlePick(choice)}
-              className={`ios-touch rounded-2xl border py-4 px-3 text-[20px] font-bold font-mono transition-all active:scale-95 cursor-pointer ${tone}`}
+              className={`ios-touch rounded-2xl border py-3 px-3 text-[1.125rem] sm:text-[1.25rem] font-bold font-mono transition-all active:scale-95 cursor-pointer ${tone}`}
             >
               {choice}
             </button>
@@ -577,161 +654,13 @@ function MathSprintEngine({
   );
 }
 
-/* ---------------- 2. Memory Matrix Engine (100 Levels, 1 Mistake) ---------------- */
+/* ---------------- 2. Quiz Engine (3 Progressive Levels + Timed + 3D Stage) ---------------- */
 
-function generateRandomMatrixRound(
-  levelIdx: number,
-  seen: Set<string>,
-): { gridSize: 3 | 4; tiles: number[] } {
-  const gridSize: 3 | 4 = levelIdx < 2 ? 3 : 4;
-  const total = gridSize * gridSize;
-  const targetCount = Math.min(total - 2, 3 + Math.floor(levelIdx * 0.45));
-
-  let tiles: number[] = [];
-  let sig = "";
-
-  for (let attempt = 0; attempt < 48; attempt += 1) {
-    const pool = Array.from({ length: total }, (_, i) => i);
-    for (let i = pool.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = pool[i];
-      pool[i] = pool[j];
-      pool[j] = tmp;
-    }
-    tiles = pool.slice(0, targetCount);
-    sig = `${gridSize}:${[...tiles].sort((a, b) => a - b).join("-")}`;
-    if (!seen.has(sig) && rememberSignature("recall-grid", sig, 240)) break;
-  }
-
-  if (seen.size > 180) seen.clear();
-  seen.add(sig);
-  return { gridSize, tiles };
+function getQuizLevelMeta(questionIdx: number): { level: 1 | 2 | 3; limitSec: number } {
+  if (questionIdx < 3) return { level: 1, limitSec: 18 };
+  if (questionIdx < 6) return { level: 2, limitSec: 14 };
+  return { level: 3, limitSec: 11 };
 }
-
-function MemoryMatrixEngine({
-  onScore,
-  onFinish,
-  currentScore,
-}: {
-  onScore: (pts: number, nextStreak: number, msg: string) => void;
-  onFinish: (finalScore: number) => void;
-  currentScore: number;
-}) {
-  const seenRef = useRef<Set<string>>(new Set());
-  const [levelIdx, setLevelIdx] = useState(0);
-  const [round, setRound] = useState<{ gridSize: 3 | 4; tiles: number[] }>(() =>
-    generateRandomMatrixRound(0, new Set()),
-  );
-  const [showingPattern, setShowingPattern] = useState(true);
-  const [picked, setPicked] = useState<number[]>([]);
-  const [wrongTile, setWrongTile] = useState<number | null>(null);
-  const [streak, setStreak] = useState(0);
-
-  const targetTiles = round.tiles;
-  const totalCells = round.gridSize * round.gridSize;
-
-  useEffect(() => {
-    if (!showingPattern) return;
-    const durationMs = Math.max(800, 1500 - levelIdx * 12);
-    const timer = setTimeout(() => {
-      setShowingPattern(false);
-    }, durationMs);
-    return () => clearTimeout(timer);
-  }, [levelIdx, showingPattern]);
-
-  const handleTileTap = (tile: number) => {
-    if (showingPattern || wrongTile !== null || picked.includes(tile)) return;
-
-    if (!targetTiles.includes(tile)) {
-      setWrongTile(tile);
-      setStreak(0);
-      onScore(0, 0, "Wrong tile — Game Over!");
-      setTimeout(() => {
-        onFinish(currentScore);
-      }, 700);
-      return;
-    }
-
-    const nextPicked = [...picked, tile];
-    setPicked(nextPicked);
-
-    if (nextPicked.length === targetTiles.length) {
-      const nextStreak = streak + 1;
-      const pts = 150 + levelIdx * 50;
-      setStreak(nextStreak);
-      onScore(pts, nextStreak, `+${pts} pts`);
-
-      if (levelIdx + 1 >= MEMORY_MAX_LEVEL) {
-        setTimeout(() => {
-          onFinish(currentScore + pts);
-        }, 650);
-        return;
-      }
-
-      setTimeout(() => {
-        const nextLevel = levelIdx + 1;
-        setLevelIdx(nextLevel);
-        setRound(generateRandomMatrixRound(nextLevel, seenRef.current));
-        setPicked([]);
-        setShowingPattern(true);
-      }, 650);
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between text-[13px] font-semibold">
-        <span className="text-[var(--ios-label-secondary)] tabular-nums">
-          Level {levelIdx + 1} / {MEMORY_MAX_LEVEL} • {round.gridSize}×{round.gridSize}
-        </span>
-        <span
-          className={
-            wrongTile !== null
-              ? "text-[var(--ios-red)]"
-              : showingPattern
-                ? "text-[var(--ios-accent)]"
-                : "text-[var(--ios-green)]"
-          }
-        >
-          {wrongTile !== null
-            ? "Game Over!"
-            : showingPattern
-              ? "Watch pattern..."
-              : `Tap ${targetTiles.length - picked.length} more`}
-        </span>
-      </div>
-
-      <div
-        className={`grid gap-2.5 sm:gap-3 w-full max-w-[300px] sm:max-w-[360px] mx-auto ${round.gridSize === 4 ? "grid-cols-4" : "grid-cols-3"
-          }`}
-      >
-        {Array.from({ length: totalCells }).map((_, idx) => {
-          const isTarget = targetTiles.includes(idx);
-          const isPicked = picked.includes(idx);
-          const isWrong = wrongTile === idx;
-          const lit = (showingPattern && isTarget) || isPicked;
-          return (
-            <button
-              key={idx}
-              type="button"
-              aria-label={`Memory tile ${idx + 1}`}
-              disabled={showingPattern || wrongTile !== null}
-              onClick={() => handleTileTap(idx)}
-              className={`aspect-square min-h-[60px] sm:min-h-[72px] rounded-2xl border transition-all duration-200 cursor-pointer active:scale-95 disabled:cursor-default ${isWrong
-                ? "bg-[#FF453A] border-white/60"
-                : lit
-                  ? "bg-[var(--ios-accent)] border-white/60"
-                  : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] hover:border-white/30"
-                }`}
-            />
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* ---------------- 3. Quiz Engine ---------------- */
 
 function QuizArenaEngine({
   gameSlug,
@@ -749,7 +678,12 @@ function QuizArenaEngine({
   const [deck, setDeck] = useState<QuizQuestion[]>([]);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
   const [streak, setStreak] = useState(0);
+  const [pulse, setPulse] = useState<"idle" | "correct" | "wrong">("idle");
+  const [timeLeft, setTimeLeft] = useState(18);
+
+  const levelMeta = getQuizLevelMeta(index);
 
   useEffect(() => {
     const fresh = getSessionQuizDeck(gameSlug, questions, 8);
@@ -757,14 +691,35 @@ function QuizArenaEngine({
       setDeck(fresh);
       setIndex(0);
       setSelected(null);
+      setTimedOut(false);
       setStreak(0);
+      setTimeLeft(getQuizLevelMeta(0).limitSec);
     });
   }, [gameSlug, questions]);
+
+  useEffect(() => {
+    if (deck.length === 0 || selected !== null || timedOut) return;
+    if (timeLeft <= 0) {
+      queueMicrotask(() => {
+        setTimedOut(true);
+        setSelected(-1);
+        setStreak(0);
+        setPulse("wrong");
+        triggerHaptic("medium");
+        onScore(0, 0, "Time's up!");
+      });
+      return;
+    }
+    const id = window.setInterval(() => {
+      setTimeLeft((t) => Math.max(0, t - 1));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [deck.length, onScore, selected, timeLeft, timedOut]);
 
   const q = deck[index];
   if (!q) {
     return (
-      <div className="py-6 text-center text-[var(--ios-label-secondary)]">
+      <div className="flex-1 flex items-center justify-center text-[0.875rem] text-[var(--ios-label-secondary)]">
         Preparing randomized questions…
       </div>
     );
@@ -775,43 +730,63 @@ function QuizArenaEngine({
     setSelected(optIdx);
     const correct = optIdx === q.correctIndex;
     const nextStreak = correct ? streak + 1 : 0;
-    const pts = correct ? 140 + nextStreak * 25 : 20;
+    const speedBonus = correct ? timeLeft * 6 : 0;
+    const pts = correct ? 140 + nextStreak * 25 + speedBonus : 0;
     setStreak(nextStreak);
-    onScore(pts, nextStreak, correct ? `+${pts} pts` : q.explanation);
+    setPulse(correct ? "correct" : "wrong");
+    triggerHaptic(correct ? "light" : "medium");
+    onScore(pts, nextStreak, correct ? `+${pts} pts (+${speedBonus} speed)` : q.explanation);
   };
 
   const handleNext = () => {
     if (index + 1 >= deck.length) {
       onFinish(currentScore);
     } else {
+      const nextIdx = index + 1;
       setSelected(null);
-      setIndex((i) => i + 1);
+      setTimedOut(false);
+      setPulse("idle");
+      setIndex(nextIdx);
+      setTimeLeft(getQuizLevelMeta(nextIdx).limitSec);
     }
   };
 
+  const timePct = Math.max(0, Math.min(100, (timeLeft / levelMeta.limitSec) * 100));
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between text-[13px] font-semibold text-[var(--ios-label-secondary)]">
-        <span>
-          Question {index + 1} / {deck.length}
-        </span>
-        <span className="text-[var(--ios-accent)] tabular-nums">
-          {Math.round(((index + 1) / deck.length) * 100)}%
-        </span>
+    <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+      <Game3DObjectStage
+        variant={mapQuiz3DVariant(gameSlug)}
+        streak={streak}
+        pulse={pulse}
+        label={`Level ${levelMeta.level} · Q${index + 1}/${deck.length}`}
+      />
+
+      <div className="space-y-1 shrink-0">
+        <div className="flex items-center justify-between text-[0.75rem] font-semibold text-[var(--ios-label-secondary)]">
+          <span className="tabular-nums">
+            Level {levelMeta.level} · Question {index + 1} / {deck.length}
+          </span>
+          <span className="inline-flex items-center gap-1 text-[var(--ios-accent)] tabular-nums">
+            <SFClockIcon className="w-3.5 h-3.5" />
+            {timeLeft}s
+          </span>
+        </div>
+        <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden">
+          <div
+            className={`h-full rounded-full transition-all duration-300 ${
+              timeLeft <= 4 ? "bg-[var(--ios-red)]" : "bg-[var(--ios-accent)]"
+            }`}
+            style={{ width: `${timePct}%` }}
+          />
+        </div>
       </div>
 
-      <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden">
-        <div
-          className="h-full rounded-full bg-[var(--ios-accent)] transition-all duration-300"
-          style={{ width: `${((index + 1) / deck.length) * 100}%` }}
-        />
-      </div>
-
-      <h3 className="text-[18px] sm:text-[21px] font-bold leading-snug text-[var(--ios-label)] pt-1">
+      <h3 className="text-[1rem] sm:text-[1.1875rem] font-semibold leading-snug text-[var(--ios-label)] shrink-0">
         {q.prompt}
       </h3>
 
-      <div className="space-y-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {q.options.map((opt, idx) => {
           const isChosen = selected === idx;
           const isCorrect = idx === q.correctIndex;
@@ -832,11 +807,11 @@ function QuizArenaEngine({
               key={opt}
               type="button"
               onClick={() => handleAnswer(idx)}
-              className={`ios-touch w-full text-left rounded-2xl border px-4 py-3 text-[15px] sm:text-[16px] font-medium transition-all flex items-center justify-between gap-3 cursor-pointer ${classes}`}
+              className={`ios-touch w-full text-left rounded-2xl border px-3.5 py-2.5 text-[0.875rem] sm:text-[0.9375rem] font-medium transition-all flex items-center justify-between gap-2 cursor-pointer ${classes}`}
             >
-              <span>{opt}</span>
+              <span className="leading-snug">{opt}</span>
               {selected !== null && isCorrect && (
-                <span className="text-[12px] font-bold text-[var(--ios-green)] shrink-0">
+                <span className="text-[0.7rem] font-bold text-[var(--ios-green)] shrink-0">
                   Correct
                 </span>
               )}
@@ -846,14 +821,14 @@ function QuizArenaEngine({
       </div>
 
       {selected !== null && (
-        <div className="rounded-2xl bg-[var(--ios-elevated-secondary)]/70 border border-[var(--ios-separator)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <p className="text-[13px] leading-relaxed text-[var(--ios-label-secondary)]">
+        <div className="shrink-0 rounded-2xl bg-[var(--ios-elevated-secondary)]/75 border border-[var(--ios-separator)] px-3.5 py-2.5 flex items-center justify-between gap-3">
+          <p className="text-[0.75rem] sm:text-[0.8125rem] leading-snug text-[var(--ios-label-secondary)] line-clamp-2 min-w-0">
             {q.explanation}
           </p>
           <button
             type="button"
             onClick={handleNext}
-            className="oxyain-btn-primary ios-touch shrink-0 px-5 text-[14px] cursor-pointer"
+            className="oxyain-btn-primary ios-touch shrink-0 min-h-[42px] px-5 text-[0.875rem] cursor-pointer"
           >
             {index + 1 >= deck.length ? "Finish" : "Next"}
           </button>

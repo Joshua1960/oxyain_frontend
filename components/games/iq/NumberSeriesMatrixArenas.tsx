@@ -718,7 +718,7 @@ export function NumberSeriesArena({
       : "bg-[var(--ios-accent)]";
 
   return (
-    <div className="rounded-[26px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 sm:p-7 space-y-5">
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 gap-3">
       {/* Level switcher + stats */}
       <div className="flex flex-col items-center gap-3">
         {DifficultyPicker}
@@ -1131,7 +1131,7 @@ export function NumericalMatrixArena({
       : "bg-[var(--ios-accent)]";
 
   return (
-    <div className="rounded-[26px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 sm:p-7 space-y-5">
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 gap-3">
       <div className="flex flex-col items-center gap-3">
         {DifficultyPicker}
         <div className="w-full flex items-center justify-between gap-2 text-[0.875rem] font-semibold">

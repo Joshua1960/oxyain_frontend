@@ -5,7 +5,9 @@ import { scaleGameXp, type OxyainGame } from "@/lib/oxyain-data";
 import { generateUnique } from "@/lib/game/random-deck";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { soundFX } from "@/lib/game/sound";
+import { triggerHaptic } from "@/lib/pwa/haptics";
 import {
+  SFClockIcon,
   SFFlameIcon,
   SFPlayIcon,
 } from "@/components/icons/SFSymbols";
@@ -18,8 +20,16 @@ import {
   type RunPhase,
 } from "./iq-shared";
 
+type Tier = "easy" | "medium" | "hard";
+
+const TIER_META: Record<Tier, { label: string; seconds: number; multiplier: number }> = {
+  easy: { label: "Easy", seconds: 15, multiplier: 1 },
+  medium: { label: "Medium", seconds: 12, multiplier: 1.5 },
+  hard: { label: "Hard", seconds: 10, multiplier: 2 },
+};
+
 // ============================================================
-// NUMBER ANALOGIES ARENA (A : B :: C : ?)
+// NUMBER ANALOGIES ARENA (A : B :: C : ?) — 3 Levels & Timed
 // ============================================================
 interface AnalogyPuzzle {
   a: number;
@@ -30,16 +40,19 @@ interface AnalogyPuzzle {
   rule: string;
 }
 
-function generateAnalogyPuzzle(lastFamily?: number): AnalogyPuzzle & { family: number } {
+function generateAnalogyPuzzle(tier: Tier, lastFamily?: number): AnalogyPuzzle & { family: number } {
+  const pool =
+    tier === "easy" ? [0, 3] : tier === "medium" ? [0, 1, 2, 3] : [1, 2, 4, 5, 6];
+
   return generateUnique(
-    "number-analogies",
+    `number-analogies-${tier}`,
     () => {
-      let family = randInt(0, 6);
-      if (lastFamily !== undefined && family === lastFamily) {
-        family = (family + randInt(1, 6)) % 7;
+      let family = pool[randInt(0, pool.length - 1)];
+      if (lastFamily !== undefined && pool.length > 1 && family === lastFamily) {
+        family = pool[(pool.indexOf(family) + 1) % pool.length];
       }
       if (family === 0) {
-        const k = randInt(2, 6);
+        const k = randInt(2, tier === "easy" ? 4 : 6);
         const a = randInt(2, 9);
         const c = a + randInt(2, 6);
         const b = a * k;
@@ -75,7 +88,7 @@ function generateAnalogyPuzzle(lastFamily?: number): AnalogyPuzzle & { family: n
         };
       }
       if (family === 3) {
-        const d = randInt(5, 23);
+        const d = randInt(5, tier === "easy" ? 15 : 23);
         const a = randInt(3, 22);
         const c = a + randInt(4, 14);
         const b = a + d;
@@ -139,14 +152,19 @@ export function NumberAnalogiesArena({
   onExit?: () => void;
 }) {
   const { recordGameSession } = useOxyain();
+  const [tier, setTier] = useState<Tier>("medium");
+  const meta = TIER_META[tier];
   const [phase, setPhase] = useState<RunPhase>(autoStart ? "playing" : "ready");
   const [round, setRound] = useState(0);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
-  const [puzzle, setPuzzle] = useState<AnalogyPuzzle & { family: number }>(() => generateAnalogyPuzzle());
+  const [puzzle, setPuzzle] = useState<AnalogyPuzzle & { family: number }>(() =>
+    generateAnalogyPuzzle("medium"),
+  );
   const [selected, setSelected] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState(meta.seconds);
   const [earnedXp, setEarnedXp] = useState(0);
   const timerRef = useRef<number | null>(null);
 
@@ -154,68 +172,150 @@ export function NumberAnalogiesArena({
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback((nextTier?: Tier) => {
+    const useTier = nextTier ?? tier;
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    setRound(0); setScore(0); setStreak(0); setBestStreak(0); setCorrectCount(0);
-    setSelected(null); setPuzzle(generateAnalogyPuzzle()); setPhase("playing");
-  }, []);
+    setTier(useTier);
+    setRound(0);
+    setScore(0);
+    setStreak(0);
+    setBestStreak(0);
+    setCorrectCount(0);
+    setSelected(null);
+    setTimeLeft(TIER_META[useTier].seconds);
+    setPuzzle(generateAnalogyPuzzle(useTier));
+    setPhase("playing");
+  }, [tier]);
 
-  const answer = (choice: number) => {
-    if (selected !== null) return;
-    setSelected(choice);
-    const ok = choice === puzzle.answer;
-    const nextStreak = ok ? streak + 1 : 0;
-    const nextScore = ok ? score + 110 + streak * 25 : score;
-    const nextBest = Math.max(bestStreak, nextStreak);
-    const nextCorrect = ok ? correctCount + 1 : correctCount;
-    if (ok) {
-      soundFX.playCorrectBoost(nextStreak);
-      setScore(nextScore); setStreak(nextStreak); setBestStreak(nextBest); setCorrectCount(nextCorrect);
-    } else {
-      soundFX.playWrongStumble(); setStreak(0);
-    }
-    timerRef.current = window.setTimeout(() => {
-      const nextRound = round + 1;
-      if (nextRound >= TOTAL_PUZZLE_ROUNDS) {
-        const xp = scaleGameXp(Math.max(55, Math.round(game.xpReward * 0.5 + nextCorrect * 18)));
-        setEarnedXp(xp); setPhase("finished");
-        void recordGameSession({
-          slug: game.slug, mode: "drill", score: nextScore,
-          accuracy: Math.round((nextCorrect / TOTAL_PUZZLE_ROUNDS) * 100),
-          bestStreak: nextBest, xpEarned: xp,
-        });
+  const resolveChoice = useCallback(
+    (choice: number) => {
+      if (selected !== null) return;
+      setSelected(choice);
+      const ok = choice === puzzle.answer;
+      const nextStreak = ok ? streak + 1 : 0;
+      const speedBonus = ok ? timeLeft * 8 : 0;
+      const nextScore = ok
+        ? score + Math.round((110 + streak * 25 + speedBonus) * meta.multiplier)
+        : score;
+      const nextBest = Math.max(bestStreak, nextStreak);
+      const nextCorrect = ok ? correctCount + 1 : correctCount;
+
+      if (ok) {
+        soundFX.playCorrectBoost(nextStreak);
+        triggerHaptic("light");
+        setScore(nextScore);
+        setStreak(nextStreak);
+        setBestStreak(nextBest);
+        setCorrectCount(nextCorrect);
       } else {
-        setRound(nextRound); setSelected(null); setPuzzle(generateAnalogyPuzzle(puzzle.family));
+        soundFX.playWrongStumble();
+        triggerHaptic("medium");
+        setStreak(0);
       }
-    }, 1150);
-  };
+
+      timerRef.current = window.setTimeout(() => {
+        const nextRound = round + 1;
+        if (nextRound >= TOTAL_PUZZLE_ROUNDS) {
+          const xp = scaleGameXp(
+            Math.max(55, Math.round(game.xpReward * 0.5 + nextCorrect * 18 * meta.multiplier)),
+          );
+          setEarnedXp(xp);
+          setPhase("finished");
+          void recordGameSession({
+            slug: game.slug,
+            mode: "drill",
+            score: nextScore,
+            accuracy: Math.round((nextCorrect / TOTAL_PUZZLE_ROUNDS) * 100),
+            bestStreak: nextBest,
+            xpEarned: xp,
+          });
+        } else {
+          setRound(nextRound);
+          setSelected(null);
+          setTimeLeft(meta.seconds);
+          setPuzzle(generateAnalogyPuzzle(tier, puzzle.family));
+        }
+      }, 1000);
+    },
+    [bestStreak, correctCount, game.slug, game.xpReward, meta.multiplier, meta.seconds, puzzle.answer, puzzle.family, recordGameSession, round, score, selected, streak, tier, timeLeft],
+  );
+
+  useEffect(() => {
+    if (phase !== "playing" || selected !== null) return;
+    if (timeLeft <= 0) {
+      queueMicrotask(() => resolveChoice(-999999));
+      return;
+    }
+    const id = window.setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [phase, resolveChoice, selected, timeLeft]);
 
   if (phase === "ready") {
     return (
-      <div className="rounded-[26px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 sm:p-8 text-center space-y-5">
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 text-center space-y-4">
         <p className="font-mono text-[1.5rem] font-extrabold text-[var(--ios-label)]">
           3 : 9 <span className="text-[var(--ios-label-tertiary)] mx-2">::</span> 5 : <span className="text-[var(--ios-accent)]">?</span>
         </p>
-        <p className="text-[0.9375rem] text-[var(--ios-label-secondary)] max-w-md mx-auto">{game.description}</p>
-        <button type="button" onClick={start} className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] hover:bg-[var(--ios-accent-hover)] text-white font-semibold px-8 min-h-[48px] cursor-pointer">
+        <p className="text-[0.875rem] text-[var(--ios-label-secondary)] max-w-md">{game.description}</p>
+        <button type="button" onClick={() => start()} className="oxyain-btn-primary ios-touch px-8 cursor-pointer">
           <SFPlayIcon className="w-4 h-4" /><span>Start Analogies</span>
         </button>
       </div>
     );
   }
   if (phase === "finished") {
-    return <FinishCard title="Analogies Complete" score={score} secondaryLabel="Accuracy" secondaryValue={`${Math.round((correctCount / TOTAL_PUZZLE_ROUNDS) * 100)}%`} earnedXp={earnedXp} onRestart={start} onExit={onExit} />;
+    return (
+      <div className="flex-1 min-h-0 flex flex-col justify-center">
+        <FinishCard title="Analogies Complete" score={score} secondaryLabel="Accuracy" secondaryValue={`${Math.round((correctCount / TOTAL_PUZZLE_ROUNDS) * 100)}%`} earnedXp={earnedXp} onRestart={() => start()} onExit={onExit} />
+      </div>
+    );
   }
+
+  const pct = Math.max(0, Math.min(100, (timeLeft / meta.seconds) * 100));
+
   return (
-    <div className="rounded-[26px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 sm:p-7 space-y-6">
-      <div className="flex items-center justify-between text-[0.875rem] font-semibold">
-        <span className="text-[var(--ios-label-secondary)] tabular-nums">Round {round + 1} / {TOTAL_PUZZLE_ROUNDS}</span>
-        <div className="flex items-center gap-3 tabular-nums">
-          <span className="inline-flex items-center gap-1 text-[var(--ios-orange)]"><SFFlameIcon className="w-4 h-4" />{streak}×</span>
-          <span className="text-[var(--ios-label)]">{score} pts</span>
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 gap-3">
+      <div
+        role="radiogroup"
+        aria-label="Select difficulty"
+        className="grid grid-cols-3 gap-1.5 p-1 rounded-[12px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated-secondary)] shrink-0"
+      >
+        {(["easy", "medium", "hard"] as const).map((t) => {
+          const active = tier === t;
+          return (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => start(t)}
+              className={`min-h-[38px] rounded-[9px] text-[0.75rem] sm:text-[0.8125rem] font-semibold transition-all cursor-pointer ${
+                active
+                  ? "bg-[#FFA365] text-[#0B0D12] font-bold border-2 border-[var(--ios-label)]"
+                  : "border-2 border-transparent text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+              }`}
+            >
+              {TIER_META[t].label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="space-y-1.5 shrink-0">
+        <div className="flex items-center justify-between text-[0.8125rem] font-semibold">
+          <span className="text-[var(--ios-label-secondary)] tabular-nums">Round {round + 1} / {TOTAL_PUZZLE_ROUNDS}</span>
+          <div className="flex items-center gap-3 tabular-nums">
+            <span className="inline-flex items-center gap-1 text-[var(--ios-accent)]"><SFClockIcon className="w-3.5 h-3.5" />{timeLeft}s</span>
+            <span className="inline-flex items-center gap-1 text-[var(--ios-orange)]"><SFFlameIcon className="w-3.5 h-3.5" />{streak}×</span>
+            <span className="text-[var(--ios-label)]">{score}</span>
+          </div>
+        </div>
+        <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden">
+          <div className={`h-full rounded-full transition-all duration-300 ${timeLeft <= 4 ? "bg-[var(--ios-red)]" : "bg-[var(--ios-accent)]"}`} style={{ width: `${pct}%` }} />
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 py-4 font-mono text-[1.25rem] sm:text-[1.75rem] font-extrabold">
+
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 py-3 font-mono text-[1.25rem] sm:text-[1.75rem] font-extrabold">
         <span className="min-w-[46px] sm:min-w-[58px] h-12 sm:h-14 px-2 sm:px-3 inline-flex items-center justify-center rounded-2xl bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]">{puzzle.a}</span>
         <span className="text-[var(--ios-label-tertiary)]">:</span>
         <span className="min-w-[46px] sm:min-w-[58px] h-12 sm:h-14 px-2 sm:px-3 inline-flex items-center justify-center rounded-2xl bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)]">{puzzle.b}</span>
@@ -226,7 +326,8 @@ export function NumberAnalogiesArena({
           {selected !== null ? puzzle.answer : "?"}
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+
+      <div className="grid grid-cols-2 gap-2.5">
         {puzzle.options.map((opt) => {
           const isPicked = selected === opt;
           const isRight = opt === puzzle.answer;
@@ -237,21 +338,24 @@ export function NumberAnalogiesArena({
             else tone = "bg-[var(--ios-elevated-secondary)]/50 border-[var(--ios-glass-border)] text-[var(--ios-label-tertiary)]";
           }
           return (
-            <button key={opt} type="button" disabled={selected !== null} onClick={() => answer(opt)} className={`min-h-[56px] rounded-2xl border font-mono text-[1.125rem] font-bold tabular-nums transition-all ios-spring active:scale-[0.97] cursor-pointer ${tone}`}>
+            <button key={opt} type="button" disabled={selected !== null} onClick={() => resolveChoice(opt)} className={`min-h-[52px] rounded-2xl border font-mono text-[1.125rem] font-bold tabular-nums transition-all ios-spring active:scale-[0.97] cursor-pointer ${tone}`}>
               {opt}
             </button>
           );
         })}
       </div>
+
       {selected !== null && (
-        <p className="rounded-xl bg-[var(--ios-elevated-secondary)]/70 px-4 py-2.5 text-center text-[0.875rem] font-medium text-[var(--ios-label-secondary)]">{puzzle.rule}</p>
+        <p className="rounded-xl bg-[var(--ios-elevated-secondary)]/70 px-3.5 py-2 text-center text-[0.8125rem] font-medium text-[var(--ios-label-secondary)] shrink-0">
+          {puzzle.rule}
+        </p>
       )}
     </div>
   );
 }
 
 // ============================================================
-// ODD ONE OUT ARENA
+// ODD ONE OUT ARENA — 3 Levels & Timed
 // ============================================================
 interface OddPuzzle {
   items: number[];
@@ -264,13 +368,16 @@ const SQUARES = [4, 9, 16, 25, 36, 49, 64, 81, 100, 121];
 const CUBES = [8, 27, 64, 125, 216];
 const POWERS_OF_2 = [4, 8, 16, 32, 64, 128];
 
-function generateOddPuzzle(lastFamily?: number): OddPuzzle & { family: number } {
+function generateOddPuzzle(tier: Tier, lastFamily?: number): OddPuzzle & { family: number } {
+  const pool =
+    tier === "easy" ? [2, 5] : tier === "medium" ? [1, 2, 4, 5] : [0, 1, 2, 3, 4];
+
   return generateUnique(
-    "odd-one-out",
+    `odd-one-out-${tier}`,
     () => {
-      let family = randInt(0, 5);
-      if (lastFamily !== undefined && family === lastFamily) {
-        family = (family + randInt(1, 5)) % 6;
+      let family = pool[randInt(0, pool.length - 1)];
+      if (lastFamily !== undefined && pool.length > 1 && family === lastFamily) {
+        family = pool[(pool.indexOf(family) + 1) % pool.length];
       }
       if (family === 0) {
         const three = shuffle(PRIMES).slice(0, 3);
@@ -283,7 +390,7 @@ function generateOddPuzzle(lastFamily?: number): OddPuzzle & { family: number } 
         return { family, items: shuffle([...three, outlier]), answer: outlier, rule: `${outlier} is not a perfect square; the other three are.` };
       }
       if (family === 2) {
-        const k = [3, 4, 5, 6, 7, 8, 9][randInt(0, 6)];
+        const k = [3, 4, 5, 6, 7, 8, 9][randInt(0, tier === "easy" ? 3 : 6)];
         const mults = shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3).map((m) => m * k);
         const outlier = mults[0] + randInt(1, k - 1);
         return { family, items: shuffle([...mults, outlier]), answer: outlier, rule: `${outlier} is not divisible by ${k}; the other three are multiples of ${k}.` };
@@ -316,14 +423,19 @@ export function OddOneOutArena({
   onExit?: () => void;
 }) {
   const { recordGameSession } = useOxyain();
+  const [tier, setTier] = useState<Tier>("medium");
+  const meta = TIER_META[tier];
   const [phase, setPhase] = useState<RunPhase>(autoStart ? "playing" : "ready");
   const [round, setRound] = useState(0);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
-  const [puzzle, setPuzzle] = useState<OddPuzzle & { family: number }>(() => generateOddPuzzle());
+  const [puzzle, setPuzzle] = useState<OddPuzzle & { family: number }>(() =>
+    generateOddPuzzle("medium"),
+  );
   const [selected, setSelected] = useState<number | null>(null);
+  const [timeLeft, setTimeLeft] = useState(meta.seconds);
   const [earnedXp, setEarnedXp] = useState(0);
   const timerRef = useRef<number | null>(null);
 
@@ -331,66 +443,149 @@ export function OddOneOutArena({
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback((nextTier?: Tier) => {
+    const useTier = nextTier ?? tier;
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    setRound(0); setScore(0); setStreak(0); setBestStreak(0); setCorrectCount(0);
-    setSelected(null); setPuzzle(generateOddPuzzle()); setPhase("playing");
-  }, []);
+    setTier(useTier);
+    setRound(0);
+    setScore(0);
+    setStreak(0);
+    setBestStreak(0);
+    setCorrectCount(0);
+    setSelected(null);
+    setTimeLeft(TIER_META[useTier].seconds);
+    setPuzzle(generateOddPuzzle(useTier));
+    setPhase("playing");
+  }, [tier]);
 
-  const answer = (choice: number) => {
-    if (selected !== null) return;
-    setSelected(choice);
-    const ok = choice === puzzle.answer;
-    const nextStreak = ok ? streak + 1 : 0;
-    const nextScore = ok ? score + 100 + streak * 25 : score;
-    const nextBest = Math.max(bestStreak, nextStreak);
-    const nextCorrect = ok ? correctCount + 1 : correctCount;
-    if (ok) {
-      soundFX.playCorrectBoost(nextStreak);
-      setScore(nextScore); setStreak(nextStreak); setBestStreak(nextBest); setCorrectCount(nextCorrect);
-    } else {
-      soundFX.playWrongStumble(); setStreak(0);
-    }
-    timerRef.current = window.setTimeout(() => {
-      const nextRound = round + 1;
-      if (nextRound >= TOTAL_PUZZLE_ROUNDS) {
-        const xp = scaleGameXp(Math.max(50, Math.round(game.xpReward * 0.5 + nextCorrect * 18)));
-        setEarnedXp(xp); setPhase("finished");
-        void recordGameSession({
-          slug: game.slug, mode: "drill", score: nextScore,
-          accuracy: Math.round((nextCorrect / TOTAL_PUZZLE_ROUNDS) * 100),
-          bestStreak: nextBest, xpEarned: xp,
-        });
+  const resolveChoice = useCallback(
+    (choice: number) => {
+      if (selected !== null) return;
+      setSelected(choice);
+      const ok = choice === puzzle.answer;
+      const nextStreak = ok ? streak + 1 : 0;
+      const speedBonus = ok ? timeLeft * 8 : 0;
+      const nextScore = ok
+        ? score + Math.round((100 + streak * 25 + speedBonus) * meta.multiplier)
+        : score;
+      const nextBest = Math.max(bestStreak, nextStreak);
+      const nextCorrect = ok ? correctCount + 1 : correctCount;
+
+      if (ok) {
+        soundFX.playCorrectBoost(nextStreak);
+        triggerHaptic("light");
+        setScore(nextScore);
+        setStreak(nextStreak);
+        setBestStreak(nextBest);
+        setCorrectCount(nextCorrect);
       } else {
-        setRound(nextRound); setSelected(null); setPuzzle(generateOddPuzzle(puzzle.family));
+        soundFX.playWrongStumble();
+        triggerHaptic("medium");
+        setStreak(0);
       }
-    }, 1250);
-  };
+
+      timerRef.current = window.setTimeout(() => {
+        const nextRound = round + 1;
+        if (nextRound >= TOTAL_PUZZLE_ROUNDS) {
+          const xp = scaleGameXp(
+            Math.max(50, Math.round(game.xpReward * 0.5 + nextCorrect * 18 * meta.multiplier)),
+          );
+          setEarnedXp(xp);
+          setPhase("finished");
+          void recordGameSession({
+            slug: game.slug,
+            mode: "drill",
+            score: nextScore,
+            accuracy: Math.round((nextCorrect / TOTAL_PUZZLE_ROUNDS) * 100),
+            bestStreak: nextBest,
+            xpEarned: xp,
+          });
+        } else {
+          setRound(nextRound);
+          setSelected(null);
+          setTimeLeft(meta.seconds);
+          setPuzzle(generateOddPuzzle(tier, puzzle.family));
+        }
+      }, 1050);
+    },
+    [bestStreak, correctCount, game.slug, game.xpReward, meta.multiplier, meta.seconds, puzzle.answer, puzzle.family, recordGameSession, round, score, selected, streak, tier, timeLeft],
+  );
+
+  useEffect(() => {
+    if (phase !== "playing" || selected !== null) return;
+    if (timeLeft <= 0) {
+      queueMicrotask(() => resolveChoice(-999999));
+      return;
+    }
+    const id = window.setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [phase, resolveChoice, selected, timeLeft]);
 
   if (phase === "ready") {
     return (
-      <div className="rounded-[26px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-6 sm:p-8 text-center space-y-5">
-        <p className="text-[0.9375rem] text-[var(--ios-label-secondary)] max-w-md mx-auto">{game.description}</p>
-        <button type="button" onClick={start} className="ios-touch inline-flex items-center justify-center gap-2 rounded-full bg-[var(--ios-accent)] text-white font-semibold px-8 min-h-[48px] cursor-pointer">
+      <div className="flex-1 min-h-0 flex flex-col items-center justify-center rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 text-center space-y-4">
+        <p className="text-[0.9375rem] text-[var(--ios-label-secondary)] max-w-md">{game.description}</p>
+        <button type="button" onClick={() => start()} className="oxyain-btn-primary ios-touch px-8 cursor-pointer">
           <SFPlayIcon className="w-4 h-4" /><span>Start Game</span>
         </button>
       </div>
     );
   }
   if (phase === "finished") {
-    return <FinishCard title="Classification Done" score={score} secondaryLabel="Accuracy" secondaryValue={`${Math.round((correctCount / TOTAL_PUZZLE_ROUNDS) * 100)}%`} earnedXp={earnedXp} onRestart={start} onExit={onExit} />;
+    return (
+      <div className="flex-1 min-h-0 flex flex-col justify-center">
+        <FinishCard title="Classification Done" score={score} secondaryLabel="Accuracy" secondaryValue={`${Math.round((correctCount / TOTAL_PUZZLE_ROUNDS) * 100)}%`} earnedXp={earnedXp} onRestart={() => start()} onExit={onExit} />
+      </div>
+    );
   }
+
+  const pct = Math.max(0, Math.min(100, (timeLeft / meta.seconds) * 100));
+
   return (
-    <div className="rounded-[26px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-5 sm:p-7 space-y-6">
-      <div className="flex items-center justify-between text-[0.875rem] font-semibold">
-        <span className="text-[var(--ios-label-secondary)] tabular-nums">Round {round + 1} / {TOTAL_PUZZLE_ROUNDS}</span>
-        <div className="flex items-center gap-3 tabular-nums">
-          <span className="inline-flex items-center gap-1 text-[var(--ios-orange)]"><SFFlameIcon className="w-4 h-4" />{streak}×</span>
-          <span className="text-[var(--ios-label)]">{score} pts</span>
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 gap-3">
+      <div
+        role="radiogroup"
+        aria-label="Select difficulty"
+        className="grid grid-cols-3 gap-1.5 p-1 rounded-[12px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated-secondary)] shrink-0"
+      >
+        {(["easy", "medium", "hard"] as const).map((t) => {
+          const active = tier === t;
+          return (
+            <button
+              key={t}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => start(t)}
+              className={`min-h-[38px] rounded-[9px] text-[0.75rem] sm:text-[0.8125rem] font-semibold transition-all cursor-pointer ${
+                active
+                  ? "bg-[#FFA365] text-[#0B0D12] font-bold border-2 border-[var(--ios-label)]"
+                  : "border-2 border-transparent text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+              }`}
+            >
+              {TIER_META[t].label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="space-y-1.5 shrink-0">
+        <div className="flex items-center justify-between text-[0.8125rem] font-semibold">
+          <span className="text-[var(--ios-label-secondary)] tabular-nums">Round {round + 1} / {TOTAL_PUZZLE_ROUNDS}</span>
+          <div className="flex items-center gap-3 tabular-nums">
+            <span className="inline-flex items-center gap-1 text-[var(--ios-accent)]"><SFClockIcon className="w-3.5 h-3.5" />{timeLeft}s</span>
+            <span className="inline-flex items-center gap-1 text-[var(--ios-orange)]"><SFFlameIcon className="w-3.5 h-3.5" />{streak}×</span>
+            <span className="text-[var(--ios-label)]">{score}</span>
+          </div>
+        </div>
+        <div className="h-1.5 w-full rounded-full bg-[var(--ios-elevated-secondary)] overflow-hidden">
+          <div className={`h-full rounded-full transition-all duration-300 ${timeLeft <= 4 ? "bg-[var(--ios-red)]" : "bg-[var(--ios-accent)]"}`} style={{ width: `${pct}%` }} />
         </div>
       </div>
-      <p className="text-center text-[1rem] font-semibold text-[var(--ios-label)]">Which number does not belong?</p>
-      <div className="grid grid-cols-2 gap-3.5 max-w-md mx-auto">
+
+      <p className="text-center text-[0.9375rem] font-semibold text-[var(--ios-label)]">Which number does not belong?</p>
+
+      <div className="grid grid-cols-2 gap-3 max-w-md w-full mx-auto">
         {puzzle.items.map((opt) => {
           const isPicked = selected === opt;
           const isRight = opt === puzzle.answer;
@@ -401,16 +596,18 @@ export function OddOneOutArena({
             else tone = "bg-[var(--ios-elevated-secondary)]/50 border-[var(--ios-glass-border)] text-[var(--ios-label-tertiary)]";
           }
           return (
-            <button key={opt} type="button" disabled={selected !== null} onClick={() => answer(opt)} className={`min-h-[72px] rounded-2xl border font-mono text-[1.5rem] font-extrabold tabular-nums transition-all ios-spring active:scale-[0.97] cursor-pointer ${tone}`}>
+            <button key={opt} type="button" disabled={selected !== null} onClick={() => resolveChoice(opt)} className={`min-h-[64px] rounded-2xl border font-mono text-[1.5rem] font-extrabold tabular-nums transition-all ios-spring active:scale-[0.97] cursor-pointer ${tone}`}>
               {opt}
             </button>
           );
         })}
       </div>
+
       {selected !== null && (
-        <p className="rounded-xl bg-[var(--ios-elevated-secondary)]/70 px-4 py-2.5 text-center text-[0.875rem] font-medium text-[var(--ios-label-secondary)]">{puzzle.rule}</p>
+        <p className="rounded-xl bg-[var(--ios-elevated-secondary)]/70 px-3.5 py-2 text-center text-[0.8125rem] font-medium text-[var(--ios-label-secondary)] shrink-0">
+          {puzzle.rule}
+        </p>
       )}
     </div>
   );
 }
-

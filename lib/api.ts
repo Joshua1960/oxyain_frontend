@@ -338,41 +338,6 @@ export interface ApiChallenge extends DailyChallenge {
   claimed: boolean;
 }
 
-export interface ApiClassroom {
-  code: string;
-  title: string;
-  host: string;
-  members: number;
-  gameSlug: string;
-}
-
-export interface ApiBlogArticle {
-  id: string;
-  category: string;
-  readTime: string;
-  title: string;
-  excerpt: string;
-  body: string;
-  gameSlug: string;
-}
-
-export interface ApiTournament {
-  id: string;
-  title: string;
-  players: string;
-  playersCount: number;
-  window: string;
-  gameSlug: string;
-}
-
-export interface ApiWeeklyRiddle {
-  id: number;
-  prompt: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
 export interface ApiStreakDay {
   day: number;
   date: string;
@@ -403,14 +368,6 @@ export interface ApiMasteryResponse {
   completedGames: string[];
   completedGamesCount: number;
   tiers: ApiMasteryTier[];
-}
-
-export interface ApiWaitlistEntry {
-  name: string;
-  email: string;
-  role: "learner" | "parent" | "educator";
-  joinedAt: string;
-  joinedAtIso: string;
 }
 
 export const authApi = {
@@ -608,101 +565,6 @@ export const progressApi = {
     }>("/wellbeing/focus-sessions", {
       method: "POST",
       body: JSON.stringify({ durationMinutes }),
-    });
-  },
-};
-
-export const classroomsApi = {
-  list() {
-    return apiFetch<{ classrooms: ApiClassroom[] }>("/classrooms");
-  },
-  create(input?: { title?: string; gameSlug?: string }) {
-    return apiFetch<{ classroom: ApiClassroom }>("/classrooms", {
-      method: "POST",
-      body: JSON.stringify(input ?? {}),
-    });
-  },
-  join(code: string) {
-    return apiFetch<{ classroom: ApiClassroom }>("/classrooms/join", {
-      method: "POST",
-      body: JSON.stringify({ code }),
-    });
-  },
-};
-
-export const invitesApi = {
-  list() {
-    return apiFetch<{
-      inviteCode: string | null;
-      inviteUrl: string;
-      invites: { email: string; status: string; sentAt: string | null }[];
-    }>("/invites");
-  },
-  send(email: string) {
-    return apiFetch<{
-      invite: { email: string; status: string; sentAt: string | null };
-    }>("/invites", {
-      method: "POST",
-      body: JSON.stringify({ email }),
-    });
-  },
-};
-
-export const communityApi = {
-  getOverview() {
-    return apiFetch<{
-      tournaments: ApiTournament[];
-      riddle: ApiWeeklyRiddle | null;
-      studyCircles: { name: string; count: string; href: string }[];
-    }>("/community");
-  },
-  answerRiddle(selectedIndex: number) {
-    return apiFetch<{
-      selectedIndex: number;
-      correctIndex: number;
-      isCorrect: boolean;
-      explanation: string;
-    }>("/community/riddle/answer", {
-      method: "POST",
-      body: JSON.stringify({ selectedIndex }),
-    });
-  },
-};
-
-export const blogApi = {
-  list() {
-    return apiFetch<{ articles: ApiBlogArticle[] }>("/blog");
-  },
-};
-
-export const supportApi = {
-  sendTutorMessage(message: string, sessionKey?: string) {
-    return apiFetch<{
-      reply: { id: string; sender: "tutor"; text: string };
-    }>("/support/tutor", {
-      method: "POST",
-      body: JSON.stringify({ message, sessionKey }),
-    });
-  },
-  createTicket(input: { topic: string; details: string }) {
-    return apiFetch<{
-      ticket: { id: number; topic: string; status: string; createdAt: string };
-    }>("/support/tickets", {
-      method: "POST",
-      body: JSON.stringify(input),
-    });
-  },
-};
-
-export const waitlistApi = {
-  reserve(input: {
-    name?: string;
-    email: string;
-    role: "learner" | "parent" | "educator";
-  }) {
-    return apiFetch<{ entry: ApiWaitlistEntry }>("/waitlist", {
-      method: "POST",
-      body: JSON.stringify(input),
     });
   },
 };

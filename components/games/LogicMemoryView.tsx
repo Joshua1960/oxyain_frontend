@@ -194,80 +194,6 @@ const CARD_VISUALS: Record<string, CardVisual> = {
       </div>
     ),
   },
-  "skyscrapers": {
-    bgClass: "bg-[linear-gradient(160deg,#1E3A8A_0%,#0F172A_100%)] border border-white/15",
-    renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-[74%] h-auto max-w-[165px]">
-        <rect x="20" y="64" width="18" height="40" rx="4" fill="#38BDF8" />
-        <rect x="44" y="42" width="18" height="62" rx="4" fill="#FFFFFF" />
-        <rect x="68" y="20" width="18" height="84" rx="4" fill="#FFA365" />
-        <rect x="92" y="54" width="18" height="50" rx="4" fill="#30D158" />
-      </svg>
-    ),
-  },
-  "peek-decision": {
-    bgClass: "bg-[linear-gradient(160deg,#111827_0%,#030712_100%)] border border-white/15",
-    renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-2 gap-2.5 w-[68%] max-w-[150px]">
-        <span className="aspect-square rounded-2xl bg-[#FFA365]/25 border-2 border-[#FFA365] flex items-center justify-center">
-          <span className="h-6 w-6 rounded-full bg-[#FFA365]" />
-        </span>
-        <span className="aspect-square rounded-2xl bg-white/8 border-2 border-white/20 flex items-center justify-center font-mono text-[1.25rem] font-extrabold text-white/50">?</span>
-        <span className="aspect-square rounded-2xl bg-[#38BDF8]/25 border-2 border-[#38BDF8] flex items-center justify-center">
-          <span className="h-6 w-6 rounded-full bg-[#38BDF8]" />
-        </span>
-        <span className="aspect-square rounded-2xl bg-[#FFA365]/25 border-2 border-[#FFA365] flex items-center justify-center">
-          <span className="h-6 w-6 rounded-full bg-[#FFA365]" />
-        </span>
-      </div>
-    ),
-  },
-  "paper-folding": {
-    bgClass: "bg-[linear-gradient(160deg,#6D28D9_0%,#3B0764_100%)] border border-white/15",
-    renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-[74%] h-auto max-w-[160px]">
-        <rect x="16" y="16" width="88" height="88" rx="16" fill="#0B0D12" stroke="rgba(255,255,255,0.28)" strokeWidth="3" />
-        <line x1="60" y1="18" x2="60" y2="102" stroke="#FFA365" strokeDasharray="5 4" strokeWidth="2.5" />
-        <line x1="18" y1="60" x2="102" y2="60" stroke="#FFA365" strokeDasharray="5 4" strokeWidth="2.5" />
-        <circle cx="38" cy="38" r="8" fill="#FFA365" />
-        <circle cx="82" cy="38" r="8" fill="#FFA365" />
-        <circle cx="38" cy="82" r="8" fill="#38BDF8" />
-        <circle cx="82" cy="82" r="8" fill="#38BDF8" />
-      </svg>
-    ),
-  },
-  "mental-rotation": {
-    bgClass: "bg-[linear-gradient(160deg,#0F4C81_0%,#0B2E52_100%)] border border-white/15",
-    renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-[74%] h-auto max-w-[165px]">
-        <g transform="rotate(-14 60 60)">
-          <rect x="28" y="28" width="22" height="22" rx="5" fill="#FFA365" />
-          <rect x="52" y="28" width="22" height="22" rx="5" fill="#FFD1AD" />
-          <rect x="76" y="28" width="22" height="22" rx="5" fill="#FFA365" />
-          <rect x="52" y="52" width="22" height="22" rx="5" fill="#FFFFFF" />
-          <rect x="52" y="76" width="22" height="22" rx="5" fill="#FFA365" />
-          <rect x="28" y="76" width="22" height="22" rx="5" fill="#38BDF8" />
-        </g>
-      </svg>
-    ),
-  },
-  "abstract-matrices": {
-    bgClass: "bg-[linear-gradient(160deg,#4C1D95_0%,#2E1065_100%)] border border-white/15",
-    renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-[74%] h-auto max-w-[165px]">
-        <rect x="14" y="14" width="92" height="92" rx="18" fill="#1E1B4B" stroke="rgba(255,255,255,0.22)" strokeWidth="2.5" />
-        <circle cx="38" cy="38" r="11" fill="#FFA365" />
-        <rect x="52" y="27" width="20" height="20" rx="4" fill="#38BDF8" />
-        <polygon points="88,27 98,47 78,47" fill="#30D158" />
-        <polygon points="38,52 49,63 38,74 27,63" fill="#FDE047" />
-        <circle cx="62" cy="63" r="10" fill="none" stroke="#FFFFFF" strokeWidth="3.5" />
-        <rect x="78" y="53" width="20" height="20" rx="4" fill="#FFA365" />
-        <polygon points="38,79 48,97 28,97" fill="#38BDF8" />
-        <circle cx="62" cy="88" r="10" fill="#30D158" />
-        <text x="88" y="95" fill="#FFA365" fontSize="22" fontWeight="800" textAnchor="middle">?</text>
-      </svg>
-    ),
-  },
   "chimp-test": {
     bgClass: "bg-[linear-gradient(160deg,#B45309_0%,#78350F_100%)] border border-white/15",
     renderArt: () => (
@@ -304,56 +230,6 @@ const CARD_VISUALS: Record<string, CardVisual> = {
       </div>
     ),
   },
-  "cube-folding": {
-    bgClass: "bg-[linear-gradient(160deg,#3730A3_0%,#1E1B4B_100%)] border border-white/15",
-    renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-[74%] h-auto max-w-[165px]">
-        <rect x="49" y="14" width="22" height="22" rx="4" fill="#FFA365" />
-        <rect x="25" y="38" width="22" height="22" rx="4" fill="#38BDF8" />
-        <rect x="49" y="38" width="22" height="22" rx="4" fill="#FFFFFF" />
-        <rect x="73" y="38" width="22" height="22" rx="4" fill="#30D158" />
-        <rect x="49" y="62" width="22" height="22" rx="4" fill="#FACC15" />
-        <rect x="49" y="86" width="22" height="22" rx="4" fill="#F472B6" />
-      </svg>
-    ),
-  },
-  "calcudoku-grid": {
-    bgClass: "bg-[linear-gradient(160deg,#0E7490_0%,#164E63_100%)] border border-white/15",
-    renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-3 gap-1.5 w-[72%] max-w-[155px]">
-        {[
-          { v: "3+", n: "2", c: "#FFA365" },
-          { v: "", n: "1", c: "#FFA365" },
-          { v: "6×", n: "3", c: "#38BDF8" },
-          { v: "", n: "3", c: "#30D158" },
-          { v: "1−", n: "2", c: "#30D158" },
-          { v: "", n: "1", c: "#38BDF8" },
-          { v: "4+", n: "1", c: "#A78BFA" },
-          { v: "", n: "3", c: "#A78BFA" },
-          { v: "", n: "2", c: "#38BDF8" },
-        ].map((cell, i) => (
-          <span
-            key={i}
-            style={{ borderColor: cell.c }}
-            className="aspect-square rounded-lg bg-[#0B0D12] border-2 flex items-center justify-center font-mono text-[0.95rem] font-extrabold text-white"
-          >
-            {cell.n}
-          </span>
-        ))}
-      </div>
-    ),
-  },
-  "balloon-risk": {
-    bgClass: "bg-[linear-gradient(160deg,#EA580C_0%,#7C2D12_100%)] border border-white/15",
-    renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 120 120" className="w-[72%] h-auto max-w-[160px]">
-        <line x1="60" y1="78" x2="60" y2="108" stroke="rgba(255,255,255,0.65)" strokeWidth="2.5" />
-        <circle cx="60" cy="48" r="30" fill="#FFA365" stroke="#FFFFFF" strokeWidth="3" />
-        <circle cx="48" cy="36" r="7" fill="#FFFFFF" fillOpacity="0.55" />
-        <text x="60" y="54" fill="#0B0D12" fontSize="14" fontWeight="800" textAnchor="middle">+90</text>
-      </svg>
-    ),
-  },
 };
 
 const LOGIC_CATEGORY_CHIPS = [
@@ -361,14 +237,9 @@ const LOGIC_CATEGORY_CHIPS = [
   "Math",
   "Logic",
   "Memory",
-  "Spatial",
-  "Abstract",
   "Chimp",
   "Reaction",
   "Attention",
-  "Spatial 3D",
-  "Grid Logic",
-  "Decision",
 ] as const;
 
 const DISPLAY_ORDER = [
@@ -381,17 +252,9 @@ const DISPLAY_ORDER = [
   "backward-span",
   "number-analogies",
   "odd-one-out",
-  "skyscrapers",
-  "peek-decision",
-  "paper-folding",
-  "mental-rotation",
-  "abstract-matrices",
   "chimp-test",
   "reaction-speed",
   "stroop-focus",
-  "cube-folding",
-  "calcudoku-grid",
-  "balloon-risk",
 ];
 
 export function LogicMemoryView() {
@@ -440,7 +303,7 @@ export function LogicMemoryView() {
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-3">
-            <h1 className="font-display text-[1.875rem] sm:text-[2.375rem] font-extrabold tracking-tight leading-[1.04] text-[#0B0D12]">
+            <h1 className="font-display text-[1.875rem] sm:text-[2.375rem] font-medium tracking-[-0.03em] leading-[1.06] text-[#111111]">
               Logic &amp; Memory Games
             </h1>
             <div className="flex flex-wrap items-center gap-2">
@@ -481,10 +344,10 @@ export function LogicMemoryView() {
               key={chip}
               type="button"
               onClick={() => setActiveCategory(chip)}
-              className={`min-h-[44px] shrink-0 rounded-full px-4 text-[0.8125rem] sm:text-[0.875rem] font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] shrink-0 rounded-full px-4 text-[0.8125rem] sm:text-[0.875rem] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                 active
-                  ? "bg-[var(--ios-accent)] text-[var(--ios-accent-ink)] border-[var(--ios-accent)]"
-                  : "bg-[var(--ios-elevated)] text-[var(--ios-label-secondary)] border-[var(--ios-glass-border)] hover:text-[var(--ios-label)]"
+                  ? "bg-[var(--ios-pill-active-bg)] text-[var(--ios-pill-active-fg)] border-transparent"
+                  : "bg-[var(--ios-tag-bg)] text-[var(--ios-label-secondary)] border-[var(--ios-glass-border)] hover:text-[var(--ios-label)]"
               }`}
             >
               {chip}
@@ -521,7 +384,7 @@ export function LogicMemoryView() {
                 className={`group min-h-[224px] sm:min-h-0 sm:aspect-[9/16] rounded-[20px] sm:rounded-[22px] p-4 sm:p-6 flex flex-col justify-between text-center transition-transform duration-300 ios-spring hover:-translate-y-1 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${visual.bgClass}`}
               >
                 <div className="space-y-0.5">
-                  <h2 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-bold tracking-tight text-white leading-tight">
+                  <h2 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-medium tracking-[-0.015em] text-white leading-tight">
                     {game.title}
                   </h2>
                   <p className="text-[0.75rem] font-medium text-white/75">

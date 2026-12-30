@@ -71,7 +71,7 @@ export function ChallengesView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[22px] sm:text-[34px] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
+        <h1 className="font-display text-[22px] sm:text-[34px] font-medium tracking-[-0.03em] text-[var(--ios-label)] leading-tight">
           Challenges
         </h1>
         <p className="mt-1 text-[14px] sm:text-[16px] text-[var(--ios-label-secondary)]">
@@ -85,22 +85,22 @@ export function ChallengesView() {
         className="grid grid-cols-2 lg:grid-cols-4 gap-3"
       >
         <div className="rounded-[22px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--ios-label-tertiary)]">
             Brain XP
           </p>
-          <p className="mt-1 text-[24px] sm:text-[28px] font-bold text-[var(--ios-label)]">
+          <p className="mt-1 text-[24px] sm:text-[28px] font-normal sm:font-medium tracking-[-0.03em] tabular-nums text-[var(--ios-label)]">
             {user.xp.toLocaleString()}
           </p>
-          <p className="mt-1 text-[12px] text-[var(--ios-accent)] font-semibold">
+          <p className="mt-1 text-[12px] text-[var(--ios-accent)] font-medium">
             Level {user.level}
           </p>
         </div>
 
         <div className="rounded-[22px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--ios-label-tertiary)]">
             Streak
           </p>
-          <p className="mt-1 text-[24px] sm:text-[28px] font-bold text-[var(--ios-label)] flex items-center gap-1.5">
+          <p className="mt-1 text-[24px] sm:text-[28px] font-normal sm:font-medium tracking-[-0.03em] tabular-nums text-[var(--ios-label)] flex items-center gap-1.5">
             <SFFlameIcon className="w-6 h-6 text-[var(--ios-accent)]" />
             {user.streakDays}d
           </p>
@@ -110,10 +110,10 @@ export function ChallengesView() {
         </div>
 
         <div className="rounded-[22px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--ios-label-tertiary)]">
             Cognitive Index
           </p>
-          <p className="mt-1 text-[24px] sm:text-[28px] font-bold text-[var(--ios-label)]">
+          <p className="mt-1 text-[24px] sm:text-[28px] font-normal sm:font-medium tracking-[-0.03em] tabular-nums text-[var(--ios-label)]">
             {user.iqScore}
           </p>
           <p className="mt-1 text-[12px] text-[var(--ios-label-secondary)]">
@@ -122,13 +122,13 @@ export function ChallengesView() {
         </div>
 
         <div className="rounded-[22px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[var(--ios-label-tertiary)]">
             Quests Done
           </p>
-          <p className="mt-1 text-[24px] sm:text-[28px] font-bold text-[var(--ios-label)]">
+          <p className="mt-1 text-[24px] sm:text-[28px] font-normal sm:font-medium tracking-[-0.03em] tabular-nums text-[var(--ios-label)]">
             {claimedChallenges.length}/{challenges.length}
           </p>
-          <p className="mt-1 text-[12px] text-[var(--ios-green)] font-semibold">
+          <p className="mt-1 text-[12px] text-[var(--ios-green)] font-medium">
             Daily reset
           </p>
         </div>
@@ -283,7 +283,7 @@ export function ChallengesView() {
             <div
               role="group"
               aria-label="Filter league"
-              className="grid grid-cols-2 xs:grid-cols-4 gap-1 rounded-full bg-[#18181B] p-1 border border-white/[0.08]"
+              className="grid grid-cols-2 xs:grid-cols-4 gap-1 rounded-full bg-[var(--ios-elevated-secondary)] p-1 border border-[var(--ios-glass-border)]"
             >
               {LEAGUES.map((lg) => {
                 const active = league === lg;
@@ -292,10 +292,10 @@ export function ChallengesView() {
                     key={lg}
                     type="button"
                     onClick={() => setLeague(lg)}
-                    className={`min-h-[40px] rounded-full px-3 text-[0.8125rem] font-semibold cursor-pointer transition-colors ${
+                    className={`min-h-[40px] rounded-full px-3 text-[0.8125rem] font-medium cursor-pointer transition-colors ${
                       active
-                        ? "bg-[#F3D5FF] text-[#0B0D12]"
-                        : "text-white/65 hover:text-white"
+                        ? "bg-[var(--ios-pill-active-bg)] text-[var(--ios-pill-active-fg)]"
+                        : "text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
                     }`}
                   >
                     {lg}

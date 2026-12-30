@@ -171,23 +171,6 @@ export function SFSparklesIcon({ className = "w-5 h-5" }: IconProps) {
   );
 }
 
-export function SFChevronLeftIcon({ className = "w-4 h-4" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="m15 6-6 6 6 6" />
-    </svg>
-  );
-}
-
 export function SFSidebarIcon({ className = "w-5 h-5" }: IconProps) {
   return (
     <svg
@@ -292,23 +275,6 @@ export function SFChartBarIcon({ className = "w-5 h-5" }: IconProps) {
       <rect x="6" y="12" width="3" height="8" rx="1" />
       <rect x="11" y="7" width="3" height="13" rx="1" />
       <rect x="16" y="4" width="3" height="16" rx="1" />
-    </svg>
-  );
-}
-
-export function SFChatBubbleIcon({ className = "w-5 h-5" }: IconProps) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9l-4.5 3.5V16A2.5 2.5 0 0 1 4 13.5v-7Z" />
     </svg>
   );
 }

@@ -18,9 +18,9 @@ interface LogicMemoryGameFlowProps {
 }
 
 const STEP_BADGE_STYLES = [
-  "bg-[#FFA365]/20 text-[#FFA365] border border-[#FFA365]/35",
-  "bg-white/12 text-white border border-white/20",
-  "bg-[#FFA365]/20 text-[#FFA365] border border-[#FFA365]/35",
+  "bg-[#FFA365]/22 text-[var(--ios-label)] border border-[#FFA365]/40",
+  "bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)] border border-[var(--ios-glass-border)]",
+  "bg-[#FFA365]/22 text-[var(--ios-label)] border border-[#FFA365]/40",
 ] as const;
 
 export function LogicMemoryGameFlow({
@@ -63,49 +63,55 @@ export function LogicMemoryGameFlow({
   return (
     <>
       {/* Underlying Game Arena (mounted only after modal dismissal so timers wait) */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex-1 min-h-0 flex flex-col gap-2">
+        <div className="shrink-0 flex items-center justify-between gap-2">
           <Link
             href={backHref}
-            className="ios-touch min-h-[44px] inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-4 text-[0.8125rem] font-semibold text-[var(--ios-label)] hover:border-[var(--ios-accent)]/60 whitespace-nowrap transition-colors"
+            className="ios-touch min-h-[44px] shrink-0 inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 text-[0.8125rem] font-semibold text-[var(--ios-label)] hover:border-[var(--ios-accent)]/60 whitespace-nowrap transition-colors"
           >
-            Exit to Games
+            Exit
           </Link>
+
+          <h1 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-semibold tracking-tight text-[var(--ios-label)] truncate text-center min-w-0">
+            {game.title}
+          </h1>
 
           <button
             type="button"
             onClick={() => setShowRules(true)}
-            className="ios-touch min-h-[44px] inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 text-[0.8125rem] font-semibold text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] whitespace-nowrap transition-colors cursor-pointer"
+            className="ios-touch min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 text-[0.8125rem] font-semibold text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] whitespace-nowrap transition-colors cursor-pointer"
           >
             <SFInfoCircleIcon className="w-4 h-4 text-[var(--ios-accent)] shrink-0" />
-            <span>Quick Rules</span>
+            <span className="hidden xs:inline">Rules</span>
           </button>
         </div>
 
-        {hasStarted ? (
-          <PlayableGameArena
-            game={game}
-            autoStart
-            onExit={handleArenaExit}
-            exitHref={backHref}
-          />
-        ) : (
-          <div
-            aria-hidden="true"
-            className="rounded-[26px] border border-white/[0.08] bg-[#000000] min-h-[340px]"
-          />
-        )}
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          {hasStarted ? (
+            <PlayableGameArena
+              game={game}
+              autoStart
+              onExit={handleArenaExit}
+              exitHref={backHref}
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex-1 min-h-0 rounded-[26px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)]"
+            />
+          )}
+        </div>
       </div>
 
-      {/* Playful iOS Quick Rules Overlay Modal (sidebar stays visible, strict #000000 sheet, <= 75vh) */}
+      {/* Playful iOS Quick Rules Overlay Modal (sidebar stays visible, theme-aware sheet, <= 75vh) */}
       {showRules && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="quick-rules-title"
-          className="fixed inset-0 lg:left-[var(--oxyain-sidebar-w,244px)] z-40 flex items-center justify-center px-[8vw] py-4 sm:p-6 bg-[#000000]/88 backdrop-blur-md animate-[oxyain-fade_180ms_ease-out]"
+          className="fixed inset-0 lg:left-[var(--oxyain-sidebar-w,244px)] z-40 flex items-center justify-center px-[8vw] py-4 lg:p-6 bg-black/65 backdrop-blur-md animate-[oxyain-fade_180ms_ease-out]"
         >
-          <div className="w-full max-w-[380px] sm:max-w-[760px] lg:max-w-[840px] max-h-[68dvh] sm:max-h-[75dvh] flex flex-col overflow-hidden rounded-[22px] sm:rounded-[28px] bg-[#000000] border border-white/[0.12] text-white">
+          <div className="w-full max-w-[380px] sm:max-w-[760px] lg:max-w-[840px] max-h-[68dvh] sm:max-h-[75dvh] flex flex-col overflow-hidden rounded-[22px] sm:rounded-[28px] bg-[var(--ios-bg-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-label)]">
             {/* Organic-Vector Playful Hero Header */}
             <div className="shrink-0 relative overflow-hidden bg-[linear-gradient(135deg,#FFB885_0%,#FFA365_55%,#E68647_100%)] px-4 pt-3 pb-5 sm:px-7 sm:pt-4 sm:pb-8 text-[#0B0D12]">
               <svg
@@ -165,13 +171,13 @@ export function LogicMemoryGameFlow({
               </div>
             </div>
 
-            {/* Overlapping Rounded Strict-Black Sheet Body */}
-            <div className="relative z-10 -mt-3.5 sm:-mt-4 flex-1 min-h-0 overflow-y-auto rounded-t-[20px] sm:rounded-t-[24px] bg-[#000000] px-4 pt-3.5 pb-3 sm:px-7 sm:pt-5 sm:pb-4 space-y-2 sm:space-y-2.5">
+            {/* Overlapping Rounded Theme-Aware Sheet Body */}
+            <div className="relative z-10 -mt-3.5 sm:-mt-4 flex-1 min-h-0 overflow-y-auto rounded-t-[20px] sm:rounded-t-[24px] bg-[var(--ios-bg-secondary)] px-4 pt-3.5 pb-3 sm:px-7 sm:pt-5 sm:pb-4 space-y-2 sm:space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-[0.875rem] sm:text-[1rem] font-bold tracking-tight text-white">
+                <h3 className="font-display text-[0.875rem] sm:text-[1rem] font-medium tracking-[-0.015em] text-[var(--ios-label)]">
                   How to Play
                 </h3>
-                <span className="rounded-full bg-white/[0.07] border border-white/[0.08] px-2.5 py-0.5 text-[0.6875rem] sm:text-[0.7rem] font-semibold uppercase tracking-wider text-white/65 whitespace-nowrap">
+                <span className="rounded-full bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] px-2.5 py-0.5 text-[0.6875rem] sm:text-[0.7rem] font-medium uppercase tracking-wider text-[var(--ios-label-secondary)] whitespace-nowrap">
                   3 Quick Steps
                 </span>
               </div>
@@ -180,17 +186,17 @@ export function LogicMemoryGameFlow({
                 {spec.steps.map((step, index) => (
                   <li
                     key={step}
-                    className="flex items-center gap-2.5 sm:gap-3.5 rounded-[14px] sm:rounded-[18px] bg-[#0C0C0F] border border-white/[0.09] px-3 py-2 sm:px-4 sm:py-2.5"
+                    className="flex items-center gap-2.5 sm:gap-3.5 rounded-[14px] sm:rounded-[18px] bg-[var(--ios-elevated-card)] border border-[var(--ios-glass-border)] px-3 py-2 sm:px-4 sm:py-2.5"
                   >
                     <span
                       aria-hidden="true"
-                      className={`h-7 w-7 sm:h-8 sm:w-8 shrink-0 rounded-full text-[0.75rem] sm:text-[0.8125rem] font-extrabold inline-flex items-center justify-center tabular-nums ${
+                      className={`h-7 w-7 sm:h-8 sm:w-8 shrink-0 rounded-full text-[0.75rem] sm:text-[0.8125rem] font-semibold inline-flex items-center justify-center tabular-nums ${
                         STEP_BADGE_STYLES[index] ?? STEP_BADGE_STYLES[1]
                       }`}
                     >
                       {index + 1}
                     </span>
-                    <p className="text-[0.8125rem] sm:text-[0.9375rem] leading-snug text-white/90">
+                    <p className="text-[0.8125rem] sm:text-[0.9375rem] leading-snug text-[var(--ios-label)]">
                       {step}
                     </p>
                   </li>
@@ -198,14 +204,14 @@ export function LogicMemoryGameFlow({
               </ol>
 
               {spec.controlsHint && (
-                <p className="text-[0.75rem] font-medium text-white/50 text-center">
+                <p className="text-[0.75rem] font-normal text-[var(--ios-label-secondary)] text-center">
                   {spec.controlsHint}
                 </p>
               )}
             </div>
 
             {/* Footer Pill Action Bar */}
-            <div className="shrink-0 px-4 py-2.5 sm:px-7 sm:py-3.5 border-t border-white/[0.08] bg-[#000000] flex items-center justify-center sm:justify-end">
+            <div className="shrink-0 px-4 py-2.5 sm:px-7 sm:py-3.5 border-t border-[var(--ios-separator)] bg-[var(--ios-bg-secondary)] flex items-center justify-center sm:justify-end">
               <button
                 type="button"
                 onClick={handleStartOrClose}
