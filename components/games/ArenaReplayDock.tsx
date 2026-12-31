@@ -1,7 +1,11 @@
 "use client";
 
 import React from "react";
-import type { ReplayEvent } from "@/lib/game/rules";
+import {
+  formatDisciplineSpeed,
+  type ReplayEvent,
+  type SportDiscipline,
+} from "@/lib/game/rules";
 import {
   SFBackwardEndIcon,
   SFCheckSealIcon,
@@ -52,6 +56,7 @@ interface ArenaReplayDockProps {
   currentStep: number;
   isAutoPlaying: boolean;
   playbackRate: 0.5 | 1 | 2;
+  discipline?: SportDiscipline;
   onSelectStep: (stepIndex: number) => void;
   onToggleAutoPlay: () => void;
   onCycleRate: () => void;
@@ -65,12 +70,19 @@ export function ArenaReplayDock({
   currentStep,
   isAutoPlaying,
   playbackRate,
+  discipline = "racing",
   onSelectStep,
   onToggleAutoPlay,
   onCycleRate,
 }: ArenaReplayDockProps) {
   const safeStep = Math.max(0, Math.min(events.length - 1, currentStep));
   const activeEvent = events[safeStep];
+  const eventSpeed = activeEvent
+    ? formatDisciplineSpeed(activeEvent.speedKmh, discipline)
+    : null;
+  const eventDelta = activeEvent
+    ? formatDisciplineSpeed(Math.abs(activeEvent.deltaKmh), discipline)
+    : null;
 
   return (
     <section
@@ -91,16 +103,18 @@ export function ArenaReplayDock({
                 {activeEvent.type === "start" && "Grid Launch"}
                 {activeEvent.type === "lane" &&
                   `Lane ${activeEvent.lane + 1}`}
+                {activeEvent.type === "boost" &&
+                  `Nitro Boost Pad (+${eventDelta?.value ?? activeEvent.deltaKmh} ${eventDelta?.unit ?? "km/h"})`}
                 {activeEvent.type === "answer" &&
                   (activeEvent.isCorrect
-                    ? `Correct (+${activeEvent.deltaKmh} km/h)`
-                    : `Missed (${activeEvent.deltaKmh} km/h)`)}
+                    ? `Correct (+${eventDelta?.value ?? activeEvent.deltaKmh} ${eventDelta?.unit ?? "km/h"})`
+                    : `Missed (-${eventDelta?.value ?? Math.abs(activeEvent.deltaKmh)} ${eventDelta?.unit ?? "km/h"})`)}
                 {activeEvent.type === "finish" && "Crossed Finish"}
               </span>
             </div>
 
             <span className="text-[12px] font-bold tabular-nums text-[#64D2FF] shrink-0">
-              {Math.round(activeEvent.speedKmh)} km/h •{" "}
+              {eventSpeed?.full ?? `${Math.round(activeEvent.speedKmh)} km/h`} •{" "}
               {Math.round(activeEvent.distanceM)}m
             </span>
           </div>
@@ -118,6 +132,8 @@ export function ArenaReplayDock({
                 ? ev.isCorrect
                   ? "bg-[#30D158]"
                   : "bg-[#FF453A]"
+                : ev.type === "boost"
+                ? "bg-[#FFA365]"
                 : ev.type === "finish"
                 ? "bg-white"
                 : "bg-[#0A84FF]";
@@ -145,13 +161,13 @@ export function ArenaReplayDock({
             {safeStep + 1}/{Math.max(1, events.length)}
           </span>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => onSelectStep(0)}
               disabled={safeStep === 0}
               aria-label="First step"
-              className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white cursor-pointer"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white cursor-pointer"
             >
               <SFBackwardEndIcon className="w-3.5 h-3.5" />
             </button>
@@ -161,7 +177,7 @@ export function ArenaReplayDock({
               onClick={() => onSelectStep(Math.max(0, safeStep - 1))}
               disabled={safeStep === 0}
               aria-label="Previous step"
-              className="h-9 px-3 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white text-[12px] font-semibold cursor-pointer"
+              className="min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white text-[12px] font-semibold cursor-pointer"
             >
               Prev
             </button>
@@ -170,7 +186,7 @@ export function ArenaReplayDock({
               type="button"
               onClick={onToggleAutoPlay}
               aria-label={isAutoPlaying ? "Pause auto-step" : "Auto-step replay"}
-              className="h-9 px-4 inline-flex items-center justify-center rounded-full bg-[#0A84FF] hover:bg-[#2E96FF] text-white cursor-pointer"
+              className="min-h-[44px] min-w-[44px] px-4 inline-flex items-center justify-center rounded-full bg-[#0A84FF] hover:bg-[#2E96FF] text-white cursor-pointer"
             >
               {isAutoPlaying ? (
                 <SFPauseIcon className="w-4 h-4" />
@@ -186,7 +202,7 @@ export function ArenaReplayDock({
               }
               disabled={safeStep >= events.length - 1}
               aria-label="Next step"
-              className="h-9 px-3 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white text-[12px] font-semibold cursor-pointer"
+              className="min-h-[44px] min-w-[44px] px-3 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white text-[12px] font-semibold cursor-pointer"
             >
               Next
             </button>
@@ -196,7 +212,7 @@ export function ArenaReplayDock({
               onClick={() => onSelectStep(Math.max(0, events.length - 1))}
               disabled={safeStep >= events.length - 1}
               aria-label="Last step"
-              className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white cursor-pointer"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/18 disabled:opacity-35 text-white cursor-pointer"
             >
               <SFForwardEndIcon className="w-3.5 h-3.5" />
             </button>
@@ -206,7 +222,7 @@ export function ArenaReplayDock({
             type="button"
             onClick={onCycleRate}
             aria-label="Cycle playback speed"
-            className="h-9 rounded-full bg-white/10 hover:bg-white/18 border border-white/12 px-2.5 text-[11px] font-bold tabular-nums text-white cursor-pointer"
+            className="min-h-[44px] min-w-[44px] rounded-full bg-white/10 hover:bg-white/18 border border-white/12 px-2.5 text-[11px] font-bold tabular-nums text-white cursor-pointer"
           >
             {playbackRate}×
           </button>

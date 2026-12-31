@@ -18,6 +18,27 @@ export const MAX_SPEED_KMH = 380;
 export const CORRECT_SPEED_DELTA = 20;
 export const STREAK_SPEED_DELTA = 30;
 export const WRONG_SPEED_DELTA = -15;
+export const BOOST_PAD_SPEED_DELTA = 18;
+export const DRAFT_SPEED_PER_SEC = 12;
+
+export interface BoostPad {
+  id: string;
+  distanceM: number;
+  lane: number;
+}
+
+export function formatDisciplineSpeed(
+  speedKmh: number,
+  discipline: SportDiscipline
+): { value: string; unit: string; full: string } {
+  if (discipline === "sprinting") {
+    const mps = Math.max(0, speedKmh * 0.055);
+    const value = mps.toFixed(1);
+    return { value, unit: "m/s", full: `${value} m/s` };
+  }
+  const value = String(Math.round(speedKmh));
+  return { value, unit: "km/h", full: `${value} km/h` };
+}
 
 export interface SportConfig {
   id: SportDiscipline;
@@ -47,7 +68,7 @@ export const SPORT_CONFIGS: Record<SportDiscipline, SportConfig> = {
     description:
       "Accelerate down an Olympic Mondo track where knowledge directly powers stride cadence.",
     kmhToMpsFactor: 0.145,
-    unitLabel: "km/h",
+    unitLabel: "m/s",
     accentHex: "#30D158",
   },
   bike: {
@@ -134,6 +155,8 @@ export interface PlayerRaceState {
   answeredCount: number;
   isBoosting: boolean;
   boostTimerSec: number;
+  isDrafting: boolean;
+  triggeredPadIds: string[];
   stumbleTimerSec: number;
   jumpPhase: number;
   finished: boolean;
@@ -155,7 +178,7 @@ export interface ReplayPlayerSnapshot {
 export interface ReplayEvent {
   stepIndex: number;
   timestampSec: number;
-  type: "start" | "answer" | "lane" | "finish";
+  type: "start" | "answer" | "lane" | "boost" | "finish";
   actorId: string;
   actorName: string;
   lane: number;
@@ -218,6 +241,7 @@ export interface MatchState {
   lastAnswerFeedback: AnswerFeedback | null;
   replayEvents: ReplayEvent[];
   hurdlePositionsM: number[];
+  boostPads: BoostPad[];
 }
 
 const VELOCITY_MULTIPLIER: Record<VelocityPreset, number> = {
@@ -235,6 +259,31 @@ function computeHurdlePositions(
   return [];
 }
 
+export function computeBoostPads(
+  trackDistanceM: number,
+  laneCount: number,
+  seed: number
+): BoostPad[] {
+  const safeLanes = Math.max(1, laneCount);
+  const pads: BoostPad[] = [];
+  let idx = 0;
+  let prevLane = -1;
+  for (let dist = 120; dist <= trackDistanceM - 90; dist += 145) {
+    let lane = Math.abs(seed * 31 + idx * 17 + Math.floor(dist / 23)) % safeLanes;
+    if (safeLanes > 1 && lane === prevLane) {
+      lane = (lane + 1 + (idx % Math.max(1, safeLanes - 1))) % safeLanes;
+    }
+    prevLane = lane;
+    pads.push({
+      id: `pad-${idx}`,
+      distanceM: dist,
+      lane,
+    });
+    idx += 1;
+  }
+  return pads;
+}
+
 function captureSnapshot(players: PlayerRaceState[]): ReplayPlayerSnapshot[] {
   return players.map((p) => ({
     id: p.id,
@@ -250,7 +299,11 @@ function captureSnapshot(players: PlayerRaceState[]): ReplayPlayerSnapshot[] {
 export function createMatchState(config: MatchConfig): MatchState {
   const lengthMeta = MATCH_LENGTHS[config.matchLength];
   const seed = config.seed ?? 1;
-  const laneCount = Math.max(3, config.competitorCount);
+  const effectiveCount =
+    config.customPlayers && config.customPlayers.length > 0
+      ? config.customPlayers.length
+      : config.competitorCount;
+  const laneCount = Math.max(2, effectiveCount);
   const humanCenterLane = Math.floor(laneCount / 2);
 
   const players: PlayerRaceState[] = [];
@@ -282,6 +335,8 @@ export function createMatchState(config: MatchConfig): MatchState {
         answeredCount: 0,
         isBoosting: false,
         boostTimerSec: 0,
+        isDrafting: false,
+        triggeredPadIds: [],
         stumbleTimerSec: 0,
         jumpPhase: 0,
         finished: false,
@@ -312,6 +367,8 @@ export function createMatchState(config: MatchConfig): MatchState {
           answeredCount: 0,
           isBoosting: false,
           boostTimerSec: 0,
+          isDrafting: false,
+          triggeredPadIds: [],
           stumbleTimerSec: 0,
           jumpPhase: 0,
           finished: false,
@@ -341,6 +398,8 @@ export function createMatchState(config: MatchConfig): MatchState {
           answeredCount: 0,
           isBoosting: false,
           boostTimerSec: 0,
+          isDrafting: false,
+          triggeredPadIds: [],
           stumbleTimerSec: 0,
           jumpPhase: 0,
           finished: false,
@@ -381,7 +440,7 @@ export function createMatchState(config: MatchConfig): MatchState {
     velocityPreset: config.velocityPreset,
     seed,
     trackDistanceM: lengthMeta.trackDistanceM,
-    laneCount: config.competitorCount,
+    laneCount,
     elapsedSec: 0,
     status: "playing",
     players,
@@ -393,6 +452,7 @@ export function createMatchState(config: MatchConfig): MatchState {
       config.discipline,
       lengthMeta.trackDistanceM
     ),
+    boostPads: computeBoostPads(lengthMeta.trackDistanceM, laneCount, seed),
   };
 }
 
@@ -590,9 +650,17 @@ function getAiAccuracyProb(difficulty: RivalDifficulty, idx: number): number {
 export function stepMatchSimulation(
   state: MatchState,
   rawDtSec: number
-): { nextState: MatchState; humanJustFinished: boolean } {
+): {
+  nextState: MatchState;
+  humanJustFinished: boolean;
+  humanHitBoostPad: boolean;
+} {
   if (state.status !== "playing") {
-    return { nextState: state, humanJustFinished: false };
+    return {
+      nextState: state,
+      humanJustFinished: false,
+      humanHitBoostPad: false,
+    };
   }
 
   const dtSec = Math.min(0.08, Math.max(0.001, rawDtSec));
@@ -600,7 +668,10 @@ export function stepMatchSimulation(
   const sport = SPORT_CONFIGS[state.discipline];
   const presetFactor = VELOCITY_MULTIPLIER[state.velocityPreset];
   let humanJustFinished = false;
+  let humanHitBoostPad = false;
+  let newBoostActor: PlayerRaceState | null = null;
   let newFinishActor: PlayerRaceState | null = null;
+  const boostPads = state.boostPads ?? [];
 
   const updatedPlayers = state.players.map((p, idx) => {
     if (p.finished) {
@@ -609,11 +680,12 @@ export function stepMatchSimulation(
         ...p,
         boostTimerSec: Math.max(0, p.boostTimerSec - dtSec),
         isBoosting: false,
+        isDrafting: false,
         stumbleTimerSec: 0,
       };
     }
 
-    let working = { ...p };
+    let working = { ...p, isDrafting: false };
 
     // Smooth lateral lane interpolation
     const laneDiff = working.targetLane - working.lane;
@@ -628,16 +700,59 @@ export function stepMatchSimulation(
     working.isBoosting = working.boostTimerSec > 0.02;
     working.stumbleTimerSec = Math.max(0, working.stumbleTimerSec - dtSec);
 
-    // Gentle aerodynamic drag above base speed when idle
-    if (!working.isBoosting && working.speedKmh > BASE_SPEED_KMH + 8) {
+    // Slipstream drafting behind a rival in the same lane
+    const isDrafting = state.players.some((other) => {
+      if (other.id === p.id || other.finished) return false;
+      const gap = other.distanceM - working.distanceM;
+      return (
+        Math.abs(other.lane - working.lane) < 0.46 && gap >= 3.5 && gap <= 26
+      );
+    });
+    if (isDrafting) {
+      working.isDrafting = true;
+      working.speedKmh = Math.min(
+        MAX_SPEED_KMH,
+        working.speedKmh + DRAFT_SPEED_PER_SEC * dtSec
+      );
+      working.peakSpeedKmh = Math.max(working.peakSpeedKmh, working.speedKmh);
+    }
+
+    // Gentle aerodynamic drag above base speed when idle and not drafting
+    if (!working.isBoosting && !working.isDrafting && working.speedKmh > BASE_SPEED_KMH + 8) {
       working.speedKmh = Math.max(
         BASE_SPEED_KMH,
         working.speedKmh - dtSec * 4.5
       );
     }
 
-    // Deterministic AI rival quiz turns (skip human and synced remote players)
+    // Deterministic AI rival quiz turns & tactical lane-weaving (skip human and remote players)
     if (!working.isHuman && !working.isRemote) {
+      if (Math.abs(working.targetLane - working.lane) < 0.05) {
+        const padIdx = boostPads.findIndex((pad) => {
+          if (working.triggeredPadIds.includes(pad.id)) return false;
+          const ahead = pad.distanceM - working.distanceM;
+          return (
+            ahead >= 16 &&
+            ahead <= 55 &&
+            Math.abs(pad.lane - working.targetLane) === 1
+          );
+        });
+        if (padIdx !== -1) {
+          const pad = boostPads[padIdx];
+          const laneOccupied = state.players.some(
+            (other) =>
+              other.id !== working.id &&
+              !other.finished &&
+              Math.abs(other.targetLane - pad.lane) < 0.5 &&
+              Math.abs(other.distanceM - working.distanceM) < 14
+          );
+          const weaveRoll = (idx * 7 + state.seed * 13 + padIdx * 5) % 100;
+          if (!laneOccupied && weaveRoll < 65) {
+            working.targetLane = pad.lane;
+          }
+        }
+      }
+
       working.nextAiThinkTimerSec -= dtSec;
       if (working.nextAiThinkTimerSec <= 0) {
         const cadence =
@@ -667,12 +782,37 @@ export function stepMatchSimulation(
     const nextDist = Math.min(state.trackDistanceM, prevDist + mps * dtSec);
     working.distanceM = nextDist;
 
+    // Detect boost pad pickups
+    for (const pad of boostPads) {
+      if (working.triggeredPadIds.includes(pad.id)) continue;
+      if (
+        Math.abs(working.lane - pad.lane) < 0.48 &&
+        pad.distanceM >= prevDist - 2 &&
+        pad.distanceM <= nextDist + 3.5
+      ) {
+        working.triggeredPadIds = [...working.triggeredPadIds, pad.id];
+        working.speedKmh = Math.min(
+          MAX_SPEED_KMH,
+          working.speedKmh + BOOST_PAD_SPEED_DELTA
+        );
+        working.peakSpeedKmh = Math.max(working.peakSpeedKmh, working.speedKmh);
+        working.isBoosting = true;
+        working.boostTimerSec = Math.max(working.boostTimerSec, 1.35);
+        if (working.isHuman) {
+          humanHitBoostPad = true;
+          newBoostActor = working;
+        }
+        break;
+      }
+    }
+
     working.jumpPhase = 0;
 
     if (nextDist >= state.trackDistanceM && !working.finished) {
       working.finished = true;
       working.finishTimeSec = nextElapsed;
       working.isBoosting = false;
+      working.isDrafting = false;
       if (working.isHuman) {
         humanJustFinished = true;
         newFinishActor = working;
@@ -701,6 +841,20 @@ export function stepMatchSimulation(
   }));
 
   let replayEvents = state.replayEvents;
+  if (newBoostActor) {
+    const booster: PlayerRaceState = newBoostActor;
+    replayEvents = appendReplayEvent(replayEvents, {
+      timestampSec: nextElapsed,
+      type: "boost",
+      actorId: booster.id,
+      actorName: booster.name,
+      lane: Math.round(booster.lane),
+      speedKmh: booster.speedKmh,
+      deltaKmh: BOOST_PAD_SPEED_DELTA,
+      distanceM: booster.distanceM,
+      snapshotPlayers: captureSnapshot(rankedPlayers),
+    });
+  }
   if (newFinishActor) {
     const fin: PlayerRaceState = newFinishActor;
     replayEvents = appendReplayEvent(replayEvents, {
@@ -718,6 +872,7 @@ export function stepMatchSimulation(
 
   return {
     humanJustFinished,
+    humanHitBoostPad,
     nextState: {
       ...state,
       elapsedSec: nextElapsed,
@@ -755,6 +910,7 @@ export function reconstructMatchAtReplayStep(
       targetLane: snap.lane,
       speedKmh: snap.speedKmh,
       isBoosting: snap.isBoosting,
+      isDrafting: false,
       stumbleTimerSec: snap.stumbleTimerSec,
       rank: snap.rank,
       jumpPhase: 0,

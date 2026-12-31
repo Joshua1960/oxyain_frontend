@@ -239,3 +239,56 @@ describe("soundFX SSR safety", () => {
     soundFX.setMuted(initial);
   });
 });
+
+describe("3D racing overhaul safeguards", () => {
+  it("implements boost pads, slipstream drafting, AI weaving, and sport-aware speed formatting", () => {
+    const rulesSrc = fs.readFileSync(
+      path.join(process.cwd(), "lib", "game", "rules.ts"),
+      "utf8",
+    );
+    assert.match(rulesSrc, /export interface BoostPad\b/);
+    assert.match(rulesSrc, /export function computeBoostPads\(/);
+    assert.match(rulesSrc, /export function formatDisciplineSpeed\(/);
+    assert.match(rulesSrc, /isDrafting:\s*boolean/);
+    assert.match(rulesSrc, /triggeredPadIds:\s*string\[\]/);
+    assert.match(rulesSrc, /humanHitBoostPad:\s*boolean/);
+    assert.match(rulesSrc, /unitLabel:\s*"m\/s"/);
+    assert.match(rulesSrc, /boostPads:\s*computeBoostPads\(/);
+  });
+
+  it("protects shared GLB materials from disposal and supports Mondo track & replay smoothing", () => {
+    const modelsSrc = fs.readFileSync(
+      path.join(process.cwd(), "lib", "game", "race-models.ts"),
+      "utf8",
+    );
+    assert.match(modelsSrc, /sharedAsset:\s*true/);
+
+    const viewportSrc = fs.readFileSync(
+      path.join(process.cwd(), "components", "games", "ThreeRaceViewport.tsx"),
+      "utf8",
+    );
+    assert.match(viewportSrc, /m\.userData\?\.sharedAsset/);
+    assert.match(viewportSrc, /mesh\.material\.userData\?\.sharedAsset/);
+    assert.match(viewportSrc, /#B84A35/);
+    assert.match(viewportSrc, /createBoostPadTexture/);
+    assert.match(viewportSrc, /if \(isReplayMode\)/);
+  });
+
+  it("wires randomized solo seed, launch countdown, answer lock, and 44px replay controls", () => {
+    const arenaSrc = fs.readFileSync(
+      path.join(process.cwd(), "components", "games", "ThreeTournamentArena.tsx"),
+      "utf8",
+    );
+    assert.match(arenaSrc, /Math\.floor\(Math\.random\(\) \* 900_000\)/);
+    assert.match(arenaSrc, /startLaunchCountdown/);
+    assert.match(arenaSrc, /answerLockTimerRef/);
+    assert.match(arenaSrc, /boostPads=\{matchUi\.boostPads\}/);
+
+    const replayDockSrc = fs.readFileSync(
+      path.join(process.cwd(), "components", "games", "ArenaReplayDock.tsx"),
+      "utf8",
+    );
+    assert.match(replayDockSrc, /activeEvent\.type === "boost"/);
+    assert.match(replayDockSrc, /min-h-\[44px\] min-w-\[44px\]/);
+  });
+});

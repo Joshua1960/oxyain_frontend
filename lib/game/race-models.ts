@@ -763,6 +763,7 @@ export function createRacerModelInstance(
         if (m instanceof THREE.MeshStandardMaterial) {
           m.envMapIntensity = 0.5;
         }
+        m.userData = { ...(m.userData ?? {}), sharedAsset: true };
         return m;
       }
 

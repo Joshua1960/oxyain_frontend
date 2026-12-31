@@ -2,7 +2,11 @@
 
 import React, { useState } from "react";
 import { SUBJECT_METADATA } from "@/lib/game/questions";
-import { SPORT_CONFIGS, type MatchState } from "@/lib/game/rules";
+import {
+  SPORT_CONFIGS,
+  formatDisciplineSpeed,
+  type MatchState,
+} from "@/lib/game/rules";
 import {
   SFArrowCounterClockwiseIcon,
   SFBoltIcon,
@@ -45,6 +49,7 @@ export function ArenaViewportHud({
     Math.max(0, Math.round((human.distanceM / match.trackDistanceM) * 100))
   );
   const sport = SPORT_CONFIGS[match.discipline];
+  const speedDisplay = formatDisciplineSpeed(human.speedKmh, match.discipline);
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-2 sm:p-4 pt-safe">
@@ -88,11 +93,17 @@ export function ArenaViewportHud({
               }`}
             >
               <SFBoltIcon className="w-3 h-3 shrink-0" />
-              <span>{Math.round(human.speedKmh)}</span>
+              <span>{speedDisplay.value}</span>
               <span className="hidden md:inline text-[12px] font-medium opacity-80">
-                km/h
+                {speedDisplay.unit}
               </span>
             </span>
+
+            {human.isDrafting && (
+              <span className="inline-flex items-center rounded-full bg-[#38BDF8]/22 border border-[#38BDF8]/55 px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#7DD3FC] whitespace-nowrap">
+                Draft
+              </span>
+            )}
 
             <span className="inline-flex items-center gap-0.5 rounded-full bg-white/12 border border-white/16 px-2 py-1 text-[13px] font-bold tabular-nums text-white whitespace-nowrap">
               <SFFlameIcon
@@ -151,15 +162,37 @@ export function ArenaViewportHud({
           </div>
         </div>
 
-        {/* Hairline Gradient Progress Track */}
+        {/* Hairline Gradient Progress Track with Live Pack Radar Dots */}
         <div
           aria-label="Race progress"
-          className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/16"
+          className="relative mt-2 h-1.5 w-full rounded-full bg-white/16"
         >
           <div
             className="h-full rounded-full bg-gradient-to-r from-[#0A84FF] via-[#38D1FA] to-[#30D158] transition-all duration-150"
             style={{ width: `${progressPct}%` }}
           />
+          {match.players.map((racer) => {
+            const pct = Math.min(
+              100,
+              Math.max(0, (racer.distanceM / match.trackDistanceM) * 100)
+            );
+            return (
+              <span
+                key={`radar-${racer.id}`}
+                aria-hidden="true"
+                title={racer.name}
+                style={{
+                  left: `${pct}%`,
+                  backgroundColor: racer.isHuman ? "#FFA365" : racer.colorHex,
+                }}
+                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-150 ${
+                  racer.isHuman
+                    ? "z-10 h-3 w-3 border-2 border-white"
+                    : "h-2 w-2 opacity-85"
+                }`}
+              />
+            );
+          })}
         </div>
       </header>
 
@@ -189,8 +222,17 @@ export function ArenaViewportHud({
   );
 }
 
+export interface AnswerRevealState {
+  questionId: string;
+  selectedIndex: number;
+  correctIndex: number;
+  isCorrect: boolean;
+}
+
 interface ArenaQuestionDockProps {
   match: MatchState;
+  answerReveal?: AnswerRevealState | null;
+  isLaunchLocked?: boolean;
   onSubmitAnswer: (optionIndex: number) => void;
 }
 
@@ -200,16 +242,26 @@ interface ArenaQuestionDockProps {
  */
 export function ArenaQuestionDock({
   match,
+  answerReveal = null,
+  isLaunchLocked = false,
   onSubmitAnswer,
 }: ArenaQuestionDockProps) {
   const [deckCollapsed, setDeckCollapsed] = useState(false);
 
   const currentQuestion = match.questions[match.currentQuestionIndex];
   const feedback = match.lastAnswerFeedback;
+  const isRevealing =
+    answerReveal !== null &&
+    currentQuestion !== undefined &&
+    answerReveal.questionId === currentQuestion.id;
 
   if (!currentQuestion) {
     return null;
   }
+
+  const deltaDisplay = feedback
+    ? formatDisciplineSpeed(Math.abs(feedback.deltaKmh), match.discipline)
+    : null;
 
   return (
     <section
@@ -227,26 +279,30 @@ export function ArenaQuestionDock({
               {SUBJECT_METADATA[currentQuestion.subject].shortLabel}
             </span>
 
-            {feedback && (
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold truncate border whitespace-nowrap ${
-                  feedback.isCorrect
-                    ? "bg-[#30D158]/20 border-[#30D158]/45 text-[#5CE67E]"
-                    : "bg-[#FF453A]/20 border-[#FF453A]/45 text-[#FF8A80]"
-                }`}
-              >
-                {feedback.isCorrect ? (
-                  <SFCheckSealIcon className="w-3 h-3 shrink-0" />
-                ) : (
-                  <SFXMarkIcon className="w-3 h-3 shrink-0" />
-                )}
-                <span className="shrink-0">
-                  {feedback.isCorrect
-                    ? `+${feedback.deltaKmh}`
-                    : `${feedback.deltaKmh}`}{" "}
-                  km/h
-                </span>
+            {isLaunchLocked ? (
+              <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-bold border bg-[#FFA365]/20 border-[#FFA365]/50 text-[#FFA365] whitespace-nowrap">
+                Hold for GO...
               </span>
+            ) : (
+              feedback && deltaDisplay && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold truncate border whitespace-nowrap ${
+                    feedback.isCorrect
+                      ? "bg-[#30D158]/20 border-[#30D158]/45 text-[#5CE67E]"
+                      : "bg-[#FF453A]/20 border-[#FF453A]/45 text-[#FF8A80]"
+                  }`}
+                >
+                  {feedback.isCorrect ? (
+                    <SFCheckSealIcon className="w-3 h-3 shrink-0" />
+                  ) : (
+                    <SFXMarkIcon className="w-3 h-3 shrink-0" />
+                  )}
+                  <span className="shrink-0">
+                    {feedback.isCorrect ? "+" : "-"}
+                    {deltaDisplay.value} {deltaDisplay.unit}
+                  </span>
+                </span>
+              )
             )}
           </div>
 
@@ -273,22 +329,60 @@ export function ArenaQuestionDock({
               {currentQuestion.prompt}
             </h2>
 
-            <div className="grid grid-cols-2 gap-2">
-              {currentQuestion.options.map((opt, idx) => (
-                <button
-                  key={`${currentQuestion.id}-opt-${idx}`}
-                  type="button"
-                  onClick={() => onSubmitAnswer(idx)}
-                  className="group min-h-[44px] w-full flex items-center gap-2 rounded-xl bg-white/10 hover:bg-[#0A84FF]/28 border border-white/16 hover:border-[#0A84FF]/65 px-2.5 xs:px-3 py-2 text-left text-white active:scale-[0.98] transition-all cursor-pointer"
-                >
-                  <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/15 group-hover:bg-[#0A84FF] text-[12px] font-bold tabular-nums text-white transition-colors">
-                    {idx + 1}
-                  </span>
-                  <span className="text-[12.5px] sm:text-[13px] font-semibold leading-snug line-clamp-2 break-words">
-                    {opt}
-                  </span>
-                </button>
-              ))}
+            <div
+              className={`grid grid-cols-2 gap-2 transition-opacity ${
+                isLaunchLocked ? "opacity-60 pointer-events-none" : ""
+              }`}
+            >
+              {currentQuestion.options.map((opt, idx) => {
+                const isRevealCorrect =
+                  isRevealing && idx === answerReveal.correctIndex;
+                const isRevealWrong =
+                  isRevealing &&
+                  !answerReveal.isCorrect &&
+                  idx === answerReveal.selectedIndex;
+                const isRevealDim =
+                  isRevealing && !isRevealCorrect && !isRevealWrong;
+
+                return (
+                  <button
+                    key={`${currentQuestion.id}-opt-${idx}`}
+                    type="button"
+                    disabled={isLaunchLocked || isRevealing}
+                    onClick={() => onSubmitAnswer(idx)}
+                    className={`group min-h-[44px] w-full flex items-center gap-2 rounded-xl border px-2.5 xs:px-3 py-2 text-left text-white active:scale-[0.98] transition-all cursor-pointer disabled:cursor-default ${
+                      isRevealCorrect
+                        ? "bg-[#30D158]/28 border-[#30D158] oxyain-pop-soft"
+                        : isRevealWrong
+                        ? "bg-[#FF453A]/28 border-[#FF453A] oxyain-shake"
+                        : isRevealDim
+                        ? "bg-white/6 border-white/10 opacity-50"
+                        : "bg-white/10 hover:bg-[#0A84FF]/28 border-white/16 hover:border-[#0A84FF]/65"
+                    }`}
+                  >
+                    <span
+                      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[12px] font-bold tabular-nums text-white transition-colors ${
+                        isRevealCorrect
+                          ? "bg-[#30D158]"
+                          : isRevealWrong
+                          ? "bg-[#FF453A]"
+                          : "bg-white/15 group-hover:bg-[#0A84FF]"
+                      }`}
+                    >
+                      {isRevealCorrect ? (
+                        <SFCheckSealIcon className="w-3.5 h-3.5" />
+                      ) : isRevealWrong ? (
+                        <SFXMarkIcon className="w-3.5 h-3.5" />
+                      ) : (
+                        idx + 1
+                      )}
+                    </span>
+                    <span className="text-[12.5px] sm:text-[13px] font-semibold leading-snug line-clamp-2 break-words">
+                      {opt}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             <p className="hidden md:flex items-center justify-center gap-2 pt-0.5 text-[11px] font-medium text-white/50">

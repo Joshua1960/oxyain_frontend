@@ -2,7 +2,11 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import type { MatchState, SportDiscipline } from "@/lib/game/rules";
+import type {
+  BoostPad,
+  MatchState,
+  SportDiscipline,
+} from "@/lib/game/rules";
 import {
   createRacerModelInstance,
   getCachedRaceModel,
@@ -24,6 +28,7 @@ interface ThreeRaceViewportProps {
   trackDistanceM: number;
   laneCount: number;
   hurdlePositionsM: number[];
+  boostPads?: BoostPad[];
   isReplayMode?: boolean;
   matchInstanceKey?: number;
   /** Optional physics step callback run in the same rAF loop right before rendering. */
@@ -119,8 +124,43 @@ let cachedGantryBannerTex: THREE.CanvasTexture | null = null;
 let cachedPaddockSandstoneTex: THREE.CanvasTexture | null = null;
 let cachedPaddockTerracottaTex: THREE.CanvasTexture | null = null;
 let cachedCheckerTex: THREE.CanvasTexture | null = null;
+let cachedBoostPadTex: THREE.CanvasTexture | null = null;
 const cachedTrackTexMap = new Map<string, THREE.CanvasTexture>();
 const cachedStartGridTexMap = new Map<number, THREE.CanvasTexture>();
+
+function createBoostPadTexture(): THREE.CanvasTexture {
+  if (cachedBoostPadTex) return cachedBoostPadTex;
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "rgba(11, 18, 32, 0.72)";
+    ctx.fillRect(8, 8, 112, 240);
+    ctx.strokeStyle = "#FFA365";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, 112, 240);
+
+    // Three forward-pointing chevrons (-Z = top of canvas)
+    const chevronsY = [78, 146, 214];
+    chevronsY.forEach((cy, idx) => {
+      ctx.beginPath();
+      ctx.moveTo(28, cy);
+      ctx.lineTo(64, cy - 42);
+      ctx.lineTo(100, cy);
+      ctx.strokeStyle = idx === 0 ? "#FFE2C8" : idx === 1 ? "#FFA365" : "#38BDF8";
+      ctx.lineWidth = 14;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 2;
+  cachedBoostPadTex = tex;
+  return tex;
+}
 
 function createPaddockFacadeTexture(isTerracotta: boolean): THREE.CanvasTexture {
   if (isTerracotta && cachedPaddockTerracottaTex) return cachedPaddockTerracottaTex;
@@ -281,64 +321,95 @@ function createTrackSurfaceTexture(
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
-    ctx.fillStyle = "#5c6068";
-    ctx.fillRect(0, 0, width, height);
-
+    const isSprinting = discipline === "sprinting";
     const curbPx = 15;
     const innerWidth = width - curbPx * 2;
     const lanePx = innerWidth / laneCount;
 
-    for (let l = 0; l < laneCount; l += 1) {
-      const cx = curbPx + (l + 0.5) * lanePx;
-      const grad = ctx.createLinearGradient(
-        cx - lanePx * 0.44,
-        0,
-        cx + lanePx * 0.44,
-        0
-      );
-      grad.addColorStop(0, "rgba(255,255,255,0.03)");
-      grad.addColorStop(0.26, "rgba(26,28,32,0.19)");
-      grad.addColorStop(0.5, "rgba(255,255,255,0.04)");
-      grad.addColorStop(0.74, "rgba(26,28,32,0.19)");
-      grad.addColorStop(1, "rgba(255,255,255,0.03)");
-      ctx.fillStyle = grad;
-      ctx.fillRect(curbPx + l * lanePx, 0, lanePx, height);
-    }
+    if (isSprinting) {
+      // Olympic terracotta Mondo running track
+      ctx.fillStyle = "#B84A35";
+      ctx.fillRect(0, 0, width, height);
 
-    let seed = 4242;
-    for (let i = 0; i < 650; i += 1) {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      const x = seed & 511;
-      const y = (seed >>> 9) & 511;
-      ctx.fillStyle =
-        (seed & 1) === 0 ? "rgba(255,255,255,0.045)" : "rgba(18,20,24,0.09)";
-      ctx.fillRect(x, y, 2, 2);
-    }
+      for (let l = 0; l < laneCount; l += 1) {
+        const shade = l % 2 === 0 ? "rgba(255,255,255,0.03)" : "rgba(40,12,8,0.06)";
+        ctx.fillStyle = shade;
+        ctx.fillRect(curbPx + l * lanePx, 0, lanePx, height);
+      }
 
-    const isSprinting = discipline === "sprinting";
-    for (let l = 1; l < laneCount; l += 1) {
-      const x = curbPx + l * lanePx;
-      ctx.fillStyle = isSprinting
-        ? "rgba(255,255,255,0.22)"
-        : "rgba(255,255,255,0.42)";
-      if (isSprinting) {
-        ctx.fillRect(x - 1, 0, 2, height);
-      } else {
+      let seed = 7331;
+      for (let i = 0; i < 900; i += 1) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const x = seed & 511;
+        const y = (seed >>> 9) & 511;
+        ctx.fillStyle =
+          (seed & 1) === 0 ? "rgba(255,220,200,0.06)" : "rgba(60,18,10,0.1)";
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      // Crisp white lane lines
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      for (let l = 1; l < laneCount; l += 1) {
+        const x = curbPx + l * lanePx;
+        ctx.fillRect(x - 1.5, 0, 3, height);
+      }
+
+      // White aluminum track rails & stadium turf edge
+      ctx.fillStyle = "#4D7A3B";
+      ctx.fillRect(0, 0, curbPx, height);
+      ctx.fillRect(width - curbPx, 0, curbPx, height);
+      ctx.fillStyle = "#F1F5F9";
+      ctx.fillRect(curbPx - 2, 0, 4, height);
+      ctx.fillRect(width - curbPx - 2, 0, 4, height);
+    } else {
+      ctx.fillStyle = "#5c6068";
+      ctx.fillRect(0, 0, width, height);
+
+      for (let l = 0; l < laneCount; l += 1) {
+        const cx = curbPx + (l + 0.5) * lanePx;
+        const grad = ctx.createLinearGradient(
+          cx - lanePx * 0.44,
+          0,
+          cx + lanePx * 0.44,
+          0
+        );
+        grad.addColorStop(0, "rgba(255,255,255,0.03)");
+        grad.addColorStop(0.26, "rgba(26,28,32,0.19)");
+        grad.addColorStop(0.5, "rgba(255,255,255,0.04)");
+        grad.addColorStop(0.74, "rgba(26,28,32,0.19)");
+        grad.addColorStop(1, "rgba(255,255,255,0.03)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(curbPx + l * lanePx, 0, lanePx, height);
+      }
+
+      let seed = 4242;
+      for (let i = 0; i < 650; i += 1) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const x = seed & 511;
+        const y = (seed >>> 9) & 511;
+        ctx.fillStyle =
+          (seed & 1) === 0 ? "rgba(255,255,255,0.045)" : "rgba(18,20,24,0.09)";
+        ctx.fillRect(x, y, 2, 2);
+      }
+
+      ctx.fillStyle = "rgba(255,255,255,0.42)";
+      for (let l = 1; l < laneCount; l += 1) {
+        const x = curbPx + l * lanePx;
         for (let y = 0; y < height; y += 64) {
           ctx.fillRect(x - 1, y + 9, 2, 26);
         }
       }
-    }
 
-    ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
-    ctx.fillRect(curbPx, 0, 3, height);
-    ctx.fillRect(width - curbPx - 3, 0, 3, height);
+      ctx.fillStyle = "rgba(248, 250, 252, 0.92)";
+      ctx.fillRect(curbPx, 0, 3, height);
+      ctx.fillRect(width - curbPx - 3, 0, 3, height);
 
-    for (let y = 0; y < height; y += 32) {
-      const isRed = (y / 32) % 2 === 0;
-      ctx.fillStyle = isRed ? "#cc2929" : "#f4f6f8";
-      ctx.fillRect(0, y, curbPx, 32);
-      ctx.fillRect(width - curbPx, y, curbPx, 32);
+      for (let y = 0; y < height; y += 32) {
+        const isRed = (y / 32) % 2 === 0;
+        ctx.fillStyle = isRed ? "#cc2929" : "#f4f6f8";
+        ctx.fillRect(0, y, curbPx, 32);
+        ctx.fillRect(width - curbPx, y, curbPx, 32);
+      }
     }
   }
 
@@ -549,17 +620,23 @@ export function ThreeRaceViewport({
   discipline,
   trackDistanceM,
   laneCount,
+  boostPads = [],
   isReplayMode = false,
   matchInstanceKey = 0,
   onStepFrame,
 }: ThreeRaceViewportProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const onStepFrameRef = useRef<ThreeRaceViewportProps["onStepFrame"]>(onStepFrame);
+  const boostPadsRef = useRef<BoostPad[]>(boostPads);
   const [webglError, setWebglError] = useState<string | null>(null);
 
   useEffect(() => {
     onStepFrameRef.current = onStepFrame;
   }, [onStepFrame]);
+
+  useEffect(() => {
+    boostPadsRef.current = boostPads;
+  }, [boostPads]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -630,6 +707,7 @@ export function ThreeRaceViewport({
     const skyTex = createDaylightSkyTexture();
     const gantryBannerTex = createGantryBannerTexture();
     const blobShadowTex = createBlobShadowTexture();
+    const boostPadTex = createBoostPadTexture();
 
     const trackWidth = laneCount * LANE_WIDTH + 1.2;
     const visualTrackLength = trackDistanceM + 260;
@@ -696,6 +774,31 @@ export function ThreeRaceViewport({
     finishGround.rotation.x = -Math.PI / 2;
     finishGround.position.set(0, 0.015, -trackDistanceM);
     scene.add(finishGround);
+
+    // 3D Nitro Boost Pad chevron strips (shared geometry & two materials)
+    const activePads = matchRef.current?.boostPads ?? boostPadsRef.current;
+    const padGeo = new THREE.PlaneGeometry(LANE_WIDTH * 0.72, 5.2);
+    const padActiveMat = new THREE.MeshBasicMaterial({
+      map: boostPadTex,
+      transparent: true,
+      opacity: 0.94,
+      depthWrite: false,
+    });
+    const padUsedMat = new THREE.MeshBasicMaterial({
+      map: boostPadTex,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+    });
+    const padMeshes = new Map<string, THREE.Mesh>();
+    for (const pad of activePads) {
+      const mesh = new THREE.Mesh(padGeo, padActiveMat);
+      const px = (pad.lane - (laneCount - 1) / 2) * LANE_WIDTH;
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(px, 0.018, -pad.distanceM);
+      scene.add(mesh);
+      padMeshes.set(pad.id, mesh);
+    }
 
     // Streamlined Start & Finish gantries (2 total, 3 meshes each)
     const gantryMetalMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8 });
@@ -1000,7 +1103,15 @@ export function ThreeRaceViewport({
 
         const laneX = (p.lane - (state.laneCount - 1) / 2) * LANE_WIDTH;
         const zPos = -p.distanceM;
-        const laneVel = (p.lane - actor.prevLane) / dt;
+        let nextX = laneX;
+        let nextZ = zPos;
+        let laneVel = (p.lane - actor.prevLane) / dt;
+        if (isReplayMode) {
+          const blend = Math.min(1, dt * 8.5);
+          nextX = THREE.MathUtils.lerp(actor.root.position.x, laneX, blend);
+          nextZ = THREE.MathUtils.lerp(actor.root.position.z, zPos, blend);
+          laneVel = (nextX - actor.root.position.x) / (LANE_WIDTH * dt);
+        }
         actor.prevLane = p.lane;
 
         if (p.isHuman && !prefersReducedMotion) {
@@ -1009,7 +1120,7 @@ export function ThreeRaceViewport({
         }
 
         if (actor.kind === "racing") {
-          actor.root.position.set(laneX, 0, zPos);
+          actor.root.position.set(nextX, 0, nextZ);
 
           const speedFactor = THREE.MathUtils.clamp(p.speedKmh / 160, 0.25, 1.6);
           const targetRoll = THREE.MathUtils.clamp(-laneVel * 0.045, -0.15, 0.15);
@@ -1069,7 +1180,7 @@ export function ThreeRaceViewport({
             }
           }
         } else if (actor.kind === "bike") {
-          actor.root.position.set(laneX, 0, zPos);
+          actor.root.position.set(nextX, 0, nextZ);
 
           const speedFactor = THREE.MathUtils.clamp(p.speedKmh / 140, 0.25, 1.6);
           const targetRoll = THREE.MathUtils.clamp(-laneVel * 0.16, -0.56, 0.56);
@@ -1160,7 +1271,7 @@ export function ThreeRaceViewport({
             }
           }
         } else {
-          actor.root.position.set(laneX, 0, zPos);
+          actor.root.position.set(nextX, 0, nextZ);
 
           const cadenceHz =
             state.status === "playing" && !isReplayMode
@@ -1258,9 +1369,25 @@ export function ThreeRaceViewport({
       }
 
       if (humanPlayer) {
+        if (padMeshes.size > 0) {
+          const usedIds = humanPlayer.triggeredPadIds;
+          padMeshes.forEach((mesh, id) => {
+            const targetMat = usedIds.includes(id) ? padUsedMat : padActiveMat;
+            if (mesh.material !== targetMat) {
+              mesh.material = targetMat;
+            }
+          });
+        }
+
+        const humanActor = actors.get(humanPlayer.id);
         const humanX =
-          (humanPlayer.lane - (state.laneCount - 1) / 2) * LANE_WIDTH;
-        const humanZ = -humanPlayer.distanceM;
+          isReplayMode && humanActor
+            ? humanActor.root.position.x
+            : (humanPlayer.lane - (state.laneCount - 1) / 2) * LANE_WIDTH;
+        const humanZ =
+          isReplayMode && humanActor
+            ? humanActor.root.position.z
+            : -humanPlayer.distanceM;
 
         skyDome.position.set(humanX, 0, humanZ);
 
@@ -1361,12 +1488,15 @@ export function ThreeRaceViewport({
         if (mesh.material) {
           if (Array.isArray(mesh.material)) {
             mesh.material.forEach((m) => {
-              if (!disposedMats.has(m)) {
+              if (!m.userData?.sharedAsset && !disposedMats.has(m)) {
                 disposedMats.add(m);
                 m.dispose();
               }
             });
-          } else if (!disposedMats.has(mesh.material)) {
+          } else if (
+            !mesh.material.userData?.sharedAsset &&
+            !disposedMats.has(mesh.material)
+          ) {
             disposedMats.add(mesh.material);
             mesh.material.dispose();
           }

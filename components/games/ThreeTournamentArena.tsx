@@ -25,6 +25,7 @@ const ThreeRaceViewport = dynamic(
 import {
   ArenaQuestionDock,
   ArenaViewportHud,
+  type AnswerRevealState,
 } from "@/components/games/ArenaHudAndQuizDeck";
 import { ArenaStatusSheet } from "@/components/games/ArenaStatusSheet";
 import { MultiplayerWaitingRoom } from "@/components/games/MultiplayerWaitingRoom";
@@ -212,14 +213,83 @@ export function ThreeTournamentArena({
   const [isAutoStepping, setIsAutoStepping] = useState(false);
   const [replayRate, setReplayRate] = useState<0.5 | 1 | 2>(1);
 
+  // Launch Countdown & Answer Reveal Lock
+  const [launchStep, setLaunchStep] = useState<3 | 2 | 1 | "GO" | null>(null);
+  const [answerReveal, setAnswerReveal] = useState<AnswerRevealState | null>(
+    null,
+  );
+
   const matchRef = useRef<MatchState | null>(null);
   const recordedFinishStateRef = useRef<MatchState | null>(null);
-  const seedCounterRef = useRef(1);
+  const seedCounterRef = useRef(0);
   const xpAwardedThisRunRef = useRef(false);
   const activeRoomRef = useRef<RoomState | null>(null);
   const launchedRoomSeedRef = useRef<number | null>(null);
   const phaseRef = useRef<"lobby" | "waiting" | "active" | "replay">(phase);
   const mobileSetupStepRef = useRef<"category" | "options">(mobileSetupStep);
+  const launchStepRef = useRef<3 | 2 | 1 | "GO" | null>(null);
+  const launchTimersRef = useRef<number[]>([]);
+  const answerLockTimerRef = useRef<number | null>(null);
+
+  const clearLaunchTimers = useCallback(() => {
+    for (const id of launchTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    launchTimersRef.current = [];
+  }, []);
+
+  const clearAnswerLock = useCallback(() => {
+    if (answerLockTimerRef.current !== null) {
+      window.clearTimeout(answerLockTimerRef.current);
+      answerLockTimerRef.current = null;
+    }
+    setAnswerReveal(null);
+  }, []);
+
+  const startLaunchCountdown = useCallback(
+    (isMultiplayer: boolean) => {
+      clearLaunchTimers();
+      if (isMultiplayer) {
+        launchStepRef.current = "GO";
+        setLaunchStep("GO");
+        soundFX.playCorrectBoost(2);
+        launchTimersRef.current.push(
+          window.setTimeout(() => {
+            launchStepRef.current = null;
+            setLaunchStep(null);
+          }, 500),
+        );
+        return;
+      }
+
+      launchStepRef.current = 3;
+      setLaunchStep(3);
+      soundFX.playSoftTick();
+
+      launchTimersRef.current.push(
+        window.setTimeout(() => {
+          launchStepRef.current = 2;
+          setLaunchStep(2);
+          soundFX.playSoftTick();
+        }, 550),
+        window.setTimeout(() => {
+          launchStepRef.current = 1;
+          setLaunchStep(1);
+          soundFX.playSoftTick();
+        }, 1100),
+        window.setTimeout(() => {
+          launchStepRef.current = "GO";
+          setLaunchStep("GO");
+          soundFX.playCorrectBoost(2);
+        }, 1650),
+        window.setTimeout(() => {
+          launchStepRef.current = null;
+          setLaunchStep(null);
+        }, 2150),
+      );
+    },
+    [clearLaunchTimers],
+  );
 
   useEffect(() => {
     activeRoomRef.current = roomState;
@@ -305,6 +375,10 @@ export function ThreeTournamentArena({
 
       if (currentPhase === "active" || currentPhase === "replay") {
         soundFX.stopRaceAudio();
+        clearLaunchTimers();
+        clearAnswerLock();
+        launchStepRef.current = null;
+        setLaunchStep(null);
         setIsAutoStepping(false);
         matchRef.current = null;
         recordedFinishStateRef.current = null;
@@ -336,17 +410,21 @@ export function ThreeTournamentArena({
 
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [clearRoomQueryParam, localPlayerId]);
+  }, [clearAnswerLock, clearLaunchTimers, clearRoomQueryParam, localPlayerId]);
 
   const buildAndLaunchMatch = useCallback(
     (mpRoom?: RoomState) => {
       seedCounterRef.current += 1;
+      clearLaunchTimers();
+      clearAnswerLock();
       xpAwardedThisRunRef.current = false;
       setEarnedXp(0);
       setIsAutoStepping(false);
       setReplayStep(0);
 
       const useRoom = mpRoom ?? null;
+      const soloSeed =
+        Math.floor(Math.random() * 900_000) + 100 + seedCounterRef.current;
       const customPlayers = useRoom
         ? useRoom.players.map((rp) => ({
             id: rp.id,
@@ -376,7 +454,7 @@ export function ThreeTournamentArena({
         playerName:
           playerDisplayName.trim() ||
           (user.isSignedIn ? user.name.split(" ")[0] : "You"),
-        seed: useRoom ? useRoom.seed : seedCounterRef.current,
+        seed: useRoom ? useRoom.seed : soloSeed,
         customPlayers,
       });
 
@@ -385,14 +463,18 @@ export function ThreeTournamentArena({
       setMatchUi(fresh);
       setMatchInstanceKey((k) => k + 1);
       setPhase("active");
+      startLaunchCountdown(Boolean(useRoom));
     },
     [
+      clearAnswerLock,
+      clearLaunchTimers,
       difficulty,
       discipline,
       localPlayerId,
       matchLength,
       playerDisplayName,
       rivalDifficulty,
+      startLaunchCountdown,
       subject,
       user.name,
       user.isSignedIn,
@@ -589,16 +671,43 @@ export function ThreeTournamentArena({
   const handleAnswer = useCallback((optionIndex: number) => {
     const current = matchRef.current;
     if (!current || current.status !== "playing") return;
+    if (
+      launchStepRef.current === 3 ||
+      launchStepRef.current === 2 ||
+      launchStepRef.current === 1
+    ) {
+      return;
+    }
+    if (answerLockTimerRef.current !== null) return;
 
-    const updated = submitMatchAnswer(current, optionIndex);
-    matchRef.current = updated;
-    setMatchUi(updated);
+    const currentQuestion = current.questions[current.currentQuestionIndex];
+    if (!currentQuestion) return;
 
-    if (updated.lastAnswerFeedback?.isCorrect) {
-      soundFX.playCorrectBoost(updated.lastAnswerFeedback.streak);
+    const isCorrect = optionIndex === currentQuestion.correctIndex;
+    const human = current.players.find((p) => p.isHuman);
+    if (isCorrect) {
+      soundFX.playCorrectBoost((human?.streak ?? 0) + 1);
     } else {
       soundFX.playWrongStumble();
     }
+
+    setAnswerReveal({
+      questionId: currentQuestion.id,
+      selectedIndex: optionIndex,
+      correctIndex: currentQuestion.correctIndex,
+      isCorrect,
+    });
+
+    const lockMs = isCorrect ? 260 : 600;
+    answerLockTimerRef.current = window.setTimeout(() => {
+      answerLockTimerRef.current = null;
+      setAnswerReveal(null);
+      const latest = matchRef.current;
+      if (!latest || latest.status !== "playing") return;
+      const updated = submitMatchAnswer(latest, optionIndex);
+      matchRef.current = updated;
+      setMatchUi(updated);
+    }, lockMs);
   }, []);
 
   const handleShiftLane = useCallback((delta: -1 | 1) => {
@@ -642,9 +751,11 @@ export function ThreeTournamentArena({
 
   useEffect(() => {
     return () => {
+      clearLaunchTimers();
+      clearAnswerLock();
       soundFX.stopRaceAudio();
     };
-  }, []);
+  }, [clearAnswerLock, clearLaunchTimers]);
 
   const handleToggleMute = useCallback(() => {
     const next = !soundFX.isMuted();
@@ -654,6 +765,10 @@ export function ThreeTournamentArena({
 
   const handleQuitToLobby = useCallback(() => {
     soundFX.stopRaceAudio();
+    clearLaunchTimers();
+    clearAnswerLock();
+    launchStepRef.current = null;
+    setLaunchStep(null);
     setIsAutoStepping(false);
     matchRef.current = null;
     recordedFinishStateRef.current = null;
@@ -676,7 +791,7 @@ export function ThreeTournamentArena({
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  }, [clearRoomQueryParam, localPlayerId]);
+  }, [clearAnswerLock, clearLaunchTimers, clearRoomQueryParam, localPlayerId]);
 
   const handleEnterReplay = useCallback(() => {
     const recorded = recordedFinishStateRef.current ?? matchRef.current;
@@ -717,16 +832,26 @@ export function ThreeTournamentArena({
   const handleStepFrame = useCallback(
     (dtSec: number, nowMs: number) => {
       if (phase !== "active") return;
+      if (
+        launchStepRef.current === 3 ||
+        launchStepRef.current === 2 ||
+        launchStepRef.current === 1
+      ) {
+        return;
+      }
       const current = matchRef.current;
       if (!current || current.status !== "playing") return;
 
-      const { nextState, humanJustFinished } = stepMatchSimulation(
-        current,
-        dtSec,
-      );
+      const { nextState, humanJustFinished, humanHitBoostPad } =
+        stepMatchSimulation(current, dtSec);
       matchRef.current = nextState;
 
+      if (humanHitBoostPad) {
+        soundFX.playCorrectBoost(1);
+      }
+
       if (humanJustFinished) {
+        clearAnswerLock();
         recordedFinishStateRef.current = nextState;
         lastUiSyncMsRef.current = nowMs;
         setMatchUi(nextState);
@@ -813,7 +938,7 @@ export function ThreeTournamentArena({
         }
       }
     },
-    [gameSlug, localPlayerId, phase, recordGameSession, xpReward],
+    [clearAnswerLock, gameSlug, localPlayerId, phase, recordGameSession, xpReward],
   );
 
   // Replay Auto-Step Interval
@@ -927,10 +1052,47 @@ export function ThreeTournamentArena({
             trackDistanceM={matchUi.trackDistanceM}
             laneCount={matchUi.laneCount}
             hurdlePositionsM={matchUi.hurdlePositionsM}
+            boostPads={matchUi.boostPads}
             isReplayMode={phase === "replay"}
             matchInstanceKey={matchInstanceKey}
             onStepFrame={handleStepFrame}
           />
+
+          {phase === "active" && launchStep !== null && (
+            <div
+              aria-live="polite"
+              aria-label="Race start countdown"
+              className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+            >
+              <div className="flex flex-col items-center gap-3 rounded-3xl bg-[#0B1220]/88 border border-white/20 px-8 py-5">
+                <div className="flex items-center gap-2.5" aria-hidden="true">
+                  {[3, 2, 1].map((light) => {
+                    const isGo = launchStep === "GO";
+                    const isLit = isGo || (typeof launchStep === "number" && launchStep <= light);
+                    return (
+                      <span
+                        key={light}
+                        className={`h-4 w-4 rounded-full border border-white/25 transition-colors duration-150 ${
+                          isGo
+                            ? "bg-[#30D158]"
+                            : isLit
+                            ? "bg-[#FF453A]"
+                            : "bg-white/15"
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <span
+                  className={`font-display text-[2.75rem] sm:text-[3.5rem] font-extrabold leading-none tracking-tight tabular-nums ${
+                    launchStep === "GO" ? "text-[#30D158]" : "text-white"
+                  }`}
+                >
+                  {launchStep === "GO" ? "GO!" : launchStep}
+                </span>
+              </div>
+            </div>
+          )}
 
           {phase === "active" ? (
             <ArenaViewportHud
@@ -952,13 +1114,21 @@ export function ThreeTournamentArena({
 
         {/* Lower Zone: Docked Compact Apple Question Sheet / Replay Scrubber (Never covers cars) */}
         {phase === "active" ? (
-          <ArenaQuestionDock match={matchUi} onSubmitAnswer={handleAnswer} />
+          <ArenaQuestionDock
+            match={matchUi}
+            answerReveal={answerReveal}
+            isLaunchLocked={
+              launchStep === 3 || launchStep === 2 || launchStep === 1
+            }
+            onSubmitAnswer={handleAnswer}
+          />
         ) : (
           <ArenaReplayDock
             events={matchUi.replayEvents}
             currentStep={replayStep}
             isAutoPlaying={isAutoStepping}
             playbackRate={replayRate}
+            discipline={matchUi.discipline}
             onSelectStep={(idx) => {
               setIsAutoStepping(false);
               handleSelectReplayStep(idx);

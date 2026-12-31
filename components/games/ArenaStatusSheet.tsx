@@ -1,7 +1,11 @@
 "use client";
 
 import React from "react";
-import { SPORT_CONFIGS, type MatchState } from "@/lib/game/rules";
+import {
+  SPORT_CONFIGS,
+  formatDisciplineSpeed,
+  type MatchState,
+} from "@/lib/game/rules";
 import {
   SFArrowCounterClockwiseIcon,
   SFPlayIcon,
@@ -44,6 +48,10 @@ export function ArenaStatusSheet({
 
   const sortedStandings = [...match.players].sort((a, b) => a.rank - b.rank);
   const isWinner = human.rank === 1;
+  const peakSpeedDisplay = formatDisciplineSpeed(
+    human.peakSpeedKmh,
+    match.discipline
+  );
 
   return (
     <div
@@ -82,9 +90,9 @@ export function ArenaStatusSheet({
               Peak Speed
             </p>
             <p className="mt-1 text-[17px] xs:text-[19px] font-extrabold tabular-nums text-white">
-              {Math.round(human.peakSpeedKmh)}
+              {peakSpeedDisplay.value}
             </p>
-            <p className="text-[12px] text-white/45">km/h</p>
+            <p className="text-[12px] text-white/45">{peakSpeedDisplay.unit}</p>
           </div>
 
           <div className="rounded-2xl bg-white/6 border border-white/10 p-3 text-center">
