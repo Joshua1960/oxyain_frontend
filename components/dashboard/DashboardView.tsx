@@ -56,7 +56,7 @@ const FEATURED_LOGIC_CARDS = [
     bgClass:
       "bg-[linear-gradient(160deg,#141C30_0%,#0B101C_100%)] border border-white/10",
     renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 120 110" className="w-24 h-20 drop-shadow-[0_14px_24px_rgba(0,0,0,0.45)]">
+      <svg aria-hidden="true" viewBox="0 0 120 110" className="w-24 h-20">
         {[
           { x: 60, y: 18, c: "#E5E7EB" },
           { x: 40, y: 29, c: "#5B5CE6" },
@@ -78,30 +78,13 @@ const FEATURED_LOGIC_CARDS = [
     ),
   },
   {
-    slug: "number-rush",
-    title: "Number Rush",
-    description: "Solve rapid arithmetic chains against the clock.",
-    bgClass:
-      "bg-[linear-gradient(160deg,#7B78FF_0%,#5B58E6_100%)] border border-white/15",
-    renderArt: () => (
-      <Image
-        src="/images/crhox/calculator-3d.png"
-        alt=""
-        width={120}
-        height={120}
-        aria-hidden="true"
-        className="w-24 h-24 object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.3)]"
-      />
-    ),
-  },
-  {
     slug: "recall-grid",
     title: "Recall Grid",
     description: "Sharpen visual-spatial memory with timed recall.",
     bgClass:
       "bg-[linear-gradient(160deg,#00A88A_0%,#007865_100%)] border border-white/15",
     renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 112 112" className="w-24 h-24 drop-shadow-[0_14px_24px_rgba(0,0,0,0.35)]">
+      <svg aria-hidden="true" viewBox="0 0 112 112" className="w-24 h-24">
         <g transform="rotate(-10 56 56)">
           <rect x="10" y="10" width="92" height="92" rx="18" fill="#062B26" />
           {[0, 1, 2].flatMap((r) =>
@@ -128,13 +111,30 @@ const FEATURED_LOGIC_CARDS = [
     ),
   },
   {
+    slug: "number-rush",
+    title: "Number Rush",
+    description: "Solve rapid arithmetic chains against the clock.",
+    bgClass:
+      "bg-[linear-gradient(160deg,#7B78FF_0%,#5B58E6_100%)] border border-white/15",
+    renderArt: () => (
+      <Image
+        src="/images/crhox/calculator-3d.png"
+        alt=""
+        width={120}
+        height={120}
+        aria-hidden="true"
+        className="w-24 h-24 object-contain"
+      />
+    ),
+  },
+  {
     slug: "letter-memory",
     title: "Letter Memory",
     description: "Track flashing letter sequences in exact order.",
     bgClass:
       "bg-[linear-gradient(160deg,#FF7A45_0%,#E84F1E_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="flex items-center gap-2 drop-shadow-[0_14px_24px_rgba(0,0,0,0.28)]">
+      <div aria-hidden="true" className="flex items-center gap-2">
         <span className="h-14 w-12 -rotate-6 rounded-xl bg-white text-[#2563EB] font-mono text-[1.625rem] font-extrabold flex items-center justify-center">
           M
         </span>
@@ -424,10 +424,10 @@ export function DashboardView() {
               Global Leaderboard
             </h2>
             <Link
-              href="/challenges"
+              href="/profile"
               className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
             >
-              <span>See All</span>
+              <span>Squads</span>
             </Link>
           </div>
 
@@ -449,10 +449,10 @@ export function DashboardView() {
               Daily Challenges
             </h2>
             <Link
-              href="/challenges"
+              href="/games/logic-memory"
               className="inline-flex items-center gap-1 text-[0.875rem] font-semibold text-[var(--ios-orange)] hover:opacity-85 min-h-[44px]"
             >
-              <span>Leaderboard</span>
+              <span>Play</span>
             </Link>
           </div>
 

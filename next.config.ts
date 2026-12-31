@@ -71,6 +71,10 @@ const nextConfig: NextConfig = {
       { source: "/support", destination: "/dashboard", permanent: true },
       { source: "/games", destination: "/games/logic-memory", permanent: true },
       { source: "/about", destination: "/", permanent: true },
+      { source: "/waitlist", destination: "/", permanent: true },
+      { source: "/challenges", destination: "/dashboard", permanent: true },
+      { source: "/admin", destination: "/dashboard", permanent: true },
+      { source: "/admin/:path*", destination: "/dashboard", permanent: true },
     ];
   },
   async headers() {

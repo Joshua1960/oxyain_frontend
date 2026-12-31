@@ -104,6 +104,18 @@ const CODE_BREAKER_BANK: QuizQuestion[] = [
   { id: "cb-14", prompt: "How many distinct 4-bit binary numbers exist?", options: ["8", "12", "16", "32"], correctIndex: 2, explanation: "2⁴ = 16 distinct states (0000 through 1111)." },
   { id: "cb-15", prompt: "What is the next prime number after 29?", options: ["30", "31", "33", "37"], correctIndex: 1, explanation: "31 has no divisors other than 1 and 31." },
   { id: "cb-16", prompt: "Which statement is equivalent to 'NOT (NOT P)'?", options: ["FALSE", "P", "NOT P", "P AND FALSE"], correctIndex: 1, explanation: "Double negation cancels out to return P." },
+  { id: "cb-17", prompt: "If ALL squares are rectangles and SOME rectangles are blue, what must follow?", options: ["All squares are blue", "Some blue shapes are rectangles", "No squares are blue", "All blue shapes are squares"], correctIndex: 1, explanation: "Reversing 'some rectangles are blue' guarantees some blue shapes are rectangles." },
+  { id: "cb-18", prompt: "Which logic gate outputs 1 ONLY when both inputs are 0?", options: ["NAND", "NOR", "XOR", "AND"], correctIndex: 1, explanation: "NOR is true solely when every input is false (0)." },
+  { id: "cb-19", prompt: "In Boolean algebra, A AND (A OR B) simplifies to:", options: ["B", "A OR B", "A", "NOT A"], correctIndex: 2, explanation: "By the absorption law, A AND (A OR B) always equals A." },
+  { id: "cb-20", prompt: "If P → Q is true and Q → R is true, then which statement must hold?", options: ["R → P", "P → R", "NOT P → R", "R → NOT P"], correctIndex: 1, explanation: "By hypothetical syllogism, implications chain transitively from P to R." },
+  { id: "cb-21", prompt: "Which statement is a tautology (always true)?", options: ["P AND NOT P", "P OR NOT P", "P → NOT P", "NOT P AND P"], correctIndex: 1, explanation: "By the law of excluded middle, either P or its negation holds." },
+  { id: "cb-22", prompt: "Five switches each have 2 states (on/off). How many total combinations exist?", options: ["10", "25", "32", "64"], correctIndex: 2, explanation: "Each switch doubles the possibilities: 2⁵ = 32." },
+  { id: "cb-23", prompt: "If a clock shows 3:15, what is the exact angle between its hour and minute hands?", options: ["0°", "7.5°", "15°", "22.5°"], correctIndex: 1, explanation: "The minute hand is at 90°, while the hour hand moved 1/4 of 30° past 90° (97.5°)." },
+  { id: "cb-24", prompt: "A snail climbs 3 m by day and slips 2 m at night on a 10 m wall. What day does it reach the top?", options: ["Day 7", "Day 8", "Day 9", "Day 10"], correctIndex: 1, explanation: "After 7 full nights it is at 7 m; on Day 8 it climbs 3 m to reach 10 m." },
+  { id: "cb-25", prompt: "Which logic rule states: from (P OR Q) and (NOT P), conclude Q?", options: ["Disjunctive syllogism", "Modus tollens", "Contradiction", "Converse error"], correctIndex: 0, explanation: "Eliminating one branch of an OR forces the other branch to be true." },
+  { id: "cb-26", prompt: "If set A has 5 items, set B has 4 items, and A ∩ B has 2 items, how big is A ∪ B?", options: ["6", "7", "8", "9"], correctIndex: 1, explanation: "By inclusion–exclusion: |A ∪ B| = 5 + 4 − 2 = 7." },
+  { id: "cb-27", prompt: "In a group of 4 friends, everyone shakes hands with everyone else once. How many handshakes?", options: ["4", "6", "8", "12"], correctIndex: 1, explanation: "4 × 3 / 2 = 6 unique pairs." },
+  { id: "cb-28", prompt: "Which is the negation of 'All birds can fly'?", options: ["No birds can fly", "At least one bird cannot fly", "Some birds can fly", "All birds walk"], correctIndex: 1, explanation: "Disproving a universal statement requires just one counterexample." },
 ];
 
 function randInt(min: number, max: number): number {
@@ -114,7 +126,7 @@ function makeCodeBreakerProcedural(): QuizQuestion {
   return generateUnique(
     "code-breaker-proc",
     () => {
-      const kind = randInt(0, 3);
+      const kind = randInt(0, 5);
       if (kind === 0) {
         // Binary -> Decimal
         const val = randInt(9, 61);
@@ -169,6 +181,52 @@ function makeCodeBreakerProcedural(): QuizQuestion {
           explanation: `${base} = ${Math.floor(base / mod)}×${mod} + ${ans}.`,
         };
       }
+      if (kind === 3) {
+        // Decimal -> Binary
+        const val = randInt(6, 31);
+        const bin = val.toString(2);
+        const opts = new Set<string>([bin]);
+        while (opts.size < 4) {
+          const cand = Math.max(1, val + randInt(-6, 6)).toString(2);
+          if (cand !== bin) opts.add(cand);
+        }
+        const list = fisherYates(Array.from(opts));
+        return {
+          id: `cb-d2b-${val}`,
+          prompt: `Which binary value equals decimal ${val}?`,
+          options: list,
+          correctIndex: list.indexOf(bin),
+          explanation: `${val} in base 2 is ${bin}₂.`,
+        };
+      }
+      if (kind === 4) {
+        // 4-bit bitwise AND / OR / XOR
+        const a = randInt(3, 14);
+        const b = randInt(3, 14);
+        const ops: Array<{ label: "AND" | "OR" | "XOR"; fn: (x: number, y: number) => number }> = [
+          { label: "AND", fn: (x, y) => x & y },
+          { label: "OR", fn: (x, y) => x | y },
+          { label: "XOR", fn: (x, y) => x ^ y },
+        ];
+        const op = ops[randInt(0, 2)];
+        const res = op.fn(a, b);
+        const binA = a.toString(2).padStart(4, "0");
+        const binB = b.toString(2).padStart(4, "0");
+        const binRes = res.toString(2).padStart(4, "0");
+        const opts = new Set<string>([binRes]);
+        while (opts.size < 4) {
+          const cand = randInt(0, 15).toString(2).padStart(4, "0");
+          if (cand !== binRes) opts.add(cand);
+        }
+        const list = fisherYates(Array.from(opts));
+        return {
+          id: `cb-bit-${op.label}-${binA}-${binB}`,
+          prompt: `Evaluate bitwise: ${binA} ${op.label} ${binB}`,
+          options: list,
+          correctIndex: list.indexOf(binRes),
+          explanation: `Applying ${op.label} bit-by-bit yields ${binRes}.`,
+        };
+      }
       // Step-growth sequence
       const start = randInt(2, 9);
       const baseStep = randInt(2, 5);
@@ -195,6 +253,8 @@ function makeCodeBreakerProcedural(): QuizQuestion {
       };
     },
     (q) => q.id,
+    40,
+    260,
   );
 }
 

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { scaleGameXp, type OxyainGame } from "@/lib/oxyain-data";
 import { generateUnique } from "@/lib/game/random-deck";
 import { useOxyain } from "@/components/providers/OxyainProvider";
+import { useGamePaused } from "@/components/games/GamePauseContext";
 import { soundFX } from "@/lib/game/sound";
 import {
   SFArrowCounterClockwiseIcon,
@@ -18,13 +19,37 @@ const LMT_WINDOW = 3;
 const LMT_STIMULUS_MS = 2000;
 const LMT_FEEDBACK_MS = 1100;
 
+function makeWarmupTriplet(): [string, string, string] {
+  return generateUnique(
+    "lmt-warmup",
+    () => {
+      const pool = LMT_ALPHABET.split("");
+      for (let i = pool.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return [pool[0], pool[1], pool[2]] as [string, string, string];
+    },
+    (triplet) => triplet.join(""),
+    40,
+    260,
+  );
+}
+
 function pickNextLetter(history: string[]): string {
   // Once we have 3 letters in history, ~45% chance to pick one of the last 3
-  if (history.length >= LMT_WINDOW && Math.random() < 0.45) {
+  if (history.length >= LMT_WINDOW) {
     const lastThree = history.slice(-LMT_WINDOW);
-    return lastThree[Math.floor(Math.random() * lastThree.length)];
+    if (Math.random() < 0.45) {
+      return lastThree[Math.floor(Math.random() * lastThree.length)];
+    }
+    const excluded = new Set(lastThree);
+    const nonMatchPool = LMT_ALPHABET.split("").filter((ch) => !excluded.has(ch));
+    return nonMatchPool[Math.floor(Math.random() * nonMatchPool.length)];
   }
-  return LMT_ALPHABET[Math.floor(Math.random() * LMT_ALPHABET.length)];
+  const excluded = new Set(history);
+  const pool = LMT_ALPHABET.split("").filter((ch) => !excluded.has(ch));
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 
 export function LetterMemoryTaskArena({
@@ -37,10 +62,13 @@ export function LetterMemoryTaskArena({
   onExit?: () => void;
 }) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
+  const [warmup] = useState<[string, string, string]>(makeWarmupTriplet);
+  const warmupRef = useRef<[string, string, string]>(warmup);
   const [gameActive, setGameActive] = useState(autoStart);
   const [history, setHistory] = useState<string[]>([]);
   const [currentLetter, setCurrentLetter] = useState<string>(() =>
-    autoStart ? pickNextLetter([]) : "?",
+    autoStart ? warmup[0] : "?",
   );
   const [turnId, setTurnId] = useState(0);
   const [totalQuestions, setTotalQuestions] = useState(0);
@@ -95,7 +123,10 @@ export function LetterMemoryTaskArena({
   useEffect(() => clearAdvanceTimer, [clearAdvanceTimer]);
 
   const advanceTurn = useCallback((nextHistory: string[]) => {
-    const nextLetter = pickNextLetter(nextHistory);
+    const nextLetter =
+      nextHistory.length < LMT_WINDOW
+        ? warmupRef.current[nextHistory.length]
+        : pickNextLetter(nextHistory);
     setIsLocked(false);
     setStageFlash("none");
     setCurrentLetter(nextLetter);
@@ -110,6 +141,7 @@ export function LetterMemoryTaskArena({
 
   const startGame = useCallback(() => {
     clearAdvanceTimer();
+    warmupRef.current = makeWarmupTriplet();
     const empty: string[] = [];
     historyRef.current = empty;
     setHistory(empty);
@@ -154,14 +186,14 @@ export function LetterMemoryTaskArena({
         setStageFlash("correct");
         setFeedback({
           kind: "correct",
-          text: `Correct! (Last 3: ${lastThree.join(", ")})`,
+          text: "Correct!",
         });
         soundFX.playCorrectBoost(nextStreak);
       } else {
         setStageFlash("wrong");
         setFeedback({
           kind: "wrong",
-          text: `Incorrect — Last 3 were: ${lastThree.join(", ")}`,
+          text: "Incorrect — keep tracking!",
         });
         soundFX.playWrongStumble();
       }
@@ -193,7 +225,7 @@ export function LetterMemoryTaskArena({
 
   // 2-second stimulus timeline: auto-advance warm-up letters or mark trial timed out
   useEffect(() => {
-    if (!gameActive || finishedSummary || isLocked) return;
+    if (paused || !gameActive || finishedSummary || isLocked) return;
 
     if (stimulusTimerRef.current !== null) {
       window.clearTimeout(stimulusTimerRef.current);
@@ -212,13 +244,12 @@ export function LetterMemoryTaskArena({
         setIsLocked(true);
         isLockedRef.current = true;
 
-        const lastThree = historyRef.current.slice(-LMT_WINDOW);
         setTotalQuestions((t) => t + 1);
         setStreak(0);
         setStageFlash("wrong");
         setFeedback({
           kind: "wrong",
-          text: `Time's up! — Last 3 were: ${lastThree.join(", ")}`,
+          text: "Time's up!",
         });
         soundFX.playWrongStumble();
 
@@ -240,7 +271,7 @@ export function LetterMemoryTaskArena({
         stimulusTimerRef.current = null;
       }
     };
-  }, [advanceTurn, currentLetter, finishedSummary, gameActive, history.length, isLocked, turnId]);
+  }, [advanceTurn, currentLetter, finishedSummary, gameActive, history.length, isLocked, paused, turnId]);
 
   const handleFinishSession = useCallback(() => {
     if (totalQuestions === 0) return;
@@ -426,7 +457,7 @@ export function LetterMemoryTaskArena({
       {gameActive && (
         <div
           aria-hidden="true"
-          className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ios-elevated-secondary)] mb-3"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--ios-elevated-secondary)] shrink-0"
         >
           {!isLocked && (
             <div
@@ -439,11 +470,11 @@ export function LetterMemoryTaskArena({
 
       {/* Main Letter Stage */}
       <div
-        className={`relative h-[180px] rounded-2xl bg-[var(--ios-elevated-secondary)] border-2 flex flex-col items-center justify-center mb-6 transition-colors duration-200 ${
+        className={`relative flex-1 min-h-[140px] max-h-[200px] w-full rounded-2xl bg-[var(--ios-elevated-secondary)] border-2 flex flex-col items-center justify-center px-3 py-3 transition-colors duration-200 ${
           stageFlash === "correct"
-            ? "border-[#22c55e]"
+            ? "border-[#22c55e] oxyain-pop-soft"
             : stageFlash === "wrong"
-            ? "border-[#ef4444]"
+            ? "border-[#ef4444] oxyain-shake"
             : "border-[var(--ios-glass-border)]"
         }`}
       >
@@ -582,6 +613,8 @@ function generateBackwardSpanSequence(
       return seq;
     },
     (seq) => seq.join(""),
+    40,
+    260,
   );
 }
 
@@ -595,6 +628,7 @@ export function BackwardSpanArena({
   onExit?: () => void;
 }) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
 
   const [mode, setMode] = useState<BackwardSpanMode>("digits");
   const [spanLength, setSpanLength] = useState(3);
@@ -825,7 +859,7 @@ export function BackwardSpanArena({
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage mx-auto w-full max-w-[500px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3.5 sm:p-5 text-center gap-2.5">
+    <div className="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar ios-game-stage mx-auto w-full max-w-[520px] rounded-[24px] bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] p-3 sm:p-5 text-center gap-2 sm:gap-3">
       {/* Header */}
       <header className="shrink-0">
         <p className="text-[0.8125rem] sm:text-[0.875rem] text-[var(--ios-label-secondary)] leading-snug">
@@ -835,11 +869,15 @@ export function BackwardSpanArena({
       </header>
 
       {/* Mode Selector */}
-      <div className="flex gap-2 justify-center shrink-0">
+      <div
+        role="radiogroup"
+        aria-label="Sequence mode"
+        className="grid grid-cols-3 gap-1.5 p-1 rounded-[12px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated-secondary)] shrink-0"
+      >
         {(
           [
-            { id: "digits", label: "Digits (0–9)" },
-            { id: "letters", label: "Letters (A–Z)" },
+            { id: "digits", label: "Digits" },
+            { id: "letters", label: "Letters" },
             { id: "mixed", label: "Mixed" },
           ] as Array<{ id: BackwardSpanMode; label: string }>
         ).map((m) => {
@@ -848,11 +886,13 @@ export function BackwardSpanArena({
             <button
               key={m.id}
               type="button"
+              role="radio"
+              aria-checked={active}
               onClick={() => handleModeSelect(m.id)}
-              className={`flex-1 min-h-[44px] px-1.5 sm:px-2.5 py-2 text-[0.8125rem] font-semibold rounded-lg border transition-all cursor-pointer ${
+              className={`min-h-[40px] sm:min-h-[44px] px-2 rounded-[9px] text-[0.8125rem] font-semibold whitespace-nowrap transition-all cursor-pointer ${
                 active
-                  ? "bg-[var(--ios-accent-tint)] border-[var(--ios-accent)] text-[var(--ios-accent)]"
-                  : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-glass-border)] text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
+                  ? "bg-[#FFA365] text-[#0B0D12] font-bold border-2 border-[var(--ios-label)]"
+                  : "border-2 border-transparent text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)]"
               }`}
             >
               {m.label}
@@ -862,36 +902,36 @@ export function BackwardSpanArena({
       </div>
 
       {/* Stats Bar */}
-      <div className="grid grid-cols-4 gap-2 sm:gap-2.5 rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] p-3 mb-5">
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-2.5 rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] px-2 py-2 sm:p-3 shrink-0">
         <div>
-          <span className="block text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)] mb-0.5">
+          <span className="block text-[0.625rem] sm:text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
             Span
           </span>
-          <strong className="text-[1.15rem] sm:text-[1.2rem] font-bold tabular-nums text-[var(--ios-label)]">
+          <strong className="text-[1rem] sm:text-[1.2rem] font-bold tabular-nums text-[var(--ios-label)]">
             {spanLength}
           </strong>
         </div>
         <div>
-          <span className="block text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)] mb-0.5">
+          <span className="block text-[0.625rem] sm:text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
             Score
           </span>
-          <strong className="text-[1.15rem] sm:text-[1.2rem] font-bold tabular-nums text-[var(--ios-label)]">
+          <strong className="text-[1rem] sm:text-[1.2rem] font-bold tabular-nums text-[var(--ios-label)]">
             {score}
           </strong>
         </div>
         <div>
-          <span className="block text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)] mb-0.5">
+          <span className="block text-[0.625rem] sm:text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
             Lives
           </span>
-          <strong className="text-[1.15rem] sm:text-[1.2rem] font-bold tabular-nums text-[var(--ios-label)]">
+          <strong className="text-[1rem] sm:text-[1.2rem] font-bold tabular-nums text-[var(--ios-label)]">
             {lives}
           </strong>
         </div>
         <div>
-          <span className="block text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)] mb-0.5">
+          <span className="block text-[0.625rem] sm:text-[0.6875rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
             Best
           </span>
-          <strong className="text-[1.15rem] sm:text-[1.2rem] font-bold tabular-nums text-[var(--ios-label)]">
+          <strong className="text-[1rem] sm:text-[1.2rem] font-bold tabular-nums text-[var(--ios-label)]">
             {bestSpan}
           </strong>
         </div>
@@ -899,7 +939,7 @@ export function BackwardSpanArena({
 
       {/* Main Stage */}
       <div
-        className={`relative h-[185px] rounded-2xl bg-[var(--ios-elevated-secondary)] border-2 flex flex-col items-center justify-center mb-5 overflow-hidden transition-colors duration-200 ${
+        className={`relative flex-1 min-h-[124px] sm:min-h-[164px] max-h-[210px] w-full rounded-2xl bg-[var(--ios-elevated-secondary)] border-2 flex flex-col items-center justify-center px-3 py-3 overflow-hidden transition-colors duration-200 ${
           stageFlash === "correct"
             ? "border-[#22c55e]"
             : stageFlash === "wrong"
@@ -914,19 +954,19 @@ export function BackwardSpanArena({
           />
         </div>
 
-        <span className="absolute top-3.5 right-3.5 text-[0.72rem] font-semibold bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] text-[var(--ios-label-secondary)] px-2.5 py-0.5 rounded-full">
+        <span className="absolute top-2.5 right-2.5 text-[0.6875rem] sm:text-[0.75rem] font-semibold bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] text-[var(--ios-label-secondary)] px-2.5 py-0.5 rounded-full">
           {badge}
         </span>
 
         <div
           key={`bs-symbol-${symbolKey}`}
-          className="text-[4.25rem] sm:text-[4.5rem] font-extrabold tracking-[2px] select-none min-h-[82px] flex items-center justify-center text-[var(--ios-label)]"
+          className="text-[clamp(2.5rem,9vw,4.25rem)] leading-none font-extrabold tracking-[2px] select-none min-h-[48px] sm:min-h-[76px] flex items-center justify-center text-[var(--ios-label)]"
         >
           {symbol}
         </div>
 
         <div
-          className={`text-[0.875rem] font-semibold min-h-[22px] px-3 ${
+          className={`text-[0.8125rem] sm:text-[0.875rem] font-semibold leading-snug min-h-[20px] px-2 ${
             status.tone === "good"
               ? "text-[#22c55e]"
               : status.tone === "bad"
@@ -942,14 +982,17 @@ export function BackwardSpanArena({
 
       {/* Answer Input */}
       {(phase === "input" || phase === "feedback") && (
-        <div className="flex gap-2.5 mb-3.5">
+        <div className="w-full min-w-0 shrink-0">
           <input
             ref={inputRef}
             type="text"
+            inputMode={mode === "digits" ? "numeric" : "text"}
+            enterKeyHint="done"
+            autoCapitalize="characters"
             value={answerText}
             onChange={(e) => setAnswerText(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === "Enter" && !paused) {
                 e.preventDefault();
                 checkAnswer();
               }
@@ -960,18 +1003,22 @@ export function BackwardSpanArena({
             spellCheck={false}
             placeholder="Reverse order..."
             aria-label="Reversed sequence input"
-            className="flex-1 min-h-[52px] px-3 sm:px-4 text-[1.125rem] sm:text-[1.25rem] font-bold tracking-[3px] sm:tracking-[6px] text-center uppercase rounded-xl border-2 border-[var(--ios-glass-border)] bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)] outline-none focus:border-[var(--ios-accent)] disabled:opacity-50"
+            className={`w-full min-w-0 min-h-[46px] sm:min-h-[52px] px-3 sm:px-4 text-[1rem] sm:text-[1.2rem] font-bold text-center uppercase rounded-xl border-2 border-[var(--ios-glass-border)] bg-[var(--ios-elevated-secondary)] text-[var(--ios-label)] outline-none focus:border-[var(--ios-accent)] disabled:opacity-50 ${
+              spanLength > 7
+                ? "tracking-[1px] sm:tracking-[3px]"
+                : "tracking-[3px] sm:tracking-[5px]"
+            }`}
           />
         </div>
       )}
 
       {/* Controls */}
-      <div className="flex gap-2.5">
+      <div className="flex flex-wrap gap-2 shrink-0">
         {(phase === "idle" || phase === "gameover") && (
           <button
             type="button"
             onClick={() => startNewGame(mode)}
-            className="oxyain-btn-primary flex-1 min-h-[48px] px-5 text-[0.9375rem] cursor-pointer"
+            className="oxyain-btn-primary flex-1 min-w-[120px] min-h-[44px] sm:min-h-[48px] px-3 sm:px-5 text-[0.875rem] sm:text-[0.9375rem] whitespace-nowrap cursor-pointer"
           >
             {phase === "gameover" ? "Play Again" : "Start Game"}
           </button>
@@ -982,17 +1029,17 @@ export function BackwardSpanArena({
             type="button"
             disabled={phase !== "input"}
             onClick={checkAnswer}
-            className="oxyain-btn-primary flex-1 min-h-[48px] px-5 text-[0.9375rem] cursor-pointer"
+            className="oxyain-btn-primary flex-1 min-w-[120px] min-h-[44px] sm:min-h-[48px] px-3 sm:px-5 text-[0.875rem] sm:text-[0.9375rem] whitespace-nowrap cursor-pointer"
           >
             Check Answer
           </button>
         )}
 
-        {phase !== "idle" && (
+        {phase !== "idle" && phase !== "gameover" && (
           <button
             type="button"
             onClick={() => startNewGame(mode)}
-            className="oxyain-btn-secondary flex-1 min-h-[48px] px-5 text-[0.9375rem] cursor-pointer"
+            className="oxyain-btn-secondary flex-1 min-w-[120px] min-h-[44px] sm:min-h-[48px] px-3 sm:px-5 text-[0.875rem] sm:text-[0.9375rem] whitespace-nowrap cursor-pointer"
           >
             Restart
           </button>
@@ -1002,7 +1049,7 @@ export function BackwardSpanArena({
           <button
             type="button"
             onClick={onExit}
-            className="oxyain-btn-secondary flex-1 min-h-[48px] px-5 text-[0.9375rem] cursor-pointer"
+            className="oxyain-btn-secondary flex-1 min-w-[120px] min-h-[44px] sm:min-h-[48px] px-3 sm:px-5 text-[0.875rem] sm:text-[0.9375rem] whitespace-nowrap cursor-pointer"
           >
             Back to Games
           </button>
@@ -1011,30 +1058,41 @@ export function BackwardSpanArena({
 
       {/* Comparison Box */}
       {comparison && (
-        <div className="mt-3.5 p-3 rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[0.84rem] text-[var(--ios-label-secondary)] leading-relaxed">
-          Shown:{" "}
-          <strong className="text-[var(--ios-label)] tracking-[3px]">
-            {comparison.forward}
-          </strong>
-          <br />
-          Reverse:{" "}
-          <strong className="text-[var(--ios-label)] tracking-[3px]">
-            {comparison.expected}
-          </strong>{" "}
-          &nbsp;|&nbsp; You entered:{" "}
-          <strong className="text-[var(--ios-label)] tracking-[3px]">
-            {comparison.entered}
-          </strong>
+        <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] p-2 sm:p-2.5 shrink-0">
+          <div className="min-w-0">
+            <span className="block text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
+              Shown
+            </span>
+            <strong className="block font-mono text-[0.8125rem] sm:text-[0.9375rem] font-bold tracking-wider break-all text-[var(--ios-label)]">
+              {comparison.forward}
+            </strong>
+          </div>
+          <div className="min-w-0">
+            <span className="block text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
+              Reverse
+            </span>
+            <strong className="block font-mono text-[0.8125rem] sm:text-[0.9375rem] font-bold tracking-wider break-all text-[var(--ios-label)]">
+              {comparison.expected}
+            </strong>
+          </div>
+          <div className="min-w-0">
+            <span className="block text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--ios-label-tertiary)]">
+              Yours
+            </span>
+            <strong className="block font-mono text-[0.8125rem] sm:text-[0.9375rem] font-bold tracking-wider break-all text-[var(--ios-label)]">
+              {comparison.entered}
+            </strong>
+          </div>
         </div>
       )}
 
       {phase === "gameover" && earnedXp > 0 && (
-        <p className="mt-2.5 text-[0.8rem] font-semibold text-[#22c55e]">
+        <p className="text-[0.8rem] font-semibold text-[#22c55e] shrink-0">
           +{earnedXp} XP recorded to your profile
         </p>
       )}
 
-      <p className="mt-4 text-[0.78rem] text-[var(--ios-label-tertiary)]">
+      <p className="hidden sm:block text-[0.75rem] text-[var(--ios-label-tertiary)] shrink-0">
         Tip: Press <strong className="text-[var(--ios-label-secondary)]">Enter</strong> to submit your reversed sequence.
       </p>
     </div>

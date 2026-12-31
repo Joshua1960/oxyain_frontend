@@ -113,14 +113,22 @@ export function ArenaViewportHud({
             <button
               type="button"
               onClick={onToggleMute}
-              aria-label={muted ? "Unmute sound" : "Mute sound"}
-              className="hidden sm:inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/12 hover:bg-white/22 text-white transition-colors cursor-pointer shrink-0"
+              aria-label={muted ? "Unmute game sound" : "Mute game sound"}
+              aria-pressed={!muted}
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] sm:px-3 rounded-full border transition-colors cursor-pointer shrink-0 whitespace-nowrap ${
+                muted
+                  ? "bg-white/10 hover:bg-white/18 border-white/16 text-white/75"
+                  : "bg-[#FFA365]/22 hover:bg-[#FFA365]/32 border-[#FFA365]/55 text-[#FFA365]"
+              }`}
             >
               {muted ? (
-                <SFSpeakerSlashIcon className="w-4 h-4 text-white/70" />
+                <SFSpeakerSlashIcon className="w-4 h-4 shrink-0" />
               ) : (
-                <SFSpeakerWaveIcon className="w-4 h-4" />
+                <SFSpeakerWaveIcon className="w-4 h-4 shrink-0" />
               )}
+              <span className="hidden sm:inline text-[12px] font-semibold">
+                {muted ? "Muted" : "Sound On"}
+              </span>
             </button>
 
             <button
@@ -167,19 +175,6 @@ export function ArenaViewportHud({
         </button>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onToggleMute}
-            aria-label={muted ? "Unmute sound" : "Mute sound"}
-            className="sm:hidden h-11 w-11 inline-flex items-center justify-center rounded-full bg-[#0B1220]/90 border border-white/22 text-white active:scale-90 transition-all cursor-pointer"
-          >
-            {muted ? (
-              <SFSpeakerSlashIcon className="w-4 h-4 text-white/70" />
-            ) : (
-              <SFSpeakerWaveIcon className="w-4 h-4" />
-            )}
-          </button>
-
           <button
             type="button"
             onClick={() => onShiftLane(1)}
@@ -295,6 +290,16 @@ export function ArenaQuestionDock({
                 </button>
               ))}
             </div>
+
+            <p className="hidden md:flex items-center justify-center gap-2 pt-0.5 text-[11px] font-medium text-white/50">
+              <kbd className="rounded border border-white/20 bg-white/8 px-1.5 py-0.5 font-mono text-[10px]">1–4</kbd> Answer
+              <span aria-hidden="true">·</span>
+              <kbd className="rounded border border-white/20 bg-white/8 px-1.5 py-0.5 font-mono text-[10px]">←/→</kbd> Steer
+              <span aria-hidden="true">·</span>
+              <kbd className="rounded border border-white/20 bg-white/8 px-1.5 py-0.5 font-mono text-[10px]">M</kbd> Mute
+              <span aria-hidden="true">·</span>
+              <kbd className="rounded border border-white/20 bg-white/8 px-1.5 py-0.5 font-mono text-[10px]">P</kbd> Pause
+            </p>
           </div>
         )}
       </div>

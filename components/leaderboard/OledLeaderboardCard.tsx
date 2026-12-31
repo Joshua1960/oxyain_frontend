@@ -44,7 +44,7 @@ function CrownBadge() {
     <svg
       aria-hidden="true"
       viewBox="0 0 64 48"
-      className="h-10 w-12 -rotate-[8deg] drop-shadow-[0_6px_12px_rgba(250,204,21,0.35)]"
+      className="h-10 w-12 -rotate-[8deg]"
     >
       <path
         d="M8 38 L4 14 L20 26 L32 8 L44 26 L60 14 L56 38 Z"

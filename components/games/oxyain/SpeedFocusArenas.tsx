@@ -2,8 +2,9 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { scaleGameXp } from "@/lib/oxyain-data";
-import { generateUnique } from "@/lib/game/random-deck";
+import { drawNonRepeatingDeck, generateUnique } from "@/lib/game/random-deck";
 import { useOxyain } from "@/components/providers/OxyainProvider";
+import { useGamePaused } from "@/components/games/GamePauseContext";
 import { soundFX } from "@/lib/game/sound";
 import { triggerHaptic } from "@/lib/pwa/haptics";
 import { SFClockIcon, SFPlayIcon } from "@/components/icons/SFSymbols";
@@ -12,12 +13,12 @@ import {
   HudBar,
   randInt,
   shuffle,
-  type AzTestGamesArenaProps,
+  type OxyainGamesArenaProps,
   type RunPhase,
-} from "./az-shared";
+} from "./oxyain-shared";
 
 /* =========================================================================
-   3. CHIMP MEMORY TEST (AZTest classic sequential mask test)
+   3. CHIMP MEMORY TEST (Oxyain classic sequential mask test)
    ========================================================================= */
 
 function createChimpBoard(count: number): Record<number, number> {
@@ -32,11 +33,14 @@ function createChimpBoard(count: number): Record<number, number> {
       return map;
     },
     (m) => Object.entries(m).sort(([a], [b]) => Number(a) - Number(b)).map(([k, v]) => `${k}:${v}`).join(","),
+    40,
+    260,
   );
 }
 
-export function ChimpTestEngine({ game, autoStart, onExit }: AzTestGamesArenaProps) {
+export function ChimpTestEngine({ game, autoStart, onExit }: OxyainGamesArenaProps) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
   const [phase, setPhase] = useState<RunPhase>(autoStart ? "playing" : "ready");
   const [levelCount, setLevelCount] = useState(4);
   const [bestCount, setBestCount] = useState(0);
@@ -58,10 +62,10 @@ export function ChimpTestEngine({ game, autoStart, onExit }: AzTestGamesArenaPro
   }, []);
 
   useEffect(() => {
-    if (phase !== "playing" || wrongSlot !== null) return;
+    if (paused || phase !== "playing" || wrongSlot !== null) return;
     const id = window.setInterval(() => setElapsedSec((t) => t + 1), 1000);
     return () => window.clearInterval(id);
-  }, [phase, wrongSlot]);
+  }, [paused, phase, wrongSlot]);
 
   const setupRound = useCallback((count: number) => {
     setBoard(createChimpBoard(count));
@@ -244,7 +248,17 @@ export function ChimpTestEngine({ game, autoStart, onExit }: AzTestGamesArenaPro
    4. REACTION SPEED (5 trials, millisecond latency)
    ========================================================================= */
 
-export function ReactionSpeedEngine({ game, autoStart, onExit }: AzTestGamesArenaProps) {
+function buildReactionDelays(): number[] {
+  return shuffle([
+    randInt(1350, 1750),
+    randInt(1800, 2200),
+    randInt(2250, 2700),
+    randInt(2750, 3200),
+    randInt(3250, 3750),
+  ]);
+}
+
+export function ReactionSpeedEngine({ game, autoStart, onExit }: OxyainGamesArenaProps) {
   const { recordGameSession } = useOxyain();
   const TOTAL_TRIALS = 5;
   const [stage, setStage] = useState<"idle" | "waiting" | "go" | "tooEarly" | "result" | "finished">(
@@ -255,10 +269,14 @@ export function ReactionSpeedEngine({ game, autoStart, onExit }: AzTestGamesAren
   const [earnedXp, setEarnedXp] = useState(0);
   const startTsRef = useRef<number>(0);
   const waitTimerRef = useRef<number | null>(null);
+  const delayQueueRef = useRef<number[]>(buildReactionDelays());
 
   const scheduleGo = useCallback(() => {
     if (waitTimerRef.current !== null) window.clearTimeout(waitTimerRef.current);
-    const delay = randInt(1400, 3600);
+    if (delayQueueRef.current.length === 0) {
+      delayQueueRef.current = buildReactionDelays();
+    }
+    const delay = delayQueueRef.current.shift() ?? randInt(1400, 3600);
     waitTimerRef.current = window.setTimeout(() => {
       startTsRef.current = performance.now();
       setStage("go");
@@ -275,6 +293,7 @@ export function ReactionSpeedEngine({ game, autoStart, onExit }: AzTestGamesAren
   }, [autoStart, scheduleGo]);
 
   const startFresh = () => {
+    delayQueueRef.current = buildReactionDelays();
     setTimes([]);
     setLastMs(null);
     setStage("waiting");
@@ -407,29 +426,40 @@ const STROOP_COLORS = [
   { name: "PURPLE", hex: "#A78BFA" },
 ] as const;
 
-function makeStroopTrial(prevSig?: string) {
-  let ink = STROOP_COLORS[randInt(0, STROOP_COLORS.length - 1)];
-  let word = STROOP_COLORS[randInt(0, STROOP_COLORS.length - 1)];
-  for (let i = 0; i < 16; i += 1) {
-    ink = STROOP_COLORS[randInt(0, STROOP_COLORS.length - 1)];
-    word = STROOP_COLORS[randInt(0, STROOP_COLORS.length - 1)];
-    if (word.name !== ink.name && `${word.name}|${ink.name}` !== prevSig) break;
-  }
-  return { word: word.name, inkName: ink.name, inkHex: ink.hex };
+interface StroopTrial {
+  id: string;
+  word: string;
+  inkName: string;
+  inkHex: string;
 }
 
-export function StroopFocusEngine({ game, autoStart, onExit }: AzTestGamesArenaProps) {
+const STROOP_TRIAL_POOL: StroopTrial[] = STROOP_COLORS.flatMap((word) =>
+  STROOP_COLORS.filter((ink) => ink.name !== word.name).map((ink) => ({
+    id: `${word.name}|${ink.name}`,
+    word: word.name,
+    inkName: ink.name,
+    inkHex: ink.hex,
+  })),
+);
+
+function buildStroopDeck(count: number): StroopTrial[] {
+  return drawNonRepeatingDeck("stroop-focus", STROOP_TRIAL_POOL, count);
+}
+
+export function StroopFocusEngine({ game, autoStart, onExit }: OxyainGamesArenaProps) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
   const TOTAL = 12;
   const TIME_PER_ROUND_MS = 3500;
   const [phase, setPhase] = useState<RunPhase>(autoStart ? "playing" : "ready");
+  const [deck, setDeck] = useState<StroopTrial[]>(() => buildStroopDeck(TOTAL));
   const [round, setRound] = useState(0);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [timeLeftMs, setTimeLeftMs] = useState(TIME_PER_ROUND_MS);
-  const [trial, setTrial] = useState(() => makeStroopTrial());
+  const trial = deck[round] ?? STROOP_TRIAL_POOL[0];
 
   const advance = useCallback(
     (ok: boolean) => {
@@ -463,14 +493,13 @@ export function StroopFocusEngine({ game, autoStart, onExit }: AzTestGamesArenaP
       } else {
         setRound((r) => r + 1);
         setTimeLeftMs(TIME_PER_ROUND_MS);
-        setTrial((prev) => makeStroopTrial(`${prev.word}|${prev.inkName}`));
       }
     },
     [bestStreak, correctCount, game.slug, game.xpReward, recordGameSession, round, score, streak],
   );
 
   useEffect(() => {
-    if (phase !== "playing") return;
+    if (paused || phase !== "playing") return;
     const id = window.setInterval(() => {
       setTimeLeftMs((prev) => {
         if (prev <= 100) {
@@ -482,16 +511,29 @@ export function StroopFocusEngine({ game, autoStart, onExit }: AzTestGamesArenaP
       });
     }, 100);
     return () => window.clearInterval(id);
-  }, [phase, round, advance]);
+  }, [paused, phase, round, advance]);
+
+  useEffect(() => {
+    if (paused || phase !== "playing") return;
+    const onKey = (e: KeyboardEvent) => {
+      const idx = ["1", "2", "3", "4", "5"].indexOf(e.key);
+      if (idx !== -1 && STROOP_COLORS[idx]) {
+        e.preventDefault();
+        advance(STROOP_COLORS[idx].name === trial.inkName);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [advance, paused, phase, trial.inkName]);
 
   const start = () => {
+    setDeck(buildStroopDeck(TOTAL));
     setRound(0);
     setScore(0);
     setStreak(0);
     setBestStreak(0);
     setCorrectCount(0);
     setTimeLeftMs(TIME_PER_ROUND_MS);
-    setTrial(makeStroopTrial());
     setPhase("playing");
   };
 
@@ -552,16 +594,19 @@ export function StroopFocusEngine({ game, autoStart, onExit }: AzTestGamesArenaP
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {STROOP_COLORS.map((c) => (
+      <div className="mt-auto md:mt-0 grid grid-cols-2 gap-3">
+        {STROOP_COLORS.map((c, idx) => (
           <button
             key={c.name}
             type="button"
             onClick={() => advance(c.name === trial.inkName)}
-            className="ios-touch min-h-[54px] rounded-2xl border-2 border-white/15 font-display text-[1rem] font-extrabold tracking-wider text-[#0B0D12] transition-transform active:scale-95 cursor-pointer"
+            className="ios-touch min-h-[54px] rounded-2xl border-2 border-white/15 font-display text-[1rem] font-extrabold tracking-wider text-[#0B0D12] transition-transform active:scale-95 cursor-pointer flex items-center justify-center gap-2"
             style={{ backgroundColor: c.hex }}
           >
-            {c.name}
+            <kbd className="hidden md:inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-black/25 bg-black/10 font-mono text-[0.6875rem] font-bold">
+              {idx + 1}
+            </kbd>
+            <span>{c.name}</span>
           </button>
         ))}
       </div>

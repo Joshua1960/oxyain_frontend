@@ -113,6 +113,7 @@ export function DashboardShell({ children, viewportFit = false }: DashboardShell
                 key={href}
                 href={href}
                 title={isCompact ? label : undefined}
+                aria-current={active ? "page" : undefined}
                 className={`ios-touch flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors ${active
                   ? "bg-[var(--ios-elevated-card)] text-[var(--ios-label)] border border-[var(--ios-glass-border)]"
                   : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated)] hover:text-[var(--ios-label)]"
@@ -143,6 +144,7 @@ export function DashboardShell({ children, viewportFit = false }: DashboardShell
                   key={href}
                   href={href}
                   title={isCompact ? label : undefined}
+                  aria-current={active ? "page" : undefined}
                   className={`ios-touch flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2.5 rounded-xl px-2.5 py-2 text-[14px] font-medium transition-colors ${active
                     ? "bg-[var(--ios-elevated-card)] text-[var(--ios-label)] border border-[var(--ios-glass-border)]"
                     : "text-[var(--ios-label-secondary)] hover:bg-[var(--ios-elevated-secondary)]/60 hover:text-[var(--ios-label)]"
@@ -198,29 +200,41 @@ export function DashboardShell({ children, viewportFit = false }: DashboardShell
       }
       className={
         viewportFit
-          ? "h-dvh max-h-dvh overflow-hidden oxyain-gamified-bg text-[var(--ios-label)] flex flex-col lg:flex-row"
-          : "min-h-dvh oxyain-gamified-bg text-[var(--ios-label)] flex flex-col lg:flex-row"
+          ? "h-dvh max-h-dvh overflow-hidden oxyain-gamified-bg text-[var(--ios-label)] flex flex-col md:flex-row"
+          : "min-h-dvh oxyain-gamified-bg text-[var(--ios-label)] flex flex-col md:flex-row"
       }
     >
-      {/* Desktop Split Sidebar (lg and up) */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-[#FFA365] focus:px-4 focus:py-2 focus:text-[14px] focus:font-bold focus:text-[#0B0D12]"
+      >
+        Skip to main content
+      </a>
+
+      {/* Tablet Icon Rail (md) & Desktop Split Sidebar (lg and up) */}
       <aside
         aria-label="Oxyain Application Sidebar"
-        className={`hidden lg:flex flex-col shrink-0 sticky top-0 z-50 h-dvh bg-[var(--ios-bg-sidebar)] border-r border-[var(--ios-separator)] transition-[width] duration-300 ios-spring ${collapsed ? "w-[76px]" : "w-[244px]"
+        className={`hidden md:flex flex-col shrink-0 sticky top-0 z-50 h-dvh bg-[var(--ios-bg-sidebar)] border-r border-[var(--ios-separator)] transition-[width] duration-300 ios-spring ${collapsed ? "w-[76px]" : "w-[76px] lg:w-[244px]"
           }`}
       >
-        {renderSidebarContent(collapsed)}
+        <div className="hidden lg:flex flex-col h-full">
+          {renderSidebarContent(collapsed)}
+        </div>
+        <div className="flex lg:hidden flex-col h-full">
+          {renderSidebarContent(true)}
+        </div>
       </aside>
 
       {/* Main Content Column */}
       <div
         className={
           viewportFit
-            ? "flex-1 min-w-0 min-h-0 flex flex-col pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-2"
-            : "flex-1 min-w-0 flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-10"
+            ? "flex-1 min-w-0 min-h-0 flex flex-col pb-[calc(76px+env(safe-area-inset-bottom))] md:pb-2"
+            : "flex-1 min-w-0 flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-10"
         }
       >
-        {/* Minimal Mobile & Tablet Brand Header (Logo + theme toggle; bottom tab bar handles nav) */}
-        <header className="lg:hidden sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[var(--ios-bg-app)]/82 backdrop-blur-2xl border-b border-[var(--ios-separator)]">
+        {/* Minimal Mobile Brand Header (Logo + theme toggle; bottom tab bar handles nav) */}
+        <header className="md:hidden sticky top-0 z-30 pt-[env(safe-area-inset-top)] bg-[var(--ios-bg-app)]/88 backdrop-blur-md border-b border-[var(--ios-separator)]">
           <div className="mx-auto max-w-[1220px] ios-px-responsive h-14 flex items-center justify-between gap-3">
             <Link
               href="/dashboard"
@@ -315,17 +329,19 @@ export function DashboardShell({ children, viewportFit = false }: DashboardShell
 
         {/* Main View Content */}
         <main
+          id="main-content"
+          tabIndex={-1}
           className={
             viewportFit
-              ? "ios-type-scale flex-1 min-h-0 overflow-hidden mx-auto w-full max-w-[1220px] ios-px-responsive pt-2 pb-1.5 lg:pt-3 lg:pb-2 flex flex-col"
-              : "ios-type-scale flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive pt-5 pb-6 sm:pt-8 sm:pb-8"
+              ? "ios-type-scale flex-1 min-h-0 overflow-hidden mx-auto w-full max-w-[1220px] ios-px-responsive pt-2 pb-1.5 md:pt-3 md:pb-2 flex flex-col outline-none"
+              : "ios-type-scale flex-1 mx-auto w-full max-w-[1220px] ios-px-responsive pt-5 pb-6 sm:pt-8 sm:pb-8 outline-none"
           }
         >
           {children}
         </main>
       </div>
 
-      <IOSTabBar hideAt="lg" />
+      <IOSTabBar hideAt="md" />
     </div>
   );
 }

@@ -43,12 +43,24 @@ function isStandaloneMode(): boolean {
   );
 }
 
+function isIosSafari(): boolean {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent;
+  const isIosDevice =
+    /iPad|iPhone|iPod/.test(ua) ||
+    (window.navigator.platform === "MacIntel" &&
+      window.navigator.maxTouchPoints > 1);
+  const isOtherIosBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  return isIosDevice && !isOtherIosBrowser && /Safari/.test(ua);
+}
+
 export function PwaManager() {
   const pathname = usePathname();
   const { theme } = useOxyain();
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [showInstallSheet, setShowInstallSheet] = useState(false);
+  const [showIosGuide, setShowIosGuide] = useState(false);
 
   // Register Service Worker safely and listen for updates
   useEffect(() => {
@@ -73,7 +85,7 @@ export function PwaManager() {
     }
   }, []);
 
-  // Keep mobile/tablet status bar theme-color synced with active light/dark theme
+  // Keep mobile/tablet status bar theme-color and iOS status bar style synced with theme
   useEffect(() => {
     if (typeof document === "undefined") return;
     const color = theme === "light" ? "#e8e6e1" : "#000000";
@@ -84,6 +96,16 @@ export function PwaManager() {
       document.head.appendChild(meta);
     }
     meta.content = color;
+
+    let appleMeta = document.querySelector<HTMLMetaElement>(
+      'meta[name="apple-mobile-web-app-status-bar-style"]',
+    );
+    if (!appleMeta) {
+      appleMeta = document.createElement("meta");
+      appleMeta.name = "apple-mobile-web-app-status-bar-style";
+      document.head.appendChild(appleMeta);
+    }
+    appleMeta.content = theme === "light" ? "default" : "black-translucent";
   }, [theme]);
 
   // Screen Wake Lock during active games so phones/tablets don't dim mid-round
@@ -131,10 +153,16 @@ export function PwaManager() {
     };
   }, [pathname]);
 
-  // Capture Android/Desktop install prompt once only per device/browser
+  // Capture Android/Desktop install prompt or show once-only iOS Safari install guide
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (isStandaloneMode() || hasSeenInstallPrompt()) return;
+
+    if (isIosSafari()) {
+      markInstallPromptSeen();
+      queueMicrotask(() => setShowIosGuide(true));
+      return;
+    }
 
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -154,6 +182,7 @@ export function PwaManager() {
     triggerHaptic("light");
     markInstallPromptSeen();
     setShowInstallSheet(false);
+    setShowIosGuide(false);
     setDeferredPrompt(null);
   };
 
@@ -173,6 +202,45 @@ export function PwaManager() {
     }
   };
 
+  if (showIosGuide) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="false"
+        aria-label="Add OXYAIN to Home Screen"
+        className="fixed inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom))] md:bottom-6 z-50 flex justify-center pl-[max(8vw,env(safe-area-inset-left))] pr-[max(8vw,env(safe-area-inset-right))] md:px-5 pointer-events-none animate-[oxyain-pop-in_240ms_cubic-bezier(0.22,1,0.36,1)]"
+      >
+        <div className="pointer-events-auto w-full max-w-[420px] rounded-[24px] bg-[#121214]/95 backdrop-blur-md border border-white/[0.14] p-4 flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[15px] font-bold text-white leading-tight">
+                Install OXYAIN
+              </p>
+              <p className="mt-1 text-[13px] text-white/75 leading-snug">
+                Tap Share, then Add to Home Screen for full-screen play.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={dismissPrompt}
+              aria-label="Dismiss install guide"
+              className="h-9 w-9 shrink-0 rounded-full bg-white/[0.08] text-white/70 hover:text-white inline-flex items-center justify-center cursor-pointer"
+            >
+              <SFXMarkIcon className="w-4 h-4" />
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={dismissPrompt}
+            className="oxyain-btn-primary ios-touch w-full min-h-[44px] text-[14px] cursor-pointer"
+          >
+            Got it
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (!showInstallSheet || !deferredPrompt) return null;
 
   return (
@@ -180,9 +248,9 @@ export function PwaManager() {
       role="dialog"
       aria-modal="false"
       aria-label="Install OXYAIN app"
-      className="fixed inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom))] lg:bottom-6 z-50 flex justify-center px-[max(8vw,env(safe-area-inset-left))] lg:px-5 pointer-events-none animate-[oxyain-pop-in_240ms_cubic-bezier(0.22,1,0.36,1)]"
+      className="fixed inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom))] md:bottom-6 z-50 flex justify-center pl-[max(8vw,env(safe-area-inset-left))] pr-[max(8vw,env(safe-area-inset-right))] md:px-5 pointer-events-none animate-[oxyain-pop-in_240ms_cubic-bezier(0.22,1,0.36,1)]"
     >
-      <div className="pointer-events-auto w-full max-w-[420px] rounded-[24px] bg-[#121214]/95 backdrop-blur-2xl border border-white/[0.14] p-4 flex flex-col gap-3">
+      <div className="pointer-events-auto w-full max-w-[420px] rounded-[24px] bg-[#121214]/95 backdrop-blur-md border border-white/[0.14] p-4 flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[15px] font-bold text-white leading-tight">

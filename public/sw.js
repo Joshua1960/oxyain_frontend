@@ -1,10 +1,16 @@
-const STATIC_CACHE = "oxyain-pwa-v3";
+const STATIC_CACHE = "oxyain-pwa-v4";
 const PAGE_CACHE = "oxyain-pages-v1";
 const MODEL_CACHE = "oxyain-models-v1";
 const ACTIVE_CACHES = [STATIC_CACHE, PAGE_CACHE, MODEL_CACHE];
 
 const OFFLINE_URL = "/offline";
-const PRECACHE_URLS = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon.svg"];
+const PRECACHE_URLS = [
+  OFFLINE_URL,
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/apple-touch-icon.png",
+  "/icons/icon.svg",
+];
 
 const MAX_STATIC_ENTRIES = 60;
 const MAX_PAGE_ENTRIES = 25;
@@ -54,6 +60,12 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -62,13 +74,16 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
+  const isCacheable = (res) =>
+    res && res.ok && (res.type === "basic" || res.type === "cors");
+
   // Network-first for HTML navigations with navigation preload + bounded cache + offline fallback
   if (request.mode === "navigate") {
     event.respondWith(
       Promise.resolve(event.preloadResponse)
         .then((preload) => preload || fetch(request))
         .then((response) => {
-          if (response.ok) {
+          if (isCacheable(response)) {
             const copy = response.clone();
             caches.open(PAGE_CACHE).then(async (cache) => {
               await cache.put(request, copy);
@@ -93,7 +108,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(request);
         const networkFetch = fetch(request)
           .then(async (response) => {
-            if (response.ok) {
+            if (isCacheable(response)) {
               await cache.put(request, response.clone());
               await trimCache(MODEL_CACHE, MAX_MODEL_ENTRIES);
             }
@@ -119,7 +134,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await cache.match(request);
         const networkFetch = fetch(request)
           .then(async (response) => {
-            if (response.ok) {
+            if (isCacheable(response)) {
               await cache.put(request, response.clone());
               await trimCache(STATIC_CACHE, MAX_STATIC_ENTRIES);
             }

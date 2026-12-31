@@ -174,7 +174,7 @@ export function Landing3DBackground() {
       const getPixelRatio = () =>
         window.innerWidth < 768
           ? 1
-          : Math.min(window.devicePixelRatio || 1, 1.75);
+          : Math.min(window.devicePixelRatio || 1, 1.35);
 
       let layout = computeLayout(window.innerWidth, window.innerHeight);
 
@@ -213,7 +213,7 @@ export function Landing3DBackground() {
       scene.add(warmPoint);
 
       // Ambient floating dust particles enveloping all 5 tightly-spaced scenes
-      const dustCount = isMobile ? 340 : 620;
+      const dustCount = isMobile ? 160 : 300;
       const dustGeo = new THREE.BufferGeometry();
       const dustPos = new Float32Array(dustCount * 3);
       for (let i = 0; i < dustCount; i += 1) {
@@ -260,10 +260,10 @@ export function Landing3DBackground() {
         emissive: 0xffa365,
         emissiveIntensity: 1.5,
       });
-      const glassMat = new THREE.MeshPhysicalMaterial({
+      const glassMat = new THREE.MeshStandardMaterial({
         color: 0x1a1a1d,
-        metalness: 0.1,
-        roughness: 0.12,
+        metalness: 0.25,
+        roughness: 0.16,
         transparent: true,
         opacity: 0.62,
       });
@@ -880,9 +880,9 @@ export function Landing3DBackground() {
     };
 
     if (typeof window.requestIdleCallback === "function") {
-      idleHandle = window.requestIdleCallback(initScene, { timeout: 200 });
+      idleHandle = window.requestIdleCallback(initScene, { timeout: 600 });
     } else {
-      timeoutHandle = window.setTimeout(initScene, 90);
+      timeoutHandle = window.setTimeout(initScene, 180);
     }
 
     return () => {

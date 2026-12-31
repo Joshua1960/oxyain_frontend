@@ -5,11 +5,14 @@ import { scaleGameXp, type OxyainGame } from "@/lib/oxyain-data";
 import { generateUnique } from "@/lib/game/random-deck";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { soundFX } from "@/lib/game/sound";
+import { useGamePaused } from "@/components/games/GamePauseContext";
 import { triggerHaptic } from "@/lib/pwa/haptics";
 import {
+  SFCheckSealIcon,
   SFClockIcon,
   SFFlameIcon,
   SFPlayIcon,
+  SFXMarkIcon,
 } from "@/components/icons/SFSymbols";
 import {
   FinishCard,
@@ -139,6 +142,8 @@ function generateAnalogyPuzzle(tier: Tier, lastFamily?: number): AnalogyPuzzle &
       };
     },
     (p) => `${p.a}:${p.b}::${p.c}:${p.answer}`,
+    40,
+    260,
   );
 }
 
@@ -152,6 +157,7 @@ export function NumberAnalogiesArena({
   onExit?: () => void;
 }) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
   const [tier, setTier] = useState<Tier>("medium");
   const meta = TIER_META[tier];
   const [phase, setPhase] = useState<RunPhase>(autoStart ? "playing" : "ready");
@@ -189,7 +195,7 @@ export function NumberAnalogiesArena({
 
   const resolveChoice = useCallback(
     (choice: number) => {
-      if (selected !== null) return;
+      if (selected !== null || paused) return;
       setSelected(choice);
       const ok = choice === puzzle.answer;
       const nextStreak = ok ? streak + 1 : 0;
@@ -237,18 +243,31 @@ export function NumberAnalogiesArena({
         }
       }, 1000);
     },
-    [bestStreak, correctCount, game.slug, game.xpReward, meta.multiplier, meta.seconds, puzzle.answer, puzzle.family, recordGameSession, round, score, selected, streak, tier, timeLeft],
+    [bestStreak, correctCount, game.slug, game.xpReward, meta.multiplier, meta.seconds, paused, puzzle.answer, puzzle.family, recordGameSession, round, score, selected, streak, tier, timeLeft],
   );
 
   useEffect(() => {
-    if (phase !== "playing" || selected !== null) return;
+    if (paused || phase !== "playing" || selected !== null) return;
     if (timeLeft <= 0) {
       queueMicrotask(() => resolveChoice(-999999));
       return;
     }
     const id = window.setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [phase, resolveChoice, selected, timeLeft]);
+  }, [paused, phase, resolveChoice, selected, timeLeft]);
+
+  useEffect(() => {
+    if (paused || phase !== "playing" || selected !== null) return;
+    const onKey = (e: KeyboardEvent) => {
+      const idx = ["1", "2", "3", "4"].indexOf(e.key);
+      if (idx !== -1 && puzzle.options[idx] !== undefined) {
+        e.preventDefault();
+        resolveChoice(puzzle.options[idx]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [paused, phase, puzzle.options, resolveChoice, selected]);
 
   if (phase === "ready") {
     return (
@@ -327,19 +346,24 @@ export function NumberAnalogiesArena({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
-        {puzzle.options.map((opt) => {
+      <div className="mt-auto md:mt-0 grid grid-cols-2 gap-2.5">
+        {puzzle.options.map((opt, optIdx) => {
           const isPicked = selected === opt;
           const isRight = opt === puzzle.answer;
           let tone = "bg-[var(--ios-elevated-secondary)] border-[var(--ios-glass-border)] text-[var(--ios-label)] hover:border-[var(--ios-accent)]";
           if (selected !== null) {
-            if (isRight) tone = "bg-[var(--ios-green)]/20 border-[var(--ios-green)] text-[var(--ios-green)]";
-            else if (isPicked) tone = "bg-[var(--ios-red)]/20 border-[var(--ios-red)] text-[var(--ios-red)]";
+            if (isRight) tone = "bg-[var(--ios-green)]/20 border-[var(--ios-green)] text-[var(--ios-green)] oxyain-pop-soft";
+            else if (isPicked) tone = "bg-[var(--ios-red)]/20 border-[var(--ios-red)] text-[var(--ios-red)] oxyain-shake";
             else tone = "bg-[var(--ios-elevated-secondary)]/50 border-[var(--ios-glass-border)] text-[var(--ios-label-tertiary)]";
           }
           return (
-            <button key={opt} type="button" disabled={selected !== null} onClick={() => resolveChoice(opt)} className={`min-h-[52px] rounded-2xl border font-mono text-[1.125rem] font-bold tabular-nums transition-all ios-spring active:scale-[0.97] cursor-pointer ${tone}`}>
-              {opt}
+            <button key={opt} type="button" disabled={selected !== null} onClick={() => resolveChoice(opt)} className={`min-h-[52px] rounded-2xl border font-mono text-[1.125rem] font-bold tabular-nums transition-all ios-spring active:scale-[0.97] cursor-pointer flex items-center justify-center gap-2 ${tone}`}>
+              <kbd className="hidden md:inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-current/25 text-[0.6875rem] font-semibold opacity-65">
+                {optIdx + 1}
+              </kbd>
+              <span>{opt}</span>
+              {selected !== null && isRight && <SFCheckSealIcon className="w-4 h-4 shrink-0" />}
+              {selected !== null && isPicked && !isRight && <SFXMarkIcon className="w-4 h-4 shrink-0" />}
             </button>
           );
         })}
@@ -347,6 +371,7 @@ export function NumberAnalogiesArena({
 
       {selected !== null && (
         <p className="rounded-xl bg-[var(--ios-elevated-secondary)]/70 px-3.5 py-2 text-center text-[0.8125rem] font-medium text-[var(--ios-label-secondary)] shrink-0">
+          {selected === -999999 ? "Time's up! " : ""}
           {puzzle.rule}
         </p>
       )}
@@ -363,14 +388,16 @@ interface OddPuzzle {
   rule: string;
 }
 
-const PRIMES = [7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59];
-const SQUARES = [4, 9, 16, 25, 36, 49, 64, 81, 100, 121];
-const CUBES = [8, 27, 64, 125, 216];
-const POWERS_OF_2 = [4, 8, 16, 32, 64, 128];
+const PRIMES = [7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73];
+const SQUARES = [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169];
+const CUBES = [8, 27, 64, 125, 216, 343, 512, 729];
+const POWERS_OF_2 = [2, 4, 8, 16, 32, 64, 128, 256, 512];
+const PALINDROMES = [11, 22, 33, 44, 55, 66, 77, 88, 99, 101, 111, 121, 131, 141, 151, 202, 212];
+const TRIANGULAR = [3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91];
 
 function generateOddPuzzle(tier: Tier, lastFamily?: number): OddPuzzle & { family: number } {
   const pool =
-    tier === "easy" ? [2, 5] : tier === "medium" ? [1, 2, 4, 5] : [0, 1, 2, 3, 4];
+    tier === "easy" ? [2, 5, 6] : tier === "medium" ? [1, 2, 4, 5, 6, 7] : [0, 1, 2, 3, 4, 6, 7];
 
   return generateUnique(
     `odd-one-out-${tier}`,
@@ -381,12 +408,12 @@ function generateOddPuzzle(tier: Tier, lastFamily?: number): OddPuzzle & { famil
       }
       if (family === 0) {
         const three = shuffle(PRIMES).slice(0, 3);
-        const comp = shuffle([15, 21, 25, 27, 33, 35, 39, 45, 49, 51, 55, 57])[0];
+        const comp = shuffle([15, 21, 25, 27, 33, 35, 39, 45, 49, 51, 55, 57, 63, 65, 69, 75])[0];
         return { family, items: shuffle([...three, comp]), answer: comp, rule: `${comp} is composite; the other three are prime numbers.` };
       }
       if (family === 1) {
         const three = shuffle(SQUARES).slice(0, 3);
-        const outlier = shuffle([14, 18, 28, 32, 42, 50, 60, 72, 90, 110])[0];
+        const outlier = shuffle([14, 18, 28, 32, 42, 50, 60, 72, 90, 110, 130, 150])[0];
         return { family, items: shuffle([...three, outlier]), answer: outlier, rule: `${outlier} is not a perfect square; the other three are.` };
       }
       if (family === 2) {
@@ -397,19 +424,31 @@ function generateOddPuzzle(tier: Tier, lastFamily?: number): OddPuzzle & { famil
       }
       if (family === 3) {
         const three = shuffle(CUBES).slice(0, 3);
-        const outlier = shuffle([12, 24, 36, 54, 96, 108, 150])[0];
+        const outlier = shuffle([12, 24, 36, 54, 96, 108, 150, 250, 300, 400])[0];
         return { family, items: shuffle([...three, outlier]), answer: outlier, rule: `${outlier} is not a perfect cube; the other three are.` };
       }
       if (family === 4) {
         const three = shuffle(POWERS_OF_2).slice(0, 3);
-        const outlier = shuffle([6, 12, 24, 48, 96, 100])[0];
+        const outlier = shuffle([6, 12, 24, 48, 96, 100, 150, 192, 300])[0];
         return { family, items: shuffle([...three, outlier]), answer: outlier, rule: `${outlier} is not a power of 2; the other three are.` };
       }
-      const evens = shuffle([12, 18, 24, 30, 36, 42, 48, 54, 66, 72]).slice(0, 3);
-      const odd = shuffle([15, 21, 27, 33, 39, 45, 51, 57])[0];
+      if (family === 6) {
+        const three = shuffle(PALINDROMES).slice(0, 3);
+        const outlier = shuffle([12, 23, 34, 45, 56, 67, 78, 89, 102, 113, 124, 135, 146, 213])[0];
+        return { family, items: shuffle([...three, outlier]), answer: outlier, rule: `${outlier} is not a palindrome; the other three read the same forwards and backwards.` };
+      }
+      if (family === 7) {
+        const three = shuffle(TRIANGULAR).slice(0, 3);
+        const outlier = shuffle([5, 8, 12, 18, 25, 32, 40, 50, 60, 72, 85])[0];
+        return { family, items: shuffle([...three, outlier]), answer: outlier, rule: `${outlier} is not a triangular number; the other three are.` };
+      }
+      const evens = shuffle([12, 18, 24, 30, 36, 42, 48, 54, 66, 72, 78, 84]).slice(0, 3);
+      const odd = shuffle([15, 21, 27, 33, 39, 45, 51, 57, 63, 69])[0];
       return { family, items: shuffle([...evens, odd]), answer: odd, rule: `${odd} is odd; the other three are even multiples of 6.` };
     },
     (p) => [...p.items].sort((a, b) => a - b).join("-"),
+    40,
+    260,
   );
 }
 
@@ -423,6 +462,7 @@ export function OddOneOutArena({
   onExit?: () => void;
 }) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
   const [tier, setTier] = useState<Tier>("medium");
   const meta = TIER_META[tier];
   const [phase, setPhase] = useState<RunPhase>(autoStart ? "playing" : "ready");
@@ -460,7 +500,7 @@ export function OddOneOutArena({
 
   const resolveChoice = useCallback(
     (choice: number) => {
-      if (selected !== null) return;
+      if (selected !== null || paused) return;
       setSelected(choice);
       const ok = choice === puzzle.answer;
       const nextStreak = ok ? streak + 1 : 0;
@@ -508,18 +548,31 @@ export function OddOneOutArena({
         }
       }, 1050);
     },
-    [bestStreak, correctCount, game.slug, game.xpReward, meta.multiplier, meta.seconds, puzzle.answer, puzzle.family, recordGameSession, round, score, selected, streak, tier, timeLeft],
+    [bestStreak, correctCount, game.slug, game.xpReward, meta.multiplier, meta.seconds, paused, puzzle.answer, puzzle.family, recordGameSession, round, score, selected, streak, tier, timeLeft],
   );
 
   useEffect(() => {
-    if (phase !== "playing" || selected !== null) return;
+    if (paused || phase !== "playing" || selected !== null) return;
     if (timeLeft <= 0) {
       queueMicrotask(() => resolveChoice(-999999));
       return;
     }
     const id = window.setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [phase, resolveChoice, selected, timeLeft]);
+  }, [paused, phase, resolveChoice, selected, timeLeft]);
+
+  useEffect(() => {
+    if (paused || phase !== "playing" || selected !== null) return;
+    const onKey = (e: KeyboardEvent) => {
+      const idx = ["1", "2", "3", "4"].indexOf(e.key);
+      if (idx !== -1 && puzzle.items[idx] !== undefined) {
+        e.preventDefault();
+        resolveChoice(puzzle.items[idx]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [paused, phase, puzzle.items, resolveChoice, selected]);
 
   if (phase === "ready") {
     return (
@@ -585,19 +638,24 @@ export function OddOneOutArena({
 
       <p className="text-center text-[0.9375rem] font-semibold text-[var(--ios-label)]">Which number does not belong?</p>
 
-      <div className="grid grid-cols-2 gap-3 max-w-md w-full mx-auto">
-        {puzzle.items.map((opt) => {
+      <div className="mt-auto md:mt-0 grid grid-cols-2 gap-3 max-w-md w-full mx-auto">
+        {puzzle.items.map((opt, optIdx) => {
           const isPicked = selected === opt;
           const isRight = opt === puzzle.answer;
           let tone = "bg-[var(--ios-elevated-secondary)] border-[var(--ios-glass-border)] text-[var(--ios-label)] hover:border-[var(--ios-accent)]";
           if (selected !== null) {
-            if (isRight) tone = "bg-[var(--ios-green)]/20 border-[var(--ios-green)] text-[var(--ios-green)]";
-            else if (isPicked) tone = "bg-[var(--ios-red)]/20 border-[var(--ios-red)] text-[var(--ios-red)]";
+            if (isRight) tone = "bg-[var(--ios-green)]/20 border-[var(--ios-green)] text-[var(--ios-green)] oxyain-pop-soft";
+            else if (isPicked) tone = "bg-[var(--ios-red)]/20 border-[var(--ios-red)] text-[var(--ios-red)] oxyain-shake";
             else tone = "bg-[var(--ios-elevated-secondary)]/50 border-[var(--ios-glass-border)] text-[var(--ios-label-tertiary)]";
           }
           return (
-            <button key={opt} type="button" disabled={selected !== null} onClick={() => resolveChoice(opt)} className={`min-h-[64px] rounded-2xl border font-mono text-[1.5rem] font-extrabold tabular-nums transition-all ios-spring active:scale-[0.97] cursor-pointer ${tone}`}>
-              {opt}
+            <button key={opt} type="button" disabled={selected !== null} onClick={() => resolveChoice(opt)} className={`min-h-[64px] rounded-2xl border font-mono text-[1.5rem] font-extrabold tabular-nums transition-all ios-spring active:scale-[0.97] cursor-pointer flex items-center justify-center gap-2 ${tone}`}>
+              <kbd className="hidden md:inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-current/25 text-[0.6875rem] font-semibold opacity-65">
+                {optIdx + 1}
+              </kbd>
+              <span>{opt}</span>
+              {selected !== null && isRight && <SFCheckSealIcon className="w-4 h-4 shrink-0" />}
+              {selected !== null && isPicked && !isRight && <SFXMarkIcon className="w-4 h-4 shrink-0" />}
             </button>
           );
         })}
@@ -605,6 +663,7 @@ export function OddOneOutArena({
 
       {selected !== null && (
         <p className="rounded-xl bg-[var(--ios-elevated-secondary)]/70 px-3.5 py-2 text-center text-[0.8125rem] font-medium text-[var(--ios-label-secondary)] shrink-0">
+          {selected === -999999 ? "Time's up! " : ""}
           {puzzle.rule}
         </p>
       )}

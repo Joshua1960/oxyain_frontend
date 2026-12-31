@@ -2,7 +2,7 @@
 
 import React from "react";
 import dynamic from "next/dynamic";
-import type { AzTestGamesArenaProps } from "./aztest/az-shared";
+import type { OxyainGamesArenaProps } from "./oxyain/oxyain-shared";
 
 function ArenaFallback() {
   return (
@@ -15,27 +15,27 @@ function ArenaFallback() {
 }
 
 const ChimpTestEngine = dynamic(
-  () => import("./aztest/SpeedFocusArenas").then((m) => m.ChimpTestEngine),
+  () => import("./oxyain/SpeedFocusArenas").then((m) => m.ChimpTestEngine),
   { ssr: false, loading: ArenaFallback },
 );
 const ReactionSpeedEngine = dynamic(
-  () => import("./aztest/SpeedFocusArenas").then((m) => m.ReactionSpeedEngine),
+  () => import("./oxyain/SpeedFocusArenas").then((m) => m.ReactionSpeedEngine),
   { ssr: false, loading: ArenaFallback },
 );
 const StroopFocusEngine = dynamic(
-  () => import("./aztest/SpeedFocusArenas").then((m) => m.StroopFocusEngine),
+  () => import("./oxyain/SpeedFocusArenas").then((m) => m.StroopFocusEngine),
   { ssr: false, loading: ArenaFallback },
 );
 const VerbalAnalogiesEngine = dynamic(
-  () => import("./aztest/SubjectAptitudeArenas").then((m) => m.VerbalAnalogiesEngine),
+  () => import("./oxyain/SubjectAptitudeArenas").then((m) => m.VerbalAnalogiesEngine),
   { ssr: false, loading: ArenaFallback },
 );
 const MechanicalAptitudeEngine = dynamic(
-  () => import("./aztest/SubjectAptitudeArenas").then((m) => m.MechanicalAptitudeEngine),
+  () => import("./oxyain/SubjectAptitudeArenas").then((m) => m.MechanicalAptitudeEngine),
   { ssr: false, loading: ArenaFallback },
 );
 
-export function AzTestGamesArena({ game, autoStart = false, onExit }: AzTestGamesArenaProps) {
+export function OxyainGamesArena({ game, autoStart = false, onExit }: OxyainGamesArenaProps) {
   switch (game.engineType) {
     case "chimp-test":
       return <ChimpTestEngine game={game} autoStart={autoStart} onExit={onExit} />;

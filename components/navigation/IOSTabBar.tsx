@@ -28,7 +28,7 @@ export function IOSTabBar({ hideAt = "lg" }: { hideAt?: "md" | "lg" }) {
   return (
     <nav
       aria-label="Primary Bottom Navigation"
-      className={`${hideClass} fixed inset-x-0 bottom-0 z-40 pointer-events-none px-[max(8vw,env(safe-area-inset-left))] pb-[calc(10px+env(safe-area-inset-bottom))]`}
+      className={`${hideClass} fixed inset-x-0 bottom-0 z-40 pointer-events-none pl-[max(8vw,env(safe-area-inset-left))] pr-[max(8vw,env(safe-area-inset-right))] pb-[calc(10px+env(safe-area-inset-bottom))]`}
     >
       <div className="pointer-events-auto mx-auto max-w-[440px] md:max-w-[540px] ios-tab-bar rounded-[26px] px-1.5 py-1.5 flex items-center justify-around gap-0.5">
         {TAB_ITEMS.map(({ href, label, Icon }) => {

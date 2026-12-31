@@ -6,9 +6,14 @@ import { useRouter } from "next/navigation";
 import type { OxyainGame } from "@/lib/oxyain-data";
 import { getLogicMemoryInstructions } from "@/lib/game/instructions";
 import { PlayableGameArena } from "@/components/games/PlayableGameArena";
+import { GamePauseProvider } from "@/components/games/GamePauseContext";
+import { soundFX } from "@/lib/game/sound";
 import {
   SFInfoCircleIcon,
+  SFPauseIcon,
   SFPlayIcon,
+  SFSpeakerSlashIcon,
+  SFSpeakerWaveIcon,
   SFXMarkIcon,
 } from "@/components/icons/SFSymbols";
 
@@ -30,16 +35,65 @@ export function LogicMemoryGameFlow({
   const router = useRouter();
   const [showRules, setShowRules] = useState(true);
   const [hasStarted, setHasStarted] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [muted, setMuted] = useState<boolean>(() => soundFX.isMuted());
   const spec = getLogicMemoryInstructions(game.slug);
+
+  useEffect(() => {
+    queueMicrotask(() => setMuted(soundFX.isMuted()));
+    return soundFX.subscribeMute((nextMuted) => setMuted(nextMuted));
+  }, []);
+
+  const handleToggleMute = useCallback(() => {
+    const next = !soundFX.isMuted();
+    soundFX.setMuted(next);
+    setMuted(next);
+  }, []);
 
   const handleStartOrClose = useCallback(() => {
     setHasStarted(true);
     setShowRules(false);
+    setPaused(false);
   }, []);
 
   const handleArenaExit = useCallback(() => {
     router.push(backHref);
   }, [backHref, router]);
+
+  // Auto-pause when tab/app goes to background (mobile calls or notifications)
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden && hasStarted && !showRules) {
+        setPaused(true);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [hasStarted, showRules]);
+
+  // Quick P (pause) and M (mute) keyboard shortcuts outside text inputs
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inField =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable);
+      if (inField) return;
+
+      const key = e.key.toLowerCase();
+      if (key === "m") {
+        handleToggleMute();
+      } else if (key === "p" && hasStarted && !showRules) {
+        e.preventDefault();
+        soundFX.playSoftTick();
+        setPaused((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleToggleMute, hasStarted, showRules]);
 
   useEffect(() => {
     if (!showRules) return;
@@ -76,24 +130,64 @@ export function LogicMemoryGameFlow({
             {game.title}
           </h1>
 
-          <button
-            type="button"
-            onClick={() => setShowRules(true)}
-            className="ios-touch min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 text-[0.8125rem] font-semibold text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] whitespace-nowrap transition-colors cursor-pointer"
-          >
-            <SFInfoCircleIcon className="w-4 h-4 text-[var(--ios-accent)] shrink-0" />
-            <span className="hidden xs:inline">Rules</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleMute}
+              aria-label={muted ? "Unmute game sound" : "Mute game sound"}
+              aria-pressed={!muted}
+              className={`ios-touch min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                muted
+                  ? "bg-[var(--ios-elevated)] border-[var(--ios-glass-border)] text-[var(--ios-label-tertiary)]"
+                  : "bg-[#FFA365]/18 border-[#FFA365]/50 text-[#FFA365]"
+              }`}
+            >
+              {muted ? (
+                <SFSpeakerSlashIcon className="w-4 h-4 shrink-0" />
+              ) : (
+                <SFSpeakerWaveIcon className="w-4 h-4 shrink-0" />
+              )}
+            </button>
+
+            {hasStarted && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playSoftTick();
+                  setPaused(true);
+                }}
+                aria-label="Pause game"
+                className="ios-touch min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] text-[var(--ios-label)] hover:border-[var(--ios-accent)]/60 transition-colors cursor-pointer"
+              >
+                <SFPauseIcon className="w-4 h-4 shrink-0" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setPaused(true);
+                setShowRules(true);
+              }}
+              aria-label="Show game rules"
+              className="ios-touch min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3 text-[0.8125rem] font-semibold text-[var(--ios-label-secondary)] hover:text-[var(--ios-label)] whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <SFInfoCircleIcon className="w-4 h-4 text-[var(--ios-accent)] shrink-0" />
+              <span className="hidden sm:inline">Rules</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {hasStarted ? (
-            <PlayableGameArena
-              game={game}
-              autoStart
-              onExit={handleArenaExit}
-              exitHref={backHref}
-            />
+            <GamePauseProvider paused={paused || showRules}>
+              <PlayableGameArena
+                game={game}
+                autoStart
+                onExit={handleArenaExit}
+                exitHref={backHref}
+              />
+            </GamePauseProvider>
           ) : (
             <div
               aria-hidden="true"
@@ -103,13 +197,85 @@ export function LogicMemoryGameFlow({
         </div>
       </div>
 
+      {/* Pause Overlay (keeps timed games safe during calls/interruptions) */}
+      {paused && !showRules && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="game-paused-title"
+          className="fixed inset-0 md:left-[76px] lg:left-[var(--oxyain-sidebar-w,244px)] z-40 flex items-center justify-center px-[8vw] py-4 bg-black/65 backdrop-blur-md animate-[oxyain-fade_160ms_ease-out]"
+        >
+          <div className="w-full max-w-[360px] rounded-[26px] bg-[var(--ios-bg-secondary)] border border-[var(--ios-glass-border)] p-6 text-center space-y-4">
+            <div>
+              <p className="text-[0.75rem] font-bold uppercase tracking-[0.14em] text-[#FFA365]">
+                Paused
+              </p>
+              <h2
+                id="game-paused-title"
+                className="mt-1 font-display text-[1.5rem] font-semibold tracking-tight text-[var(--ios-label)]"
+              >
+                {game.title}
+              </h2>
+              <p className="mt-1 text-[0.875rem] text-[var(--ios-label-secondary)]">
+                Timers are paused while you step away.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playSoftTick();
+                  setPaused(false);
+                }}
+                className="oxyain-btn-primary ios-touch w-full min-h-[48px] text-[0.9375rem] cursor-pointer"
+              >
+                <SFPlayIcon className="w-4 h-4 shrink-0" />
+                <span>Resume Game</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleMute}
+                aria-pressed={!muted}
+                className="oxyain-btn-secondary ios-touch w-full min-h-[44px] text-[0.875rem] cursor-pointer"
+              >
+                {muted ? (
+                  <SFSpeakerSlashIcon className="w-4 h-4 shrink-0" />
+                ) : (
+                  <SFSpeakerWaveIcon className="w-4 h-4 text-[#FFA365] shrink-0" />
+                )}
+                <span>{muted ? "Sound Off" : "Sound On"}</span>
+              </button>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowRules(true)}
+                  className="oxyain-btn-secondary ios-touch min-h-[44px] px-3 text-[0.875rem] cursor-pointer"
+                >
+                  Rules
+                </button>
+                <button
+                  type="button"
+                  onClick={handleArenaExit}
+                  className="oxyain-btn-secondary ios-touch min-h-[44px] px-3 text-[0.875rem] cursor-pointer"
+                >
+                  Exit
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Playful iOS Quick Rules Overlay Modal (sidebar stays visible, theme-aware sheet, <= 75vh) */}
       {showRules && (
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="quick-rules-title"
-          className="fixed inset-0 lg:left-[var(--oxyain-sidebar-w,244px)] z-40 flex items-center justify-center px-[8vw] py-4 lg:p-6 bg-black/65 backdrop-blur-md animate-[oxyain-fade_180ms_ease-out]"
+          className="fixed inset-0 md:left-[76px] lg:left-[var(--oxyain-sidebar-w,244px)] z-40 flex items-center justify-center px-[8vw] py-4 lg:p-6 bg-black/65 backdrop-blur-md animate-[oxyain-fade_180ms_ease-out]"
         >
           <div className="w-full max-w-[380px] sm:max-w-[760px] lg:max-w-[840px] max-h-[68dvh] sm:max-h-[75dvh] flex flex-col overflow-hidden rounded-[22px] sm:rounded-[28px] bg-[var(--ios-bg-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-label)]">
             {/* Organic-Vector Playful Hero Header */}

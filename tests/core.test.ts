@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it } from "node:test";
 import {
   clampInt,
@@ -17,8 +19,10 @@ import { LOGIC_MEMORY_INSTRUCTIONS } from "../lib/game/instructions.ts";
 import {
   drawNonRepeatingDeck,
   fisherYates,
+  generateUnique,
   shuffleQuestionOptions,
 } from "../lib/game/random-deck.ts";
+import { soundFX } from "../lib/game/sound.ts";
 
 describe("validation helpers", () => {
   it("sanitizes control characters, tags, and trims length", () => {
@@ -127,6 +131,13 @@ describe("game catalog & instruction coverage", () => {
     assert.equal(scaleGameXp(0), 0);
   });
 
+  it("orders Recall Grid before Number Rush in the catalog", () => {
+    const recallIdx = OXYAIN_GAMES.findIndex((g) => g.slug === "recall-grid");
+    const rushIdx = OXYAIN_GAMES.findIndex((g) => g.slug === "number-rush");
+    assert.ok(recallIdx !== -1 && rushIdx !== -1);
+    assert.ok(recallIdx < rushIdx, `Expected recall-grid (${recallIdx}) before number-rush (${rushIdx})`);
+  });
+
   it("has plain instructions for every Logic & Memory game", () => {
     const logicGames = OXYAIN_GAMES.filter(
       (g) => getGameGroup(g) === "logic-memory",
@@ -159,13 +170,72 @@ describe("random-deck utilities", () => {
     assert.equal(shuffled.options.length, 4);
   });
 
-  it("draws the requested count from a deck", () => {
+  it("draws the requested count from a deck without overlap on consecutive calls", () => {
     const deck = Array.from({ length: 12 }, (_, i) => ({
       id: `item-${i}`,
       val: i,
     }));
-    const drawn = drawNonRepeatingDeck("test-deck", deck, 6);
-    assert.equal(drawn.length, 6);
-    assert.equal(new Set(drawn.map((x) => x.id)).size, 6);
+    const first = drawNonRepeatingDeck("test-deck-unique", deck, 6);
+    const second = drawNonRepeatingDeck("test-deck-unique", deck, 6);
+    assert.equal(first.length, 6);
+    assert.equal(second.length, 6);
+    assert.equal(new Set(first.map((x) => x.id)).size, 6);
+    assert.equal(new Set(second.map((x) => x.id)).size, 6);
+    const firstIds = new Set(first.map((x) => x.id));
+    for (const item of second) {
+      assert.ok(!firstIds.has(item.id), `Unexpected repeated item: ${item.id}`);
+    }
+  });
+
+  it("expands CODE_BREAKER_BANK to 28+ unique logic questions", () => {
+    const src = fs.readFileSync(
+      path.join(process.cwd(), "lib", "game", "subject-banks.ts"),
+      "utf8",
+    );
+    const ids = Array.from(src.matchAll(/id:\s*"(cb-\d+)"/g), (m) => m[1]);
+    assert.ok(ids.length >= 28, `Expected at least 28 cb-* questions, got ${ids.length}`);
+    assert.equal(new Set(ids).size, ids.length, "Duplicate cb-* question IDs found");
+  });
+
+  it("avoids repeating procedural signatures in generateUnique", () => {
+    let counter = 0;
+    const seen = new Set<string>();
+    for (let i = 0; i < 8; i += 1) {
+      const value = generateUnique(
+        "test-gen-unique",
+        () => {
+          counter += 1;
+          return { sig: `v-${counter % 10}` };
+        },
+        (x) => x.sig,
+      );
+      assert.ok(!seen.has(value.sig), `Repeated generated signature: ${value.sig}`);
+      seen.add(value.sig);
+    }
+  });
+});
+
+describe("soundFX SSR safety", () => {
+  it("toggles mute cleanly and no-ops all SFX & race audio methods without window", () => {
+    const initial = soundFX.isMuted();
+    soundFX.setMuted(true);
+    assert.equal(soundFX.isMuted(), true);
+    soundFX.setMuted(false);
+    assert.equal(soundFX.isMuted(), false);
+    assert.doesNotThrow(() => {
+      soundFX.playCorrectBoost(2);
+      soundFX.playWrongStumble();
+      soundFX.playLaneShift();
+      soundFX.playSoftTick();
+      soundFX.playVictoryFanfare(true);
+      soundFX.startRaceAudio("racing");
+      soundFX.startRaceAudio("bike");
+      soundFX.startRaceAudio("sprinting");
+      soundFX.updateRaceTelemetry(165, true);
+      soundFX.pauseRaceAudio();
+      soundFX.resumeRaceAudio();
+      soundFX.stopRaceAudio();
+    });
+    soundFX.setMuted(initial);
   });
 });

@@ -11,6 +11,7 @@ import {
   computeAdaptiveFov,
   createStudioScene,
   disposeStudioRig,
+  type StudioRig,
 } from "@/lib/game/three-studio";
 import {
   SFArrowCounterClockwiseIcon,
@@ -36,6 +37,15 @@ interface LevelSpec {
   stepMs: number;
 }
 
+interface TileEntry {
+  index: number;
+  mesh: THREE.Mesh;
+  mat: THREE.MeshStandardMaterial;
+  x: number;
+  z: number;
+  targetY: number;
+}
+
 const MAX_LEVELS = 100;
 
 /**
@@ -49,7 +59,7 @@ function generateRandomLevel(
   const gridSize: 3 | 4 = levelIndex < 2 ? 3 : 4;
   const totalTiles = gridSize * gridSize;
   const seqLength = Math.min(18, 3 + Math.floor(levelIndex * 0.65));
-  const stepMs = Math.max(260, 620 - Math.min(levelIndex, 18) * 20);
+  const stepMs = Math.max(240, 460 - Math.min(levelIndex, 16) * 14);
 
   let sequence: number[] = [];
   let signature = "";
@@ -77,7 +87,7 @@ function generateRandomLevel(
 
     signature = `${gridSize}:${picked.join("-")}`;
     sequence = picked;
-    if (!seenSignatures.has(signature) && rememberSignature("recall-grid", signature, 240)) {
+    if (!seenSignatures.has(signature) && rememberSignature("recall-grid", signature, 260)) {
       break;
     }
   }
@@ -106,14 +116,37 @@ function createBevelTileGeometry(size: number, depth: number): THREE.ExtrudeGeom
 
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth,
+    curveSegments: 4,
     bevelEnabled: true,
-    bevelThickness: 0.06,
-    bevelSize: 0.055,
-    bevelSegments: 4,
+    bevelThickness: 0.055,
+    bevelSize: 0.05,
+    bevelSegments: 2,
   });
   geo.rotateX(-Math.PI / 2);
   geo.center();
   return geo;
+}
+
+function clearBoardMeshes(group: THREE.Group) {
+  const disposedGeos = new Set<THREE.BufferGeometry>();
+  const disposedMats = new Set<THREE.Material>();
+  while (group.children.length > 0) {
+    const child = group.children[0];
+    group.remove(child);
+    if (child instanceof THREE.Mesh) {
+      if (child.geometry && !disposedGeos.has(child.geometry)) {
+        child.geometry.dispose();
+        disposedGeos.add(child.geometry);
+      }
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      mats.forEach((m) => {
+        if (m && !disposedMats.has(m)) {
+          m.dispose();
+          disposedMats.add(m);
+        }
+      });
+    }
+  }
 }
 
 export function MemoryCube3DArena({
@@ -144,6 +177,13 @@ export function MemoryCube3DArena({
   const [webglError, setWebglError] = useState<string | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const rigRef = useRef<StudioRig | null>(null);
+  const boardContentRef = useRef<THREE.Group | null>(null);
+  const activeLightRef = useRef<THREE.PointLight | null>(null);
+  const tileEntriesRef = useRef<TileEntry[]>([]);
+  const hitMeshesRef = useRef<THREE.Mesh[]>([]);
+  const gridSizeRef = useRef<3 | 4>(currentLevel.gridSize);
+
   const tileVisualRef = useRef<{
     activeIdx: number | null;
     picked: number[];
@@ -226,12 +266,12 @@ export function MemoryCube3DArena({
         triggerHaptic("medium");
         setStreak(0);
         setPlayPhase("mistake");
-        tileVisualRef.current.shakeUntilMs = performance.now() + 450;
+        tileVisualRef.current.shakeUntilMs = performance.now() + 400;
 
         clearTransitionTimer();
         transitionTimerRef.current = window.setTimeout(() => {
           concludeGame(score, bestStreak, false);
-        }, 680);
+        }, 520);
         return;
       }
 
@@ -262,7 +302,7 @@ export function MemoryCube3DArena({
             setPickedSeq([]);
             setPlayPhase("memorize");
           }
-        }, 680);
+        }, 420);
       }
     },
     [
@@ -288,7 +328,11 @@ export function MemoryCube3DArena({
     tileVisualRef.current.phase = playPhase;
   }, [activeLitIdx, pickedSeq, playPhase]);
 
-  // Sequence playback during Memorize phase
+  useEffect(() => {
+    gridSizeRef.current = currentLevel.gridSize;
+  }, [currentLevel.gridSize]);
+
+  // Snappy sequence playback during Memorize phase
   useEffect(() => {
     if (!isOpen || playPhase !== "memorize") return;
     let cancelled = false;
@@ -317,10 +361,10 @@ export function MemoryCube3DArena({
         if (cancelled) return;
         setActiveLitIdx(null);
         setPlayPhase("recall");
-      }, seq.length * interval + 180);
+      }, seq.length * interval + 140);
 
       timers.push(doneTimer);
-    }, 340);
+    }, 180);
 
     timers.push(intro);
     return () => {
@@ -329,12 +373,12 @@ export function MemoryCube3DArena({
     };
   }, [currentLevel, isOpen, levelIdx, playPhase]);
 
-  // WebGL 3D Matrix Scene
+  // Persistent WebGL Renderer & Scene (mounted ONCE per open session — zero teardown between 3x3 -> 4x4)
   useEffect(() => {
     if (!isOpen || !stageRef.current) return;
     const container = stageRef.current;
 
-    let rig: ReturnType<typeof createStudioScene>;
+    let rig: StudioRig;
     try {
       rig = createStudioScene(container, {
         backgroundHex: 0x050912,
@@ -349,88 +393,25 @@ export function MemoryCube3DArena({
       return;
     }
 
+    rigRef.current = rig;
     const { scene, camera, renderer, prefersReducedMotion } = rig;
-    const gridN = currentLevel.gridSize;
-    const spacing = gridN === 4 ? 1.12 : 1.4;
-    const tileSize = gridN === 4 ? 0.94 : 1.18;
 
     const boardRoot = new THREE.Group();
     scene.add(boardRoot);
 
-    // Sculptural anodized obsidian floating base tray
-    const boardSpan = gridN * spacing + 0.55;
-    const trayGeo = createBevelTileGeometry(boardSpan, 0.34);
-    const trayMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0d1421,
-      metalness: 0.65,
-      roughness: 0.28,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.12,
-    });
-    const trayMesh = new THREE.Mesh(trayGeo, trayMat);
-    trayMesh.position.y = -0.26;
-    trayMesh.receiveShadow = true;
-    boardRoot.add(trayMesh);
+    const boardContent = new THREE.Group();
+    boardRoot.add(boardContent);
+    boardContentRef.current = boardContent;
 
-    // Edge rim halo under tray
-    const trimMat = new THREE.MeshBasicMaterial({
-      color: 0xffa365,
-      transparent: true,
-      opacity: 0.38,
-    });
-    const trimMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(boardSpan * 0.92, 0.04, boardSpan * 0.92),
-      trimMat,
-    );
-    trimMesh.position.y = -0.45;
-    boardRoot.add(trimMesh);
+    // Single shared PointLight (replaces 16 per-tile lights for massive GPU speedup)
+    const activeLight = new THREE.PointLight(0xffa365, 0, 4.2, 1.5);
+    activeLight.position.set(0, 0.7, 0);
+    boardRoot.add(activeLight);
+    activeLightRef.current = activeLight;
 
-    // 3D Crystal Keycap Tiles
-    const tileGeo = createBevelTileGeometry(tileSize, 0.24);
-    const hitMeshes: THREE.Mesh[] = [];
-    const tileEntries: Array<{
-      index: number;
-      mesh: THREE.Mesh;
-      mat: THREE.MeshPhysicalMaterial;
-      haloLight: THREE.PointLight;
-      targetY: number;
-    }> = [];
-
-    for (let r = 0; r < gridN; r += 1) {
-      for (let c = 0; c < gridN; c += 1) {
-        const index = r * gridN + c;
-        const x = (c - (gridN - 1) / 2) * spacing;
-        const z = (r - (gridN - 1) / 2) * spacing;
-
-        const mat = new THREE.MeshPhysicalMaterial({
-          color: 0x1a2638,
-          emissive: 0x000000,
-          emissiveIntensity: 0,
-          metalness: 0.28,
-          roughness: 0.16,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.06,
-        });
-
-        const mesh = new THREE.Mesh(tileGeo, mat);
-        mesh.position.set(x, 0.08, z);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        mesh.userData = { tileIdx: index };
-
-        const haloLight = new THREE.PointLight(0x38bdf8, 0, 3.2);
-        haloLight.position.set(x, 0.45, z);
-
-        boardRoot.add(mesh);
-        boardRoot.add(haloLight);
-        hitMeshes.push(mesh);
-        tileEntries.push({ index, mesh, mat, haloLight, targetY: 0.08 });
-      }
-    }
-
-    // Subtle floating quantum dust particles
-    const starPositions = new Float32Array(110 * 3);
-    for (let i = 0; i < 110; i += 1) {
+    // Lean floating quantum dust particles (70 points)
+    const starPositions = new Float32Array(70 * 3);
+    for (let i = 0; i < 70; i += 1) {
       const a = i * 2.3999;
       starPositions[i * 3] = Math.cos(a) * (4 + (i % 6));
       starPositions[i * 3 + 1] = ((i % 9) - 4) * 0.9;
@@ -440,14 +421,14 @@ export function MemoryCube3DArena({
     starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
     const starMat = new THREE.PointsMaterial({
       color: 0x64d2ff,
-      size: 0.05,
+      size: 0.055,
       transparent: true,
       opacity: 0.42,
     });
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
 
-    const applyCameraFit = (w: number, h: number) => {
+    const applyCameraFit = (w: number, h: number, gridN: 3 | 4) => {
       const aspect = w / h;
       const isPortrait = aspect < 0.85;
       const camScale = isPortrait ? 1.24 : aspect > 1.75 ? 0.96 : 1.05;
@@ -466,9 +447,9 @@ export function MemoryCube3DArena({
     applyCameraFit(
       Math.max(container.clientWidth, 240),
       Math.max(container.clientHeight, 200),
+      gridSizeRef.current,
     );
 
-    // Drag-to-tilt + accurate Raycast tap picking
     const raycaster = new THREE.Raycaster();
     const pointerNdc = new THREE.Vector2();
     let pointerDownPos: { x: number; y: number } | null = null;
@@ -507,7 +488,7 @@ export function MemoryCube3DArena({
       pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointerNdc, camera);
 
-      const hits = raycaster.intersectObjects(hitMeshes, false);
+      const hits = raycaster.intersectObjects(hitMeshesRef.current, false);
       if (hits.length > 0) {
         const idx = hits[0].object.userData?.tileIdx;
         if (typeof idx === "number") {
@@ -538,7 +519,7 @@ export function MemoryCube3DArena({
       userPitch = THREE.MathUtils.lerp(userPitch, targetPitch, dt * 8);
       const shake =
         !prefersReducedMotion && nowMs < vis.shakeUntilMs
-          ? Math.sin(nowMs * 0.075) * 0.055
+          ? Math.sin(nowMs * 0.085) * 0.055
           : 0;
 
       boardRoot.rotation.y = userYaw;
@@ -546,11 +527,14 @@ export function MemoryCube3DArena({
       boardRoot.position.x = shake;
       boardRoot.position.y = prefersReducedMotion
         ? 0
-        : Math.sin(nowMs * 0.0014) * 0.06;
+        : Math.sin(nowMs * 0.0014) * 0.055;
 
       stars.rotation.y += dt * 0.04;
 
-      for (const entry of tileEntries) {
+      let litFound = false;
+      const entries = tileEntriesRef.current;
+      for (let i = 0; i < entries.length; i += 1) {
+        const entry = entries[i];
         const isActiveLit = vis.activeIdx === entry.index;
         const isPicked = vis.picked.includes(entry.index);
         const isSuccess = vis.phase === "success";
@@ -560,42 +544,46 @@ export function MemoryCube3DArena({
           entry.targetY = 0.24;
           entry.mat.color.setHex(0x30d158);
           entry.mat.emissive.setHex(0x248a3d);
-          entry.mat.emissiveIntensity = 0.95;
-          entry.haloLight.color.setHex(0x30d158);
-          entry.haloLight.intensity = 1.8;
+          entry.mat.emissiveIntensity = 0.9;
         } else if (isActiveLit) {
           entry.targetY = 0.28;
           entry.mat.color.setHex(0xffb480);
           entry.mat.emissive.setHex(0xffa365);
-          entry.mat.emissiveIntensity = 1.35;
-          entry.haloLight.color.setHex(0xffa365);
-          entry.haloLight.intensity = 2.6;
+          entry.mat.emissiveIntensity = 1.3;
+          activeLight.color.setHex(0xffa365);
+          activeLight.position.set(entry.x, 0.72, entry.z);
+          activeLight.intensity = 3.6;
+          litFound = true;
         } else if (isPicked) {
           entry.targetY = 0.0;
           entry.mat.color.setHex(0x38bdf8);
           entry.mat.emissive.setHex(0x0a84ff);
-          entry.mat.emissiveIntensity = 0.85;
-          entry.haloLight.color.setHex(0x0a84ff);
-          entry.haloLight.intensity = 1.4;
+          entry.mat.emissiveIntensity = 0.8;
         } else if (isMistake) {
           entry.targetY = 0.02;
           entry.mat.color.setHex(0x521d23);
           entry.mat.emissive.setHex(0xff453a);
-          entry.mat.emissiveIntensity = 0.55;
-          entry.haloLight.intensity = 0;
+          entry.mat.emissiveIntensity = 0.5;
         } else {
           entry.targetY = 0.08;
           entry.mat.color.setHex(0x1a2638);
           entry.mat.emissive.setHex(0x000000);
           entry.mat.emissiveIntensity = 0;
-          entry.haloLight.intensity = 0;
         }
 
         entry.mesh.position.y = THREE.MathUtils.lerp(
           entry.mesh.position.y,
           entry.targetY,
-          dt * 14,
+          dt * 16,
         );
+      }
+
+      if (vis.phase === "success") {
+        activeLight.color.setHex(0x30d158);
+        activeLight.position.set(0, 1.3, 0);
+        activeLight.intensity = 3.2;
+      } else if (!litFound) {
+        activeLight.intensity = 0;
       }
 
       renderer.render(scene, camera);
@@ -608,6 +596,7 @@ export function MemoryCube3DArena({
       applyCameraFit(
         Math.max(container.clientWidth, 240),
         Math.max(container.clientHeight, 180),
+        gridSizeRef.current,
       );
     };
     const ro = new ResizeObserver(onResize);
@@ -619,8 +608,97 @@ export function MemoryCube3DArena({
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
+      clearBoardMeshes(boardContent);
+      tileEntriesRef.current = [];
+      hitMeshesRef.current = [];
+      boardContentRef.current = null;
+      activeLightRef.current = null;
+      rigRef.current = null;
       disposeStudioRig(rig);
     };
+  }, [isOpen]);
+
+  // Swap only tray + cube meshes inside the persistent scene when gridSize changes (3x3 -> 4x4)
+  useEffect(() => {
+    const boardContent = boardContentRef.current;
+    const rig = rigRef.current;
+    const container = stageRef.current;
+    if (!isOpen || !boardContent || !rig || !container) return;
+
+    clearBoardMeshes(boardContent);
+
+    const gridN = currentLevel.gridSize;
+    const spacing = gridN === 4 ? 1.12 : 1.4;
+    const tileSize = gridN === 4 ? 0.94 : 1.18;
+
+    const boardSpan = gridN * spacing + 0.55;
+    const trayGeo = createBevelTileGeometry(boardSpan, 0.32);
+    const trayMat = new THREE.MeshStandardMaterial({
+      color: 0x0d1421,
+      metalness: 0.62,
+      roughness: 0.3,
+    });
+    const trayMesh = new THREE.Mesh(trayGeo, trayMat);
+    trayMesh.position.y = -0.26;
+    boardContent.add(trayMesh);
+
+    const trimMat = new THREE.MeshBasicMaterial({
+      color: 0xffa365,
+      transparent: true,
+      opacity: 0.38,
+    });
+    const trimMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(boardSpan * 0.92, 0.04, boardSpan * 0.92),
+      trimMat,
+    );
+    trimMesh.position.y = -0.44;
+    boardContent.add(trimMesh);
+
+    const tileGeo = createBevelTileGeometry(tileSize, 0.24);
+    const hitMeshes: THREE.Mesh[] = [];
+    const tileEntries: TileEntry[] = [];
+
+    for (let r = 0; r < gridN; r += 1) {
+      for (let c = 0; c < gridN; c += 1) {
+        const index = r * gridN + c;
+        const x = (c - (gridN - 1) / 2) * spacing;
+        const z = (r - (gridN - 1) / 2) * spacing;
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x1a2638,
+          emissive: 0x000000,
+          emissiveIntensity: 0,
+          metalness: 0.35,
+          roughness: 0.22,
+        });
+
+        const mesh = new THREE.Mesh(tileGeo, mat);
+        mesh.position.set(x, 0.08, z);
+        mesh.userData = { tileIdx: index };
+
+        boardContent.add(mesh);
+        hitMeshes.push(mesh);
+        tileEntries.push({ index, mesh, mat, x, z, targetY: 0.08 });
+      }
+    }
+
+    hitMeshesRef.current = hitMeshes;
+    tileEntriesRef.current = tileEntries;
+
+    const w = Math.max(container.clientWidth, 240);
+    const h = Math.max(container.clientHeight, 180);
+    const aspect = w / h;
+    const isPortrait = aspect < 0.85;
+    const camScale = isPortrait ? 1.24 : aspect > 1.75 ? 0.96 : 1.05;
+    rig.camera.aspect = aspect;
+    rig.camera.fov = computeAdaptiveFov(44, aspect);
+    rig.camera.updateProjectionMatrix();
+    rig.camera.position.set(
+      0,
+      (gridN === 4 ? 5.8 : 5.1) * camScale,
+      (gridN === 4 ? 5.4 : 4.6) * camScale,
+    );
+    rig.camera.lookAt(0, -0.1, 0);
   }, [currentLevel.gridSize, isOpen]);
 
   if (!isOpen) {

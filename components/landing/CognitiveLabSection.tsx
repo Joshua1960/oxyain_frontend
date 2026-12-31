@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useOxyain } from "@/components/providers/OxyainProvider";
 import {
   SFChartBarIcon,
   SFStarIcon,
@@ -82,6 +83,7 @@ const MIND_LENSES = [
 ];
 
 export function CognitiveLabSection() {
+  const { user } = useOxyain();
   const [boardTab, setBoardTab] = useState<"friends" | "global">("friends");
   const [lensId, setLensId] = useState("racing");
 
@@ -108,8 +110,9 @@ export function CognitiveLabSection() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        {/* Left: Leaderboard Card (Strict 3-colour palette: #FFA365 / #000000 / #FFFFFF) */}
-        <article className="lg:col-span-6 rounded-none overflow-hidden border border-white/[0.1] bg-[#0A0A0B]/95 md:bg-[#0A0A0B]/92 md:backdrop-blur-md flex flex-col">
+        {/* Left: Leaderboard Card (Strict 3-colour chamfered silhouette) */}
+        <div className="lg:col-span-6 oxyain-clip-chamfer-both bg-white/14 p-[1px] flex flex-col">
+        <article className="flex-1 oxyain-clip-chamfer-both overflow-hidden bg-[#0A0A0B] flex flex-col">
           {/* Primary #FFA365 Curved-Wave Header (Compact) */}
           <div className="relative overflow-hidden bg-[#FFA365] px-5 pt-4 pb-4 sm:px-6 sm:pt-4 sm:pb-5 text-[#000000]">
             <svg
@@ -134,8 +137,8 @@ export function CognitiveLabSection() {
               <span className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#000000]/80">
                 Leaderboard
               </span>
-              <span className="rounded-full bg-[#000000]/14 px-3 py-1 text-[11px] font-bold text-[#000000] whitespace-nowrap">
-                This Week
+              <span className="rounded-full bg-[#000000]/14 px-3 py-1 text-[11px] font-bold text-[#000000] whitespace-nowrap tabular-nums">
+                {user.isSignedIn ? `Sample · Lv.${user.level}` : "Weekly Sample Rankings"}
               </span>
             </div>
 
@@ -146,7 +149,7 @@ export function CognitiveLabSection() {
 
               <span
                 aria-hidden="true"
-                className="inline-flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-[18px] bg-[#000000]/12 text-[#000000]"
+                className="inline-flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center oxyain-clip-hex bg-[#000000]/15 text-[#000000]"
               >
                 <SFTrophyIcon className="w-6 h-6 sm:w-7 sm:h-7" />
               </span>
@@ -196,7 +199,9 @@ export function CognitiveLabSection() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span
-                        className={`h-7 w-7 shrink-0 rounded-full text-[12px] font-extrabold inline-flex items-center justify-center tabular-nums ${
+                        className={`h-7 w-7 shrink-0 text-[12px] font-extrabold inline-flex items-center justify-center tabular-nums ${
+                          idx === 0 ? "oxyain-clip-hex" : "rounded-full"
+                        } ${
                           RANK_PILL_STYLES[idx] ?? RANK_PILL_STYLES[4]
                         }`}
                       >
@@ -227,17 +232,19 @@ export function CognitiveLabSection() {
             </div>
 
             <Link
-              href="/challenges"
+              href="/dashboard"
               className="oxyain-btn-primary ios-touch w-full min-h-[46px] text-[0.9375rem]"
             >
               <SFChartBarIcon className="w-4 h-4" />
-              <span>View Challenges</span>
+              <span>Open Leaderboard</span>
             </Link>
           </div>
         </article>
+        </div>
 
         {/* Right: Equal-Height Game Hubs Rings Card */}
-        <article className="lg:col-span-6 rounded-none bg-[#0C0C0E]/92 md:bg-[#0C0C0E]/85 md:backdrop-blur-md border border-white/[0.1] p-5 sm:p-6 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-6 oxyain-clip-chamfer-both bg-white/14 p-[1px] flex flex-col">
+        <article className="flex-1 oxyain-clip-chamfer-both bg-[#0C0C0E] p-5 sm:p-6 flex flex-col justify-between gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span className="text-[12px] font-semibold text-[#FFA365]">
@@ -351,6 +358,7 @@ export function CognitiveLabSection() {
             </div>
           </div>
         </article>
+        </div>
       </div>
     </section>
   );

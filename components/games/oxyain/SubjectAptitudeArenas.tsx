@@ -8,17 +8,18 @@ import {
   shuffleQuestionOptions,
 } from "@/lib/game/random-deck";
 import { useOxyain } from "@/components/providers/OxyainProvider";
+import { useGamePaused } from "@/components/games/GamePauseContext";
 import { soundFX } from "@/lib/game/sound";
 import { triggerHaptic } from "@/lib/pwa/haptics";
-import { SFClockIcon, SFPlayIcon } from "@/components/icons/SFSymbols";
+import { SFCheckSealIcon, SFClockIcon, SFPlayIcon, SFXMarkIcon } from "@/components/icons/SFSymbols";
 import {
   FinishPanel,
   HudBar,
   randInt,
   shuffle,
-  type AzTestGamesArenaProps,
+  type OxyainGamesArenaProps,
   type RunPhase,
-} from "./az-shared";
+} from "./oxyain-shared";
 
 const Game3DObjectStage = dynamic(
   () =>
@@ -105,8 +106,9 @@ function drawVerbalDeck(count = 10): VerbalItem[] {
   });
 }
 
-export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesArenaProps) {
+export function VerbalAnalogiesEngine({ game, autoStart, onExit }: OxyainGamesArenaProps) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
   const TOTAL = 10;
   const [phase, setPhase] = useState<RunPhase>(autoStart ? "playing" : "ready");
   const [deck, setDeck] = useState<VerbalItem[]>([]);
@@ -128,7 +130,7 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
   }, []);
 
   useEffect(() => {
-    if (phase !== "playing" || deck.length === 0 || selected !== null) return;
+    if (paused || phase !== "playing" || deck.length === 0 || selected !== null) return;
     if (timeLeft <= 0) {
       queueMicrotask(() => {
         setSelected(-1);
@@ -141,7 +143,7 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
     }
     const id = window.setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [deck.length, phase, selected, timeLeft]);
+  }, [deck.length, paused, phase, selected, timeLeft]);
 
   const start = () => {
     setDeck(drawVerbalDeck(TOTAL));
@@ -159,7 +161,7 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
   const item = deck[idx];
 
   const pick = (optIdx: number) => {
-    if (!item || selected !== null) return;
+    if (!item || selected !== null || paused) return;
     setSelected(optIdx);
     const ok = optIdx === item.correctIndex;
     const nextStreak = ok ? streak + 1 : 0;
@@ -199,6 +201,24 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
       setTimeLeft(verbalLevelMeta(nextIdx).limitSec);
     }
   };
+
+  useEffect(() => {
+    if (paused || phase !== "playing" || !item) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (selected === null) {
+        const k = ["1", "2", "3", "4"].indexOf(e.key);
+        if (k !== -1 && item.options[k] !== undefined) {
+          e.preventDefault();
+          pick(k);
+        }
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        next();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   if (phase === "ready") {
     return (
@@ -264,44 +284,61 @@ export function VerbalAnalogiesEngine({ game, autoStart, onExit }: AzTestGamesAr
         />
       </div>
 
-      <Game3DObjectStage variant="prism" streak={streak} pulse={pulse} label={`Level ${lvl.level}`} />
+      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 md:items-center gap-2.5 md:gap-5">
+        <div className="flex flex-col gap-2.5 md:col-span-5">
+          <Game3DObjectStage variant="prism" streak={streak} pulse={pulse} label={`Level ${lvl.level}`} />
 
-      <h3 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-semibold text-[var(--ios-label)]">
-        {item.prompt}
-      </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {item.options.map((opt, optIdx) => {
-          const isChosen = selected === optIdx;
-          const isCorrect = optIdx === item.correctIndex;
-          const cls =
-            selected === null
-              ? "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] hover:border-[var(--ios-accent)]"
-              : isCorrect
-                ? "bg-[var(--ios-green)]/18 border-[var(--ios-green)]"
-                : isChosen
-                  ? "bg-[var(--ios-red)]/18 border-[var(--ios-red)]"
-                  : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] opacity-50";
-          return (
-            <button
-              key={opt}
-              type="button"
-              disabled={selected !== null}
-              onClick={() => pick(optIdx)}
-              className={`ios-touch rounded-2xl border px-3.5 py-2.5 text-left text-[0.875rem] sm:text-[0.9375rem] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer ${cls}`}
-            >
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-      {selected !== null && (
-        <div className="shrink-0 rounded-2xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-separator)] px-3.5 py-2.5 flex items-center justify-between gap-3">
-          <p className="text-[0.75rem] sm:text-[0.8125rem] text-[var(--ios-label-secondary)] line-clamp-2 min-w-0">{item.explanation}</p>
-          <button type="button" onClick={next} className="oxyain-btn-primary ios-touch min-h-[42px] px-5 text-[0.875rem] shrink-0 cursor-pointer">
-            {idx + 1 >= TOTAL ? "Finish" : "Next"}
-          </button>
+          <h3 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-semibold text-[var(--ios-label)]">
+            {item.prompt}
+          </h3>
         </div>
-      )}
+
+        <div className="mt-auto md:mt-0 flex flex-col gap-2 md:col-span-7">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {item.options.map((opt, optIdx) => {
+              const isChosen = selected === optIdx;
+              const isCorrect = optIdx === item.correctIndex;
+              const cls =
+                selected === null
+                  ? "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] hover:border-[var(--ios-accent)]"
+                  : isCorrect
+                    ? "bg-[var(--ios-green)]/18 border-[var(--ios-green)] oxyain-pop-soft"
+                    : isChosen
+                      ? "bg-[var(--ios-red)]/18 border-[var(--ios-red)] oxyain-shake"
+                      : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] opacity-50";
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={selected !== null}
+                  onClick={() => pick(optIdx)}
+                  className={`ios-touch min-h-[48px] rounded-2xl border px-3.5 py-2.5 text-left text-[0.875rem] sm:text-[0.9375rem] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer flex items-center justify-between gap-2 ${cls}`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <kbd className="hidden md:inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[var(--ios-glass-border)] text-[0.6875rem] font-semibold text-[var(--ios-label-secondary)]">
+                      {optIdx + 1}
+                    </kbd>
+                    <span className="truncate">{opt}</span>
+                  </span>
+                  {selected !== null && isCorrect && <SFCheckSealIcon className="w-4 h-4 text-[var(--ios-green)] shrink-0" />}
+                  {selected !== null && isChosen && !isCorrect && <SFXMarkIcon className="w-4 h-4 text-[var(--ios-red)] shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+          {selected !== null && (
+            <div className="shrink-0 rounded-2xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-separator)] px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <p className="text-[0.75rem] sm:text-[0.8125rem] text-[var(--ios-label-secondary)] line-clamp-2 min-w-0">
+                {selected === -1 ? "Time's up! " : ""}
+                {item.explanation}
+              </p>
+              <button type="button" onClick={next} className="oxyain-btn-primary ios-touch min-h-[42px] px-5 text-[0.875rem] shrink-0 cursor-pointer">
+                {idx + 1 >= TOTAL ? "Finish" : "Next"}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
@@ -549,8 +586,9 @@ function buildDynamicMechDeck(): MechItem[] {
   });
 }
 
-export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGamesArenaProps) {
+export function MechanicalAptitudeEngine({ game, autoStart, onExit }: OxyainGamesArenaProps) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
   const [phase, setPhase] = useState<RunPhase>(autoStart ? "playing" : "ready");
   const [deck, setDeck] = useState<MechItem[]>([]);
   const [idx, setIdx] = useState(0);
@@ -571,7 +609,7 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
   }, []);
 
   useEffect(() => {
-    if (phase !== "playing" || deck.length === 0 || selected !== null) return;
+    if (paused || phase !== "playing" || deck.length === 0 || selected !== null) return;
     if (timeLeft <= 0) {
       queueMicrotask(() => {
         setSelected(-1);
@@ -584,7 +622,7 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
     }
     const id = window.setInterval(() => setTimeLeft((t) => Math.max(0, t - 1)), 1000);
     return () => window.clearInterval(id);
-  }, [deck.length, phase, selected, timeLeft]);
+  }, [deck.length, paused, phase, selected, timeLeft]);
 
   const start = () => {
     setDeck(buildDynamicMechDeck());
@@ -602,7 +640,7 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
   const item = deck[idx];
 
   const pick = (optIdx: number) => {
-    if (!item || selected !== null) return;
+    if (!item || selected !== null || paused) return;
     setSelected(optIdx);
     const ok = optIdx === item.correct;
     const nextStreak = ok ? streak + 1 : 0;
@@ -642,6 +680,24 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
       setTimeLeft(mechLevelMeta(nextIdx).limitSec);
     }
   };
+
+  useEffect(() => {
+    if (paused || phase !== "playing" || !item) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (selected === null) {
+        const k = ["1", "2", "3", "4"].indexOf(e.key);
+        if (k !== -1 && item.options[k] !== undefined) {
+          e.preventDefault();
+          pick(k);
+        }
+      } else if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        next();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   if (phase === "ready") {
     return (
@@ -705,49 +761,66 @@ export function MechanicalAptitudeEngine({ game, autoStart, onExit }: AzTestGame
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
-        <div className="rounded-[18px] bg-[#0B0D12] border border-white/[0.1] p-2.5 flex items-center justify-center">
-          <MechDiagram kind={item.diagram} />
-        </div>
-        <Game3DObjectStage variant="gears" streak={streak} pulse={pulse} label="3D Gears" className="hidden sm:block sm:h-full sm:min-h-[106px]" />
-      </div>
+      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 md:items-center gap-2.5 md:gap-5">
+        <div className="flex flex-col gap-2.5 md:col-span-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2.5 shrink-0">
+            <div className="rounded-[18px] bg-[#0B0D12] border border-white/[0.1] p-2.5 flex items-center justify-center">
+              <MechDiagram kind={item.diagram} />
+            </div>
+            <Game3DObjectStage variant="gears" streak={streak} pulse={pulse} label="3D Gears" className="hidden sm:block sm:h-full sm:min-h-[100px]" />
+          </div>
 
-      <h3 className="text-[0.9375rem] sm:text-[1.0625rem] font-semibold text-[var(--ios-label)] leading-snug">
-        {item.prompt}
-      </h3>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        {item.options.map((opt, optIdx) => {
-          const isChosen = selected === optIdx;
-          const isCorrect = optIdx === item.correct;
-          const cls =
-            selected === null
-              ? "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] hover:border-[var(--ios-accent)]"
-              : isCorrect
-                ? "bg-[var(--ios-green)]/18 border-[var(--ios-green)]"
-                : isChosen
-                  ? "bg-[var(--ios-red)]/18 border-[var(--ios-red)]"
-                  : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] opacity-50";
-          return (
-            <button
-              key={opt}
-              type="button"
-              disabled={selected !== null}
-              onClick={() => pick(optIdx)}
-              className={`ios-touch rounded-2xl border px-3.5 py-2.5 text-left text-[0.875rem] sm:text-[0.9375rem] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer ${cls}`}
-            >
-              {opt}
-            </button>
-          );
-        })}
-      </div>
-      {selected !== null && (
-        <div className="shrink-0 rounded-2xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-separator)] px-3.5 py-2.5 flex items-center justify-between gap-3">
-          <p className="text-[0.75rem] sm:text-[0.8125rem] text-[var(--ios-label-secondary)] line-clamp-2 min-w-0">{item.explanation}</p>
-          <button type="button" onClick={next} className="oxyain-btn-primary ios-touch min-h-[42px] px-5 text-[0.875rem] shrink-0 cursor-pointer">
-            {idx + 1 >= deck.length ? "Finish" : "Next"}
-          </button>
+          <h3 className="text-[0.9375rem] sm:text-[1.0625rem] font-semibold text-[var(--ios-label)] leading-snug">
+            {item.prompt}
+          </h3>
         </div>
-      )}
+
+        <div className="mt-auto md:mt-0 flex flex-col gap-2 md:col-span-7">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {item.options.map((opt, optIdx) => {
+              const isChosen = selected === optIdx;
+              const isCorrect = optIdx === item.correct;
+              const cls =
+                selected === null
+                  ? "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] hover:border-[var(--ios-accent)]"
+                  : isCorrect
+                    ? "bg-[var(--ios-green)]/18 border-[var(--ios-green)] oxyain-pop-soft"
+                    : isChosen
+                      ? "bg-[var(--ios-red)]/18 border-[var(--ios-red)] oxyain-shake"
+                      : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-separator)] opacity-50";
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={selected !== null}
+                  onClick={() => pick(optIdx)}
+                  className={`ios-touch min-h-[48px] rounded-2xl border px-3.5 py-2.5 text-left text-[0.875rem] sm:text-[0.9375rem] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer flex items-center justify-between gap-2 ${cls}`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <kbd className="hidden md:inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[var(--ios-glass-border)] text-[0.6875rem] font-semibold text-[var(--ios-label-secondary)]">
+                      {optIdx + 1}
+                    </kbd>
+                    <span className="truncate">{opt}</span>
+                  </span>
+                  {selected !== null && isCorrect && <SFCheckSealIcon className="w-4 h-4 text-[var(--ios-green)] shrink-0" />}
+                  {selected !== null && isChosen && !isCorrect && <SFXMarkIcon className="w-4 h-4 text-[var(--ios-red)] shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+          {selected !== null && (
+            <div className="shrink-0 rounded-2xl bg-[var(--ios-elevated-secondary)] border border-[var(--ios-separator)] px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <p className="text-[0.75rem] sm:text-[0.8125rem] text-[var(--ios-label-secondary)] line-clamp-2 min-w-0">
+                {selected === -1 ? "Time's up! " : ""}
+                {item.explanation}
+              </p>
+              <button type="button" onClick={next} className="oxyain-btn-primary ios-touch min-h-[42px] px-5 text-[0.875rem] shrink-0 cursor-pointer">
+                {idx + 1 >= deck.length ? "Finish" : "Next"}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

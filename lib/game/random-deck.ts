@@ -23,7 +23,7 @@ export function fisherYates<T>(items: readonly T[]): T[] {
 function readList(storageKey: string, fallbackMap: Map<string, string[]>): string[] {
   if (typeof window !== "undefined") {
     try {
-      const raw = window.sessionStorage.getItem(storageKey);
+      const raw = window.localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
@@ -45,7 +45,7 @@ function writeList(
   fallbackMap.set(storageKey, values);
   if (typeof window !== "undefined") {
     try {
-      window.sessionStorage.setItem(storageKey, JSON.stringify(values));
+      window.localStorage.setItem(storageKey, JSON.stringify(values));
     } catch {
       // Ignore storage quota errors
     }
@@ -98,11 +98,25 @@ export function drawNonRepeatingDeck<T extends { id: string }>(
     return picked;
   }
 
-  // Mix remaining unseen first, then refill from oldest seen without duplicates
+  // Mix remaining unseen first, then refill from oldest seen without duplicating the most recent batch
   const shuffledUnseen = fisherYates(unseen);
   const pickedIds = new Set(shuffledUnseen.map((p) => p.id));
-  const refillPool = fisherYates(pool.filter((item) => !pickedIds.has(item.id)));
-  const picked = [...shuffledUnseen, ...refillPool.slice(0, target - shuffledUnseen.length)];
+  const needed = target - shuffledUnseen.length;
+  const recentWindow = new Set(seenList.slice(-target));
+  const poolById = new Map(pool.map((item) => [item.id, item]));
+  const oldestSeen = seenList
+    .filter((id) => !pickedIds.has(id) && !recentWindow.has(id))
+    .map((id) => poolById.get(id))
+    .filter((item): item is T => item !== undefined);
+  const fallbackPool = fisherYates(
+    pool.filter(
+      (item) =>
+        !pickedIds.has(item.id) &&
+        !oldestSeen.some((o) => o.id === item.id),
+    ),
+  );
+  const refillCandidates = [...fisherYates(oldestSeen), ...fallbackPool];
+  const picked = [...shuffledUnseen, ...refillCandidates.slice(0, needed)];
   writeList(
     storageKey,
     picked.map((p) => p.id),
@@ -118,7 +132,7 @@ export function drawNonRepeatingDeck<T extends { id: string }>(
 export function rememberSignature(
   key: string,
   signature: string,
-  maxHistory = 180,
+  maxHistory = 260,
 ): boolean {
   const storageKey = `${SIG_PREFIX}${key}`;
   const list = readList(storageKey, MEMORY_SEEN_SIGS);
@@ -137,7 +151,7 @@ export function generateUnique<T>(
   generator: () => T,
   getSignature: (item: T) => string,
   maxAttempts = 40,
-  maxHistory = 180,
+  maxHistory = 260,
 ): T {
   let candidate = generator();
   for (let i = 0; i < maxAttempts; i += 1) {

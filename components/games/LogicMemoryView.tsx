@@ -15,7 +15,7 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "code-breaker": {
     bgClass: "bg-[linear-gradient(160deg,#141C30_0%,#0B101C_100%)] border border-white/10",
     renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 120 110" className="w-[78%] h-auto max-w-[180px] drop-shadow-[0_18px_28px_rgba(0,0,0,0.5)]">
+      <svg aria-hidden="true" viewBox="0 0 120 110" className="w-[78%] h-auto max-w-[180px]">
         {[
           { x: 60, y: 18, c: "#E5E7EB" },
           { x: 40, y: 29, c: "#5B5CE6" },
@@ -48,14 +48,14 @@ const CARD_VISUALS: Record<string, CardVisual> = {
         width={180}
         height={180}
         aria-hidden="true"
-        className="w-[74%] h-auto max-w-[172px] object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.32)]"
+        className="w-[74%] h-auto max-w-[172px] object-contain"
       />
     ),
   },
   "recall-grid": {
     bgClass: "bg-[linear-gradient(160deg,#00A88A_0%,#007865_100%)] border border-white/15",
     renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 112 112" className="w-[76%] h-auto max-w-[176px] drop-shadow-[0_18px_28px_rgba(0,0,0,0.38)]">
+      <svg aria-hidden="true" viewBox="0 0 112 112" className="w-[76%] h-auto max-w-[176px]">
         <g transform="rotate(-10 56 56)">
           <rect x="10" y="10" width="92" height="92" rx="18" fill="#062B26" />
           {[0, 1, 2].flatMap((r) =>
@@ -87,7 +87,7 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "letter-memory": {
     bgClass: "bg-[linear-gradient(160deg,#FF7A45_0%,#E84F1E_100%)] border border-white/15",
     renderArt: () => (
-      <svg aria-hidden="true" viewBox="0 0 124 108" className="w-[82%] h-auto max-w-[186px] drop-shadow-[0_16px_24px_rgba(0,0,0,0.32)]">
+      <svg aria-hidden="true" viewBox="0 0 124 108" className="w-[82%] h-auto max-w-[186px]">
         <circle cx="62" cy="40" r="22" fill="#FFD1DC" />
         <circle cx="48" cy="42" r="14" fill="#FFC0CF" />
         <circle cx="76" cy="42" r="14" fill="#FFC0CF" />
@@ -111,7 +111,7 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "number-series": {
     bgClass: "bg-[linear-gradient(160deg,#F5A623_0%,#C97600_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 sm:gap-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.3)]">
+      <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 sm:gap-3">
         {["2", "6", "18", "?"].map((n, i) => (
           <span
             key={i}
@@ -130,7 +130,7 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "numerical-matrix": {
     bgClass: "bg-[linear-gradient(160deg,#2D6DF6_0%,#153B96_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-3 gap-1 sm:gap-2 drop-shadow-[0_14px_22px_rgba(0,0,0,0.32)]">
+      <div aria-hidden="true" className="grid grid-cols-3 gap-1 sm:gap-2">
         {["3", "5", "8", "4", "6", "10", "7", "2", "?"].map((v, i) => (
           <span
             key={i}
@@ -149,7 +149,7 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "backward-span": {
     bgClass: "bg-[linear-gradient(160deg,#8A4EC2_0%,#52257D_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="flex flex-col items-center gap-1.5 sm:gap-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.32)]">
+      <div aria-hidden="true" className="flex flex-col items-center gap-1.5 sm:gap-3">
         <div className="flex items-center gap-1 sm:gap-2">
           {["9", "4", "7"].map((d, i) => (
             <span
@@ -169,7 +169,7 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "number-analogies": {
     bgClass: "bg-[linear-gradient(160deg,#0EA5E9_0%,#0369A1_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="flex flex-col items-center gap-1.5 sm:gap-2.5 drop-shadow-[0_14px_22px_rgba(0,0,0,0.3)]">
+      <div aria-hidden="true" className="flex flex-col items-center gap-1.5 sm:gap-2.5">
         <div className="flex items-center gap-1 sm:gap-2 font-mono font-extrabold">
           <span className="h-8 w-8 sm:h-12 sm:w-12 rounded-lg sm:rounded-2xl bg-white/20 border border-white/25 text-white text-[0.9375rem] sm:text-[1.375rem] flex items-center justify-center">3</span>
           <span className="text-white/80 text-[1rem] sm:text-[1.5rem]">:</span>
@@ -186,7 +186,7 @@ const CARD_VISUALS: Record<string, CardVisual> = {
   "odd-one-out": {
     bgClass: "bg-[linear-gradient(160deg,#EC4899_0%,#9D174D_100%)] border border-white/15",
     renderArt: () => (
-      <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 sm:gap-3 drop-shadow-[0_14px_22px_rgba(0,0,0,0.3)]">
+      <div aria-hidden="true" className="grid grid-cols-2 gap-1.5 sm:gap-3">
         <span className="h-9 w-9 sm:h-14 sm:w-14 rounded-full bg-white/25 border border-white/30" />
         <span className="h-9 w-9 sm:h-14 sm:w-14 rounded-full bg-white/25 border border-white/30" />
         <span className="h-9 w-9 sm:h-14 sm:w-14 rounded-full bg-white/25 border border-white/30" />
@@ -244,8 +244,8 @@ const LOGIC_CATEGORY_CHIPS = [
 
 const DISPLAY_ORDER = [
   "code-breaker",
-  "number-rush",
   "recall-grid",
+  "number-rush",
   "letter-memory",
   "number-series",
   "numerical-matrix",

@@ -9,7 +9,7 @@ import {
   SFTrophyIcon,
 } from "@/components/icons/SFSymbols";
 
-export interface AzTestGamesArenaProps {
+export interface OxyainGamesArenaProps {
   game: OxyainGame;
   autoStart?: boolean;
   onExit?: () => void;

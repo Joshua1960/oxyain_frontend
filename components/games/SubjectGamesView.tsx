@@ -13,7 +13,7 @@ const SUBJECT_FILTER_CHIPS = ["All", "Science", "Word", "Geography", "Math"] as 
 
 const SUBJECT_ARTWORK: Record<string, () => React.ReactNode> = {
   "quantum-quiz": () => (
-    <svg aria-hidden="true" viewBox="0 0 140 140" className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 drop-shadow-lg">
+    <svg aria-hidden="true" viewBox="0 0 140 140" className="w-16 h-16 sm:w-24 sm:h-24 shrink-0">
       <ellipse cx="70" cy="70" rx="54" ry="20" fill="none" stroke="#7DD3FC" strokeWidth="5.5" />
       <ellipse cx="70" cy="70" rx="54" ry="20" fill="none" stroke="#E0F2FE" strokeWidth="5.5" transform="rotate(60 70 70)" />
       <ellipse cx="70" cy="70" rx="54" ry="20" fill="none" stroke="#38BDF8" strokeWidth="5.5" transform="rotate(-60 70 70)" />
@@ -28,11 +28,11 @@ const SUBJECT_ARTWORK: Record<string, () => React.ReactNode> = {
       width={120}
       height={120}
       aria-hidden="true"
-      className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 object-contain drop-shadow-lg"
+      className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 object-contain"
     />
   ),
   "geo-atlas-sprint": () => (
-    <svg aria-hidden="true" viewBox="0 0 140 140" className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 drop-shadow-lg">
+    <svg aria-hidden="true" viewBox="0 0 140 140" className="w-16 h-16 sm:w-24 sm:h-24 shrink-0">
       <circle cx="70" cy="70" r="52" fill="#0EA5E9" stroke="#BAE6FD" strokeWidth="4.5" />
       <path d="M36 52 C48 40, 62 46, 68 58 C74 68, 60 80, 50 76 C40 72, 28 62, 36 52 Z" fill="#22C55E" />
       <path d="M84 36 C96 42, 108 56, 100 72 C94 84, 80 80, 78 66 C76 52, 74 32, 84 36 Z" fill="#4ADE80" />
@@ -47,7 +47,7 @@ const SUBJECT_ARTWORK: Record<string, () => React.ReactNode> = {
       width={120}
       height={120}
       aria-hidden="true"
-      className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 object-contain drop-shadow-lg"
+      className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 object-contain"
     />
   ),
   "verbal-analogies": () => (

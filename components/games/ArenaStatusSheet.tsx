@@ -5,12 +5,16 @@ import { SPORT_CONFIGS, type MatchState } from "@/lib/game/rules";
 import {
   SFArrowCounterClockwiseIcon,
   SFPlayIcon,
+  SFSpeakerSlashIcon,
+  SFSpeakerWaveIcon,
   SFSparklesIcon,
 } from "@/components/icons/SFSymbols";
 
 interface ArenaStatusSheetProps {
   match: MatchState;
   earnedXp: number;
+  muted?: boolean;
+  onToggleMute?: () => void;
   onResume: () => void;
   onWatchReplay: () => void;
   onPlayAgain: () => void;
@@ -20,6 +24,8 @@ interface ArenaStatusSheetProps {
 export function ArenaStatusSheet({
   match,
   earnedXp,
+  muted = false,
+  onToggleMute,
   onResume,
   onWatchReplay,
   onPlayAgain,
@@ -155,14 +161,31 @@ export function ArenaStatusSheet({
         {/* HIG Action Footer */}
         <div className="mt-5 flex flex-col gap-2.5">
           {!isFinished ? (
-            <button
-              type="button"
-              onClick={onResume}
-              className="ios-touch w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-bold text-[15px] py-3 transition-colors cursor-pointer"
-            >
-              <SFPlayIcon className="w-4 h-4" />
-              <span>Resume Match</span>
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={onResume}
+                className="ios-touch w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#0A84FF] hover:bg-[#2E96FF] text-white font-bold text-[15px] py-3 transition-colors cursor-pointer"
+              >
+                <SFPlayIcon className="w-4 h-4" />
+                <span>Resume Match</span>
+              </button>
+              {onToggleMute && (
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  aria-pressed={!muted}
+                  className="ios-touch w-full inline-flex items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/16 border border-white/14 text-white font-semibold text-[14px] py-2.5 transition-colors cursor-pointer"
+                >
+                  {muted ? (
+                    <SFSpeakerSlashIcon className="w-4 h-4 text-white/75" />
+                  ) : (
+                    <SFSpeakerWaveIcon className="w-4 h-4 text-[#FFA365]" />
+                  )}
+                  <span>{muted ? "Sound Off" : "Sound On"}</span>
+                </button>
+              )}
+            </div>
           ) : (
             <button
               type="button"

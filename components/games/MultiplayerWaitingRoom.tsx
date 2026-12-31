@@ -208,7 +208,7 @@ export function MultiplayerWaitingRoom({
 
         {/* Floating Frosted Top Pill Bar */}
         <div className="relative z-20 px-3 pt-2.5 sm:px-4 sm:pt-3 lg:px-5 lg:pt-4">
-          <div className="mx-auto max-w-[560px] rounded-full bg-white/[0.1] backdrop-blur-2xl border border-white/[0.14] px-2 py-1.5 flex items-center justify-between gap-2 text-white">
+          <div className="mx-auto max-w-[560px] rounded-full bg-white/[0.1] backdrop-blur-md border border-white/[0.14] px-2 py-1.5 flex items-center justify-between gap-2 text-white">
             <button
               type="button"
               onClick={onLeaveRoom}

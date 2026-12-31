@@ -162,10 +162,13 @@ export function Game3DObjectStage({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    const width = Math.max(container.clientWidth, 180);
+    const height = Math.max(container.clientHeight, 84);
+    const isMobile = width < 640;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobile,
         alpha: true,
         powerPreference: "low-power",
       });
@@ -174,9 +177,7 @@ export function Game3DObjectStage({
       return;
     }
 
-    const width = Math.max(container.clientWidth, 180);
-    const height = Math.max(container.clientHeight, 84);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.35));
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
@@ -235,7 +236,7 @@ export function Game3DObjectStage({
       for (let i = 0; i < 3; i += 1) {
         const g = new THREE.Group();
         const r = 1.05 + i * 0.22;
-        g.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 10, 48), ringMat));
+        g.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 8, 36), ringMat));
         const e = new THREE.Mesh(elecGeo, elecMat);
         e.position.set(r, 0, 0);
         g.add(e);
@@ -247,13 +248,13 @@ export function Game3DObjectStage({
       const tex = createEarthHologramTexture();
       extraDisposables.push(tex);
       const globe = new THREE.Mesh(
-        new THREE.SphereGeometry(1.18, 36, 24),
+        new THREE.SphereGeometry(1.18, 24, 16),
         new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.2 }),
       );
       root.add(globe);
       orbiters.push({ obj: globe, speedX: 0, speedY: 0.55, speedZ: 0 });
       const atmo = new THREE.Mesh(
-        new THREE.SphereGeometry(1.27, 28, 20),
+        new THREE.SphereGeometry(1.27, 20, 14),
         new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.BackSide }),
       );
       root.add(atmo);
@@ -342,7 +343,7 @@ export function Game3DObjectStage({
     } else {
       // math-core
       const knot = new THREE.Mesh(
-        new THREE.TorusKnotGeometry(0.68, 0.19, 64, 12),
+        new THREE.TorusKnotGeometry(0.68, 0.19, 40, 8),
         new THREE.MeshStandardMaterial({ color: 0xffa365, metalness: 0.72, roughness: 0.2 }),
       );
       root.add(knot);
@@ -379,13 +380,29 @@ export function Game3DObjectStage({
 
     let rafId = 0;
     let lastTime = performance.now();
+    let lastRenderMs = 0;
+    const minFrameMs = isMobile ? 33 : 0;
+    let isVisible = true;
+    const targetScale = new THREE.Vector3(1, 1, 1);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 },
+    );
+    io.observe(container);
 
     const animate = (now: number) => {
       rafId = requestAnimationFrame(animate);
-      if (document.hidden) {
+      if (document.hidden || !isVisible) {
         lastTime = now;
         return;
       }
+      if (minFrameMs > 0 && now - lastRenderMs < minFrameMs) {
+        return;
+      }
+      lastRenderMs = now;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
@@ -399,12 +416,14 @@ export function Game3DObjectStage({
         const shake = !prefersReducedMotion && s.pulse === "wrong" ? Math.sin(now * 0.06) * 0.08 : 0;
         root.position.x = shake;
         const scale = !prefersReducedMotion && s.pulse === "correct" ? 1.09 : 0.96;
-        root.scale.lerp(new THREE.Vector3(scale, scale, scale), dt * 12);
+        targetScale.set(scale, scale, scale);
+        root.scale.lerp(targetScale, dt * 12);
       } else {
         accentLight.color.setHex(0xffa365);
         accentLight.intensity = 2.6;
         root.position.x = 0;
-        root.scale.lerp(new THREE.Vector3(1, 1, 1), dt * 10);
+        targetScale.set(1, 1, 1);
+        root.scale.lerp(targetScale, dt * 10);
       }
 
       root.rotation.y = dragYaw + (prefersReducedMotion ? 0 : Math.sin(now * 0.0007) * 0.12);
@@ -432,6 +451,7 @@ export function Game3DObjectStage({
 
     return () => {
       cancelAnimationFrame(rafId);
+      io.disconnect();
       ro.disconnect();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);

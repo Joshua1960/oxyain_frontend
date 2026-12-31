@@ -19,6 +19,7 @@ import { sanitizeGameSessionInput } from "@/lib/validation";
 import {
   enqueueOfflineSession,
   flushOfflineSessions,
+  getOfflineSessionQueue,
 } from "@/lib/pwa/offline-queue";
 
 export type ThemeMode = "dark" | "light";
@@ -78,6 +79,8 @@ interface OxyainContextValue {
   setDailyStudyLimitMins: (mins: number) => void;
   offlineSimulated: boolean;
   setOfflineSimulated: (offline: boolean) => void;
+  isOffline: boolean;
+  pendingSyncCount: number;
 }
 
 const DEFAULT_GUEST: UserProfile = {
@@ -107,6 +110,23 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
   const [streakFreezeEnabled, setStreakFreezeEnabledState] = useState(true);
   const [dailyStudyLimitMins, setDailyStudyLimitMinsState] = useState(30);
   const [offlineSimulated, setOfflineSimulated] = useState(false);
+  const [browserOffline, setBrowserOffline] = useState(false);
+  const [pendingSyncCount, setPendingSyncCount] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncNetworkState = () => {
+      setBrowserOffline(!navigator.onLine);
+      setPendingSyncCount(getOfflineSessionQueue().length);
+    };
+    syncNetworkState();
+    window.addEventListener("online", syncNetworkState);
+    window.addEventListener("offline", syncNetworkState);
+    return () => {
+      window.removeEventListener("online", syncNetworkState);
+      window.removeEventListener("offline", syncNetworkState);
+    };
+  }, []);
 
   const applySnapshot = useCallback((snapshot: AuthSnapshotResponse) => {
     const u = snapshot.user;
@@ -303,6 +323,7 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
 
       if (offlineSimulated || (typeof navigator !== "undefined" && !navigator.onLine)) {
         enqueueOfflineSession(sanitized);
+        setPendingSyncCount(getOfflineSessionQueue().length);
         return;
       }
 
@@ -317,6 +338,7 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
         applySnapshot(snapshot);
       } catch {
         enqueueOfflineSession(sanitized);
+        setPendingSyncCount(getOfflineSessionQueue().length);
       }
     },
     [addXp, applySnapshot, markGameCompleted, offlineSimulated, user.isSignedIn]
@@ -351,7 +373,6 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
       const p = window.location.pathname;
       if (
         p.startsWith("/profile") ||
-        p.startsWith("/admin") ||
         p.startsWith("/verify-email")
       ) {
         return true;
@@ -420,6 +441,8 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
           xpEarned: session.xpEarned,
         });
         applySnapshot(snapshot);
+      }).finally(() => {
+        setPendingSyncCount(getOfflineSessionQueue().length);
       });
     };
 
@@ -459,6 +482,8 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
       setDailyStudyLimitMins,
       offlineSimulated,
       setOfflineSimulated,
+      isOffline: offlineSimulated || browserOffline,
+      pendingSyncCount,
     }),
     [
       theme,
@@ -487,6 +512,8 @@ export function OxyainProvider({ children }: { children: React.ReactNode }) {
       dailyStudyLimitMins,
       setDailyStudyLimitMins,
       offlineSimulated,
+      browserOffline,
+      pendingSyncCount,
     ]
   );
 

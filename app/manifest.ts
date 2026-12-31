@@ -1,6 +1,10 @@
 import type { MetadataRoute } from "next";
 
-export default function manifest(): MetadataRoute.Manifest {
+type OxyainManifest = MetadataRoute.Manifest & {
+  launch_handler?: { client_mode: string | string[] };
+};
+
+export default function manifest(): OxyainManifest {
   return {
     name: "OXYAIN — Educational Gaming Platform",
     short_name: "OXYAIN",
@@ -12,6 +16,7 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["window-controls-overlay", "standalone", "minimal-ui"],
     orientation: "any",
+    launch_handler: { client_mode: "navigate-existing" },
     lang: "en",
     dir: "ltr",
     prefer_related_applications: false,
@@ -19,6 +24,12 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#000000",
     categories: ["education", "games"],
     icons: [
+      {
+        src: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+        purpose: "any",
+      },
       {
         src: "/icons/icon-192.png",
         sizes: "192x192",

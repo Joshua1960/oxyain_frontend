@@ -1,12 +1,9 @@
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 export interface StudioRig {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
-  pmremGenerator: THREE.PMREMGenerator;
-  envTarget: THREE.WebGLRenderTarget;
   dirLight: THREE.DirectionalLight;
   prefersReducedMotion: boolean;
 }
@@ -22,8 +19,8 @@ export function computeAdaptiveFov(baseFov: number, aspect: number): number {
 }
 
 /**
- * Initializes a PBR studio Three.js context with ACES filmic tone mapping,
- * RoomEnvironment IBL reflections, and PCF shadow mapping.
+ * Initializes a lightweight studio Three.js context with ACES filmic tone mapping
+ * and zero PMREM/shadow-map overhead for fast startup on mobile and desktop.
  */
 export function createStudioScene(
   container: HTMLElement,
@@ -42,17 +39,19 @@ export function createStudioScene(
   const width = Math.max(container.clientWidth, 240);
   const height = Math.max(container.clientHeight, 200);
   const aspect = width / height;
+  const isMobile = width < 768;
 
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: !isMobile,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, isMobile ? 1.15 : 1.5),
+  );
   renderer.setSize(width, height);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.16;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.toneMappingExposure = 1.14;
+  renderer.shadowMap.enabled = false;
   renderer.domElement.style.display = "block";
   renderer.domElement.style.width = "100%";
   renderer.domElement.style.height = "100%";
@@ -68,10 +67,6 @@ export function createStudioScene(
     scene.fog = new THREE.FogExp2(bgHex, opts.fogDensity);
   }
 
-  const pmremGenerator = new THREE.PMREMGenerator(renderer);
-  const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
-  scene.environment = envTarget.texture;
-
   const baseFov = opts?.baseFov ?? 46;
   const camera = new THREE.PerspectiveCamera(
     computeAdaptiveFov(baseFov, aspect),
@@ -80,19 +75,15 @@ export function createStudioScene(
     opts?.far ?? 220,
   );
 
-  const hemiLight = new THREE.HemisphereLight(0xb8dcff, 0x080f1d, 0.92);
+  const hemiLight = new THREE.HemisphereLight(0xcce4ff, 0x0a1222, 1.15);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xf8fbff, 2.2);
+  const dirLight = new THREE.DirectionalLight(0xfff5e8, 2.1);
   dirLight.position.set(10, 18, 12);
-  dirLight.castShadow = true;
-  dirLight.shadow.mapSize.width = 1024;
-  dirLight.shadow.mapSize.height = 1024;
-  dirLight.shadow.bias = -0.0005;
+  dirLight.castShadow = false;
   scene.add(dirLight);
-  scene.add(dirLight.target);
 
-  const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.05);
+  const rimLight = new THREE.DirectionalLight(0x64d2ff, 1.1);
   rimLight.position.set(-12, 8, -14);
   scene.add(rimLight);
 
@@ -100,15 +91,13 @@ export function createStudioScene(
     renderer,
     scene,
     camera,
-    pmremGenerator,
-    envTarget,
     dirLight,
     prefersReducedMotion,
   };
 }
 
 /**
- * Cleanly releases WebGL geometries, materials, textures, PMREM targets, and context.
+ * Cleanly releases WebGL geometries, materials, textures, and renderer context.
  */
 export function disposeStudioRig(
   rig: StudioRig,
@@ -131,7 +120,5 @@ export function disposeStudioRig(
   for (const d of extraDisposables) {
     d.dispose();
   }
-  rig.envTarget.dispose();
-  rig.pmremGenerator.dispose();
   rig.renderer.dispose();
 }

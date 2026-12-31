@@ -5,11 +5,14 @@ import { scaleGameXp, type OxyainGame } from "@/lib/oxyain-data";
 import { rememberSignature } from "@/lib/game/random-deck";
 import { useOxyain } from "@/components/providers/OxyainProvider";
 import { soundFX } from "@/lib/game/sound";
+import { useGamePaused } from "@/components/games/GamePauseContext";
 import {
   SFArrowCounterClockwiseIcon,
+  SFCheckSealIcon,
   SFFlameIcon,
   SFPlayIcon,
   SFTrophyIcon,
+  SFXMarkIcon,
 } from "@/components/icons/SFSymbols";
 import {
   makeNumericOptions,
@@ -51,24 +54,30 @@ interface SeriesPuzzle {
   answer: number;
   options: number[];
   rule: string;
+  family: number;
 }
 
 function generateSeriesPuzzle(
   difficulty: SeriesDifficulty,
   seenSignatures?: Set<string>,
+  lastFamily?: number,
 ): SeriesPuzzle {
   let puzzle: SeriesPuzzle | null = null;
   let signature = "";
 
-  for (let attempt = 0; attempt < 24; attempt += 1) {
+  for (let attempt = 0; attempt < 28; attempt += 1) {
+    let family = randInt(0, 3);
+    if (lastFamily !== undefined && family === lastFamily) {
+      family = (family + randInt(1, 3)) % 4;
+    }
     if (difficulty === "easy") {
-      const family = randInt(0, 3);
       if (family === 0) {
         const start = randInt(1, 25);
         const step = randInt(2, 9);
         const terms = Array.from({ length: 5 }, (_, i) => start + step * i);
         const answer = start + step * 5;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(4, step + 2)),
@@ -80,6 +89,7 @@ function generateSeriesPuzzle(
         const terms = Array.from({ length: 5 }, (_, i) => start - step * i);
         const answer = start - step * 5;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(4, step + 2)),
@@ -90,6 +100,7 @@ function generateSeriesPuzzle(
         const terms = Array.from({ length: 5 }, (_, i) => start * 2 ** i);
         const answer = start * 2 ** 5;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(6, Math.round(answer * 0.2))),
@@ -101,6 +112,7 @@ function generateSeriesPuzzle(
         const terms = Array.from({ length: 5 }, (_, i) => start + step * i);
         const answer = start + step * 5;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(4, step + 2)),
@@ -108,13 +120,13 @@ function generateSeriesPuzzle(
         };
       }
     } else if (difficulty === "intermediate") {
-      const family = randInt(0, 3);
       if (family === 0) {
         const start = randInt(1, 5);
         const ratio = randInt(2, 3);
         const terms = Array.from({ length: 5 }, (_, i) => start * ratio ** i);
         const answer = start * ratio ** 5;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(8, Math.round(answer * 0.18))),
@@ -130,6 +142,7 @@ function generateSeriesPuzzle(
         }
         const answer = terms[4] + up;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(5, up)),
@@ -145,6 +158,7 @@ function generateSeriesPuzzle(
         const nextStep = firstStep + 4;
         const answer = terms[4] + nextStep;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(5, nextStep)),
@@ -159,6 +173,7 @@ function generateSeriesPuzzle(
         }
         const answer = terms[4] + terms[3];
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(5, Math.round(answer * 0.18))),
@@ -166,13 +181,13 @@ function generateSeriesPuzzle(
         };
       }
     } else {
-      const family = randInt(0, 3);
       if (family === 0) {
         const offset = randInt(-3, 9);
         const startN = randInt(1, 4);
         const terms = Array.from({ length: 5 }, (_, i) => (startN + i) ** 2 + offset);
         const answer = (startN + 5) ** 2 + offset;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(7, Math.round(answer * 0.15))),
@@ -188,6 +203,7 @@ function generateSeriesPuzzle(
         }
         const answer = terms[4] * mult + add;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(8, Math.round(answer * 0.12))),
@@ -202,6 +218,7 @@ function generateSeriesPuzzle(
         }
         const answer = terms[4] + d * 5;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(6, d * 3)),
@@ -216,6 +233,7 @@ function generateSeriesPuzzle(
         }
         const answer = terms[4] * 2;
         puzzle = {
+          family,
           terms,
           answer,
           options: makeNumericOptions(answer, Math.max(8, Math.round(answer * 0.15))),
@@ -227,7 +245,7 @@ function generateSeriesPuzzle(
     signature = `${difficulty}:${puzzle.terms.join(",")}`;
     if (
       (!seenSignatures || !seenSignatures.has(signature)) &&
-      rememberSignature("number-series", signature, 240)
+      rememberSignature("number-series", signature, 260)
     ) {
       break;
     }
@@ -275,21 +293,27 @@ interface MatrixPuzzle {
   answer: number;
   options: number[];
   rule: string;
+  family: number;
 }
 
 function generateMatrixPuzzle(
   difficulty: MatrixDifficulty,
   seenSignatures?: Set<string>,
+  lastFamily?: number,
 ): MatrixPuzzle {
   let puzzle: MatrixPuzzle | null = null;
   let signature = "";
 
-  for (let attempt = 0; attempt < 24; attempt += 1) {
+  for (let attempt = 0; attempt < 28; attempt += 1) {
     const rows: number[][] = [];
     let rule = "";
+    const maxFamily = difficulty === "easy" ? 2 : 3;
+    let family = randInt(0, maxFamily);
+    if (lastFamily !== undefined && family === lastFamily) {
+      family = (family + 1) % (maxFamily + 1);
+    }
 
     if (difficulty === "easy") {
-      const family = randInt(0, 2);
       if (family === 0) {
         for (let r = 0; r < 3; r += 1) {
           const a = randInt(2, 15);
@@ -313,7 +337,6 @@ function generateMatrixPuzzle(
         rule = `Row step rule: add +${rowStep} moving across each row.`;
       }
     } else if (difficulty === "intermediate") {
-      const family = randInt(0, 3);
       if (family === 0) {
         for (let r = 0; r < 3; r += 1) {
           const a = randInt(2, 9);
@@ -342,7 +365,6 @@ function generateMatrixPuzzle(
         rule = "Row difference rule: Column 1 − Column 2 = Column 3.";
       }
     } else {
-      const family = randInt(0, 3);
       if (family === 0) {
         const offset = randInt(1, 6);
         for (let r = 0; r < 3; r += 1) {
@@ -383,6 +405,7 @@ function generateMatrixPuzzle(
     const grid: Array<number | null> = flat.map((v, idx) => (idx === 8 ? null : v));
 
     puzzle = {
+      family,
       grid,
       answer,
       options: makeNumericOptions(answer, Math.max(5, Math.round(answer * 0.22))),
@@ -391,7 +414,7 @@ function generateMatrixPuzzle(
     signature = `${difficulty}:${flat.join(",")}`;
     if (
       (!seenSignatures || !seenSignatures.has(signature)) &&
-      rememberSignature("numerical-matrix", signature, 240)
+      rememberSignature("numerical-matrix", signature, 260)
     ) {
       break;
     }
@@ -416,6 +439,7 @@ export function NumberSeriesArena({
   onExit?: () => void;
 }) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
   const seenRef = useRef<Set<string>>(new Set());
 
   const [difficulty, setDifficulty] = useState<SeriesDifficulty>("easy");
@@ -438,6 +462,10 @@ export function NumberSeriesArena({
   const [earnedXp, setEarnedXp] = useState(0);
 
   const nextTimerRef = useRef<number | null>(null);
+  const timeLeftMsRef = useRef(SERIES_DIFFICULTY_META.easy.timeSec * 1000);
+  useEffect(() => {
+    timeLeftMsRef.current = timeLeftMs;
+  }, [timeLeftMs]);
   const meta = SERIES_DIFFICULTY_META[difficulty];
   const totalTimeMs = meta.timeSec * 1000;
 
@@ -492,22 +520,24 @@ export function NumberSeriesArena({
       setSelected(null);
       setGameOverReason(null);
       setTimeLeftMs(SERIES_DIFFICULTY_META[targetDifficulty].timeSec * 1000);
-      setPuzzle(generateSeriesPuzzle(targetDifficulty, seenRef.current));
+      timeLeftMsRef.current = SERIES_DIFFICULTY_META[targetDifficulty].timeSec * 1000;
+      setPuzzle(generateSeriesPuzzle(targetDifficulty, seenRef.current, puzzle.family));
       setPhase("playing");
     },
-    [difficulty],
+    [difficulty, puzzle.family],
   );
 
-  // Per-question countdown timer (timeout -> Game Over)
+  // Per-question countdown timer (pauses cleanly & resumes from remaining ms)
   useEffect(() => {
-    if (phase !== "playing" || selected !== null || gameOverReason !== null) {
+    if (paused || phase !== "playing" || selected !== null || gameOverReason !== null) {
       return;
     }
 
     const startMs = performance.now();
-    const deadlineMs = startMs + totalTimeMs;
+    const deadlineMs = startMs + Math.max(0, timeLeftMsRef.current);
     const intervalId = window.setInterval(() => {
       const remaining = Math.max(0, deadlineMs - performance.now());
+      timeLeftMsRef.current = remaining;
       setTimeLeftMs(remaining);
       if (remaining <= 0) {
         window.clearInterval(intervalId);
@@ -521,10 +551,10 @@ export function NumberSeriesArena({
     }, 100);
 
     return () => window.clearInterval(intervalId);
-  }, [bestStreak, correctCount, gameOverReason, phase, round, score, selected, totalTimeMs, triggerGameOver]);
+  }, [bestStreak, correctCount, gameOverReason, paused, phase, round, score, selected, totalTimeMs, triggerGameOver]);
 
-  const answer = (choice: number) => {
-    if (selected !== null || gameOverReason !== null) return;
+  const answer = useCallback((choice: number) => {
+    if (paused || selected !== null || gameOverReason !== null) return;
     setSelected(choice);
     const isCorrect = choice === puzzle.answer;
 
@@ -545,8 +575,9 @@ export function NumberSeriesArena({
       nextTimerRef.current = window.setTimeout(() => {
         setRound((r) => r + 1);
         setSelected(null);
+        timeLeftMsRef.current = totalTimeMs;
         setTimeLeftMs(totalTimeMs);
-        setPuzzle(generateSeriesPuzzle(difficulty, seenRef.current));
+        setPuzzle(generateSeriesPuzzle(difficulty, seenRef.current, puzzle.family));
       }, 900);
     } else {
       soundFX.playWrongStumble();
@@ -556,7 +587,25 @@ export function NumberSeriesArena({
         triggerGameOver("mistake", score, correctCount, bestStreak);
       }, 1200);
     }
-  };
+  }, [bestStreak, correctCount, difficulty, gameOverReason, meta.multiplier, paused, puzzle.answer, puzzle.family, score, selected, streak, timeLeftMs, totalTimeMs, triggerGameOver]);
+
+  useEffect(() => {
+    if (paused) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (phase === "playing" && selected === null && gameOverReason === null) {
+        const idx = ["1", "2", "3", "4"].indexOf(e.key);
+        if (idx !== -1 && puzzle.options[idx] !== undefined) {
+          e.preventDefault();
+          answer(puzzle.options[idx]);
+        }
+      } else if ((phase === "ready" || phase === "finished") && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        start(difficulty);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [answer, difficulty, gameOverReason, paused, phase, puzzle.options, selected, start]);
 
   const DifficultyPicker = (
     <div
@@ -772,8 +821,8 @@ export function NumberSeriesArena({
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {puzzle.options.map((opt) => {
+      <div className="mt-auto md:mt-0 grid grid-cols-2 gap-3">
+        {puzzle.options.map((opt, optIdx) => {
           const isPicked = selected === opt;
           const isRight = opt === puzzle.answer;
           const reveal = selected !== null || gameOverReason === "timeout";
@@ -782,10 +831,10 @@ export function NumberSeriesArena({
           if (reveal) {
             if (isRight) {
               tone =
-                "bg-[var(--ios-green)]/20 border-[var(--ios-green)] text-[var(--ios-green)]";
+                "bg-[var(--ios-green)]/20 border-[var(--ios-green)] text-[var(--ios-green)] oxyain-pop-soft";
             } else if (isPicked) {
               tone =
-                "bg-[var(--ios-red)]/20 border-[var(--ios-red)] text-[var(--ios-red)]";
+                "bg-[var(--ios-red)]/20 border-[var(--ios-red)] text-[var(--ios-red)] oxyain-shake";
             } else {
               tone =
                 "bg-[var(--ios-elevated-secondary)]/50 border-[var(--ios-glass-border)] text-[var(--ios-label-tertiary)]";
@@ -797,9 +846,14 @@ export function NumberSeriesArena({
               type="button"
               disabled={reveal}
               onClick={() => answer(opt)}
-              className={`min-h-[56px] rounded-2xl border font-mono text-[1.125rem] font-bold tabular-nums transition-all duration-200 ios-spring active:scale-[0.97] cursor-pointer ${tone}`}
+              className={`min-h-[56px] rounded-2xl border font-mono text-[1.125rem] font-bold tabular-nums transition-all duration-200 ios-spring active:scale-[0.97] cursor-pointer flex items-center justify-center gap-2 ${tone}`}
             >
-              {opt}
+              <kbd className="hidden md:inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-current/25 text-[0.6875rem] font-semibold opacity-65">
+                {optIdx + 1}
+              </kbd>
+              <span>{opt}</span>
+              {reveal && isRight && <SFCheckSealIcon className="w-4 h-4 shrink-0" />}
+              {reveal && isPicked && !isRight && <SFXMarkIcon className="w-4 h-4 shrink-0" />}
             </button>
           );
         })}
@@ -829,6 +883,7 @@ export function NumericalMatrixArena({
   onExit?: () => void;
 }) {
   const { recordGameSession } = useOxyain();
+  const paused = useGamePaused();
   const seenRef = useRef<Set<string>>(new Set());
 
   const [difficulty, setDifficulty] = useState<MatrixDifficulty>("easy");
@@ -851,6 +906,10 @@ export function NumericalMatrixArena({
   const [earnedXp, setEarnedXp] = useState(0);
 
   const nextTimerRef = useRef<number | null>(null);
+  const timeLeftMsRef = useRef(MATRIX_DIFFICULTY_META.easy.timeSec * 1000);
+  useEffect(() => {
+    timeLeftMsRef.current = timeLeftMs;
+  }, [timeLeftMs]);
   const meta = MATRIX_DIFFICULTY_META[difficulty];
   const totalTimeMs = meta.timeSec * 1000;
 
@@ -905,22 +964,24 @@ export function NumericalMatrixArena({
       setSelected(null);
       setGameOverReason(null);
       setTimeLeftMs(MATRIX_DIFFICULTY_META[targetDifficulty].timeSec * 1000);
-      setPuzzle(generateMatrixPuzzle(targetDifficulty, seenRef.current));
+      timeLeftMsRef.current = MATRIX_DIFFICULTY_META[targetDifficulty].timeSec * 1000;
+      setPuzzle(generateMatrixPuzzle(targetDifficulty, seenRef.current, puzzle.family));
       setPhase("playing");
     },
-    [difficulty],
+    [difficulty, puzzle.family],
   );
 
-  // Per-question countdown timer (timeout -> Game Over)
+  // Per-question countdown timer (pauses cleanly & resumes from remaining ms)
   useEffect(() => {
-    if (phase !== "playing" || selected !== null || gameOverReason !== null) {
+    if (paused || phase !== "playing" || selected !== null || gameOverReason !== null) {
       return;
     }
 
     const startMs = performance.now();
-    const deadlineMs = startMs + totalTimeMs;
+    const deadlineMs = startMs + Math.max(0, timeLeftMsRef.current);
     const intervalId = window.setInterval(() => {
       const remaining = Math.max(0, deadlineMs - performance.now());
+      timeLeftMsRef.current = remaining;
       setTimeLeftMs(remaining);
       if (remaining <= 0) {
         window.clearInterval(intervalId);
@@ -934,10 +995,10 @@ export function NumericalMatrixArena({
     }, 100);
 
     return () => window.clearInterval(intervalId);
-  }, [bestStreak, correctCount, gameOverReason, phase, round, score, selected, totalTimeMs, triggerGameOver]);
+  }, [bestStreak, correctCount, gameOverReason, paused, phase, round, score, selected, totalTimeMs, triggerGameOver]);
 
-  const answer = (choice: number) => {
-    if (selected !== null || gameOverReason !== null) return;
+  const answer = useCallback((choice: number) => {
+    if (paused || selected !== null || gameOverReason !== null) return;
     setSelected(choice);
     const isCorrect = choice === puzzle.answer;
 
@@ -958,8 +1019,9 @@ export function NumericalMatrixArena({
       nextTimerRef.current = window.setTimeout(() => {
         setRound((r) => r + 1);
         setSelected(null);
+        timeLeftMsRef.current = totalTimeMs;
         setTimeLeftMs(totalTimeMs);
-        setPuzzle(generateMatrixPuzzle(difficulty, seenRef.current));
+        setPuzzle(generateMatrixPuzzle(difficulty, seenRef.current, puzzle.family));
       }, 950);
     } else {
       soundFX.playWrongStumble();
@@ -969,7 +1031,25 @@ export function NumericalMatrixArena({
         triggerGameOver("mistake", score, correctCount, bestStreak);
       }, 1200);
     }
-  };
+  }, [bestStreak, correctCount, difficulty, gameOverReason, meta.multiplier, paused, puzzle.answer, puzzle.family, score, selected, streak, timeLeftMs, totalTimeMs, triggerGameOver]);
+
+  useEffect(() => {
+    if (paused) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (phase === "playing" && selected === null && gameOverReason === null) {
+        const idx = ["1", "2", "3", "4"].indexOf(e.key);
+        if (idx !== -1 && puzzle.options[idx] !== undefined) {
+          e.preventDefault();
+          answer(puzzle.options[idx]);
+        }
+      } else if ((phase === "ready" || phase === "finished") && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        start(difficulty);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [answer, difficulty, gameOverReason, paused, phase, puzzle.options, selected, start]);
 
   const DifficultyPicker = (
     <div
@@ -1170,65 +1250,76 @@ export function NumericalMatrixArena({
         />
       </div>
 
-      <div className="mx-auto w-fit grid grid-cols-3 gap-2.5 sm:gap-3">
-        {puzzle.grid.map((cell, idx) => (
-          <div
-            key={`${round}-${idx}`}
-            className={`h-16 w-16 sm:h-20 sm:w-20 rounded-2xl flex items-center justify-center font-mono text-[1.375rem] sm:text-[1.625rem] font-bold tabular-nums border ${
-              cell === null
-                ? "bg-[var(--ios-accent-tint)] border-2 border-[var(--ios-accent)] text-[var(--ios-accent)]"
-                : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-glass-border)] text-[var(--ios-label)]"
-            }`}
-          >
-            {cell === null
-              ? selected !== null || gameOverReason === "timeout"
-                ? puzzle.answer
-                : "?"
-              : cell}
+      <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 md:items-center gap-3 md:gap-6">
+        <div className="md:col-span-6 flex items-center justify-center">
+          <div className="mx-auto w-fit grid grid-cols-3 gap-2.5 sm:gap-3">
+            {puzzle.grid.map((cell, idx) => (
+              <div
+                key={`${round}-${idx}`}
+                className={`h-16 w-16 sm:h-20 sm:w-20 rounded-2xl flex items-center justify-center font-mono text-[1.375rem] sm:text-[1.625rem] font-bold tabular-nums border ${
+                  cell === null
+                    ? "bg-[var(--ios-accent-tint)] border-2 border-[var(--ios-accent)] text-[var(--ios-accent)]"
+                    : "bg-[var(--ios-elevated-secondary)] border-[var(--ios-glass-border)] text-[var(--ios-label)]"
+                }`}
+              >
+                {cell === null
+                  ? selected !== null || gameOverReason === "timeout"
+                    ? puzzle.answer
+                    : "?"
+                  : cell}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        {puzzle.options.map((opt) => {
-          const isPicked = selected === opt;
-          const isRight = opt === puzzle.answer;
-          const reveal = selected !== null || gameOverReason === "timeout";
-          let tone =
-            "bg-[var(--ios-elevated-secondary)] border-[var(--ios-glass-border)] text-[var(--ios-label)] hover:border-[var(--ios-accent)]";
-          if (reveal) {
-            if (isRight) {
-              tone =
-                "bg-[var(--ios-green)]/20 border-[var(--ios-green)] text-[var(--ios-green)]";
-            } else if (isPicked) {
-              tone =
-                "bg-[var(--ios-red)]/20 border-[var(--ios-red)] text-[var(--ios-red)]";
-            } else {
-              tone =
-                "bg-[var(--ios-elevated-secondary)]/50 border-[var(--ios-glass-border)] text-[var(--ios-label-tertiary)]";
-            }
-          }
-          return (
-            <button
-              key={opt}
-              type="button"
-              disabled={reveal}
-              onClick={() => answer(opt)}
-              className={`min-h-[56px] rounded-2xl border font-mono text-[1.125rem] font-bold tabular-nums transition-all duration-200 ios-spring active:scale-[0.97] cursor-pointer ${tone}`}
-            >
-              {opt}
-            </button>
-          );
-        })}
-      </div>
+        <div className="mt-auto md:mt-0 md:col-span-6 flex flex-col gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            {puzzle.options.map((opt, optIdx) => {
+              const isPicked = selected === opt;
+              const isRight = opt === puzzle.answer;
+              const reveal = selected !== null || gameOverReason === "timeout";
+              let tone =
+                "bg-[var(--ios-elevated-secondary)] border-[var(--ios-glass-border)] text-[var(--ios-label)] hover:border-[var(--ios-accent)]";
+              if (reveal) {
+                if (isRight) {
+                  tone =
+                    "bg-[var(--ios-green)]/20 border-[var(--ios-green)] text-[var(--ios-green)] oxyain-pop-soft";
+                } else if (isPicked) {
+                  tone =
+                    "bg-[var(--ios-red)]/20 border-[var(--ios-red)] text-[var(--ios-red)] oxyain-shake";
+                } else {
+                  tone =
+                    "bg-[var(--ios-elevated-secondary)]/50 border-[var(--ios-glass-border)] text-[var(--ios-label-tertiary)]";
+                }
+              }
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={reveal}
+                  onClick={() => answer(opt)}
+                  className={`min-h-[56px] rounded-2xl border font-mono text-[1.125rem] font-bold tabular-nums transition-all duration-200 ios-spring active:scale-[0.97] cursor-pointer flex items-center justify-center gap-2 ${tone}`}
+                >
+                  <kbd className="hidden md:inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border border-current/25 text-[0.6875rem] font-semibold opacity-65">
+                    {optIdx + 1}
+                  </kbd>
+                  <span>{opt}</span>
+                  {reveal && isRight && <SFCheckSealIcon className="w-4 h-4 shrink-0" />}
+                  {reveal && isPicked && !isRight && <SFXMarkIcon className="w-4 h-4 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
 
-      {(selected !== null || gameOverReason === "timeout") && (
-        <p className="rounded-xl bg-[var(--ios-elevated-secondary)]/70 px-4 py-2.5 text-center text-[0.875rem] font-medium text-[var(--ios-label-secondary)]">
-          {gameOverReason === "timeout"
-            ? `Time's up! Answer: ${puzzle.answer}. ${puzzle.rule}`
-            : puzzle.rule}
-        </p>
-      )}
+          {(selected !== null || gameOverReason === "timeout") && (
+            <p className="rounded-xl bg-[var(--ios-elevated-secondary)]/70 px-4 py-2.5 text-center text-[0.875rem] font-medium text-[var(--ios-label-secondary)]">
+              {gameOverReason === "timeout"
+                ? `Time's up! Answer: ${puzzle.answer}. ${puzzle.rule}`
+                : puzzle.rule}
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

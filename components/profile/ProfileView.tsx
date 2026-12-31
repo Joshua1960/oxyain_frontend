@@ -51,9 +51,9 @@ const QUICK_TRACKS = [
     Icon: SFBooksIcon,
   },
   {
-    href: "/challenges",
-    label: "Rank",
-    sub: "Daily",
+    href: "/dashboard",
+    label: "Ranks",
+    sub: "Global",
     bgClass: "bg-[#FBBF24]/18 border-[#FBBF24]/30 text-[#FBBF24]",
     Icon: SFTrophyIcon,
   },
@@ -61,7 +61,7 @@ const QUICK_TRACKS = [
 
 export function ProfileView() {
   const router = useRouter();
-  const { user, theme, toggleTheme, signOutDemo } = useOxyain();
+  const { user, theme, toggleTheme, signOutDemo, isOffline, pendingSyncCount } = useOxyain();
   const [signingOut, setSigningOut] = useState(false);
   const [avatarIdx, setAvatarIdx] = useState(0);
 
@@ -158,6 +158,23 @@ export function ProfileView() {
           </button>
         </div>
       </div>
+
+      {/* Offline & Pending Sync Status */}
+      {(isOffline || pendingSyncCount > 0) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-2xl bg-[var(--ios-elevated)] border border-[#FFA365]/45 px-4 py-2.5 flex items-center justify-between gap-2 text-[0.8125rem] font-medium text-[var(--ios-label)]"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#FFA365] shrink-0" />
+            <span className="truncate">
+              Saved locally — will sync when online
+              {pendingSyncCount > 0 ? ` (${pendingSyncCount} pending)` : ""}
+            </span>
+          </span>
+        </div>
+      )}
 
       {/* 4-Column Stat Tiles (matching reference Streak / Coins / Level / Badges row) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -267,7 +284,7 @@ export function ProfileView() {
                   loading="eager"
                   sizes="128px"
                   aria-hidden="true"
-                  className="object-contain object-bottom drop-shadow-[0_12px_18px_rgba(0,0,0,0.3)]"
+                  className="object-contain object-bottom"
                 />
               </div>
             </div>

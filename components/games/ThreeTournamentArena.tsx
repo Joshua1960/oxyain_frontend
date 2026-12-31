@@ -16,7 +16,7 @@ const ThreeRaceViewport = dynamic(
     loading: () => (
       <div className="h-full w-full bg-[#5BA3E0] flex items-center justify-center">
         <span className="rounded-full bg-[#0B1220]/75 px-4 py-2 text-[13px] font-semibold text-white">
-          Preparing 3D circuit…
+          Oxyain...
         </span>
       </div>
     ),
@@ -204,7 +204,7 @@ export function ThreeTournamentArena({
   );
   const [matchUi, setMatchUi] = useState<MatchState | null>(null);
   const [matchInstanceKey, setMatchInstanceKey] = useState(1);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState<boolean>(() => soundFX.isMuted());
   const [earnedXp, setEarnedXp] = useState(0);
 
   // Replay State
@@ -618,12 +618,33 @@ export function ThreeTournamentArena({
     setMatchUi(updated);
   }, []);
 
+  const lastAudioSyncMsRef = useRef(0);
+
+  useEffect(() => {
+    queueMicrotask(() => setMuted(soundFX.isMuted()));
+    return soundFX.subscribeMute((nextMuted) => setMuted(nextMuted));
+  }, []);
+
+  useEffect(() => {
+    if (phase === "active" && matchUi?.status === "playing") {
+      soundFX.startRaceAudio(matchUi.discipline);
+    } else if (phase === "active" && matchUi?.status === "paused") {
+      soundFX.pauseRaceAudio();
+    } else {
+      soundFX.stopRaceAudio();
+    }
+  }, [phase, matchUi?.status, matchUi?.discipline]);
+
+  useEffect(() => {
+    return () => {
+      soundFX.stopRaceAudio();
+    };
+  }, []);
+
   const handleToggleMute = useCallback(() => {
-    setMuted((prev) => {
-      const next = !prev;
-      soundFX.setMuted(next);
-      return next;
-    });
+    const next = !soundFX.isMuted();
+    soundFX.setMuted(next);
+    setMuted(next);
   }, []);
 
   const handleQuitToLobby = useCallback(() => {
@@ -749,6 +770,11 @@ export function ThreeTournamentArena({
       }
 
       const localRacer = nextState.players.find((p) => p.isHuman);
+      if (localRacer && nowMs - lastAudioSyncMsRef.current >= 100) {
+        lastAudioSyncMsRef.current = nowMs;
+        soundFX.updateRaceTelemetry(localRacer.speedKmh, localRacer.isBoosting);
+      }
+
       const uiSignature = `${nextState.status}:${nextState.currentQuestionIndex}:${localRacer?.rank ?? 0}:${localRacer?.streak ?? 0}`;
       const importantChange = uiSignature !== lastUiSignatureRef.current;
 
@@ -938,6 +964,8 @@ export function ThreeTournamentArena({
           <ArenaStatusSheet
             match={matchUi}
             earnedXp={earnedXp}
+            muted={muted}
+            onToggleMute={handleToggleMute}
             onResume={handleTogglePause}
             onWatchReplay={handleEnterReplay}
             onPlayAgain={() => buildAndLaunchMatch(roomState ?? undefined)}
@@ -1147,14 +1175,14 @@ export function ThreeTournamentArena({
                       alt=""
                       width={40}
                       height={40}
-                      className="w-9 h-9 object-contain drop-shadow-md pointer-events-none"
+                      className="w-9 h-9 object-contain pointer-events-none"
                     />
                   )}
                   {cat.iconType === "compass" && (
-                    <CompassBadgeIcon className="w-8 h-8 drop-shadow-md" />
+                    <CompassBadgeIcon className="w-8 h-8" />
                   )}
                   {cat.iconType === "microscope" && (
-                    <MicroscopeBadgeIcon className="w-8 h-8 drop-shadow-md" />
+                    <MicroscopeBadgeIcon className="w-8 h-8" />
                   )}
                   {selected && (
                     <span
