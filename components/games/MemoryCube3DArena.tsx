@@ -133,19 +133,21 @@ function clearBoardMeshes(group: THREE.Group) {
   while (group.children.length > 0) {
     const child = group.children[0];
     group.remove(child);
-    if (child instanceof THREE.Mesh) {
-      if (child.geometry && !disposedGeos.has(child.geometry)) {
-        child.geometry.dispose();
-        disposedGeos.add(child.geometry);
-      }
-      const mats = Array.isArray(child.material) ? child.material : [child.material];
-      mats.forEach((m) => {
-        if (m && !disposedMats.has(m)) {
-          m.dispose();
-          disposedMats.add(m);
+    child.traverse((obj) => {
+      if (obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments) {
+        if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+          obj.geometry.dispose();
+          disposedGeos.add(obj.geometry);
         }
-      });
-    }
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach((m) => {
+          if (m && !disposedMats.has(m)) {
+            m.dispose();
+            disposedMats.add(m);
+          }
+        });
+      }
+    });
   }
 }
 
@@ -381,8 +383,8 @@ export function MemoryCube3DArena({
     let rig: StudioRig;
     try {
       rig = createStudioScene(container, {
-        backgroundHex: 0x050912,
-        fogDensity: 0.014,
+        backgroundHex: 0x111a2c,
+        fogDensity: 0.012,
         baseFov: 44,
         touchAction: "none",
       });
@@ -393,8 +395,15 @@ export function MemoryCube3DArena({
       return;
     }
 
+    rig.renderer.toneMappingExposure = 1.38;
+    rig.dirLight.intensity = 2.8;
+
     rigRef.current = rig;
     const { scene, camera, renderer, prefersReducedMotion } = rig;
+
+    // Soft ambient fill so angled tile bevels stay crisp and bright
+    const fillLight = new THREE.AmbientLight(0xdbeafe, 0.95);
+    scene.add(fillLight);
 
     const boardRoot = new THREE.Group();
     scene.add(boardRoot);
@@ -420,10 +429,10 @@ export function MemoryCube3DArena({
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
     const starMat = new THREE.PointsMaterial({
-      color: 0x64d2ff,
+      color: 0x93c5fd,
       size: 0.055,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.55,
     });
     const stars = new THREE.Points(starGeo, starMat);
     scene.add(stars);
@@ -542,33 +551,33 @@ export function MemoryCube3DArena({
 
         if (isSuccess) {
           entry.targetY = 0.24;
-          entry.mat.color.setHex(0x30d158);
-          entry.mat.emissive.setHex(0x248a3d);
-          entry.mat.emissiveIntensity = 0.9;
+          entry.mat.color.setHex(0x6ee7b7);
+          entry.mat.emissive.setHex(0x30d158);
+          entry.mat.emissiveIntensity = 1.25;
         } else if (isActiveLit) {
           entry.targetY = 0.28;
-          entry.mat.color.setHex(0xffb480);
+          entry.mat.color.setHex(0xffd2a6);
           entry.mat.emissive.setHex(0xffa365);
-          entry.mat.emissiveIntensity = 1.3;
+          entry.mat.emissiveIntensity = 1.85;
           activeLight.color.setHex(0xffa365);
           activeLight.position.set(entry.x, 0.72, entry.z);
-          activeLight.intensity = 3.6;
+          activeLight.intensity = 5.0;
           litFound = true;
         } else if (isPicked) {
           entry.targetY = 0.0;
-          entry.mat.color.setHex(0x38bdf8);
-          entry.mat.emissive.setHex(0x0a84ff);
-          entry.mat.emissiveIntensity = 0.8;
+          entry.mat.color.setHex(0x7dd3fc);
+          entry.mat.emissive.setHex(0x38bdf8);
+          entry.mat.emissiveIntensity = 1.25;
         } else if (isMistake) {
           entry.targetY = 0.02;
-          entry.mat.color.setHex(0x521d23);
+          entry.mat.color.setHex(0xfca5a5);
           entry.mat.emissive.setHex(0xff453a);
-          entry.mat.emissiveIntensity = 0.5;
+          entry.mat.emissiveIntensity = 1.05;
         } else {
           entry.targetY = 0.08;
-          entry.mat.color.setHex(0x1a2638);
-          entry.mat.emissive.setHex(0x000000);
-          entry.mat.emissiveIntensity = 0;
+          entry.mat.color.setHex(0x4f688f);
+          entry.mat.emissive.setHex(0x223656);
+          entry.mat.emissiveIntensity = 0.6;
         }
 
         entry.mesh.position.y = THREE.MathUtils.lerp(
@@ -634,9 +643,11 @@ export function MemoryCube3DArena({
     const boardSpan = gridN * spacing + 0.55;
     const trayGeo = createBevelTileGeometry(boardSpan, 0.32);
     const trayMat = new THREE.MeshStandardMaterial({
-      color: 0x0d1421,
-      metalness: 0.62,
-      roughness: 0.3,
+      color: 0x1c2940,
+      emissive: 0x0d1626,
+      emissiveIntensity: 0.5,
+      metalness: 0.12,
+      roughness: 0.55,
     });
     const trayMesh = new THREE.Mesh(trayGeo, trayMat);
     trayMesh.position.y = -0.26;
@@ -645,7 +656,7 @@ export function MemoryCube3DArena({
     const trimMat = new THREE.MeshBasicMaterial({
       color: 0xffa365,
       transparent: true,
-      opacity: 0.38,
+      opacity: 0.78,
     });
     const trimMesh = new THREE.Mesh(
       new THREE.BoxGeometry(boardSpan * 0.92, 0.04, boardSpan * 0.92),
@@ -655,6 +666,12 @@ export function MemoryCube3DArena({
     boardContent.add(trimMesh);
 
     const tileGeo = createBevelTileGeometry(tileSize, 0.24);
+    const edgeGeo = new THREE.EdgesGeometry(tileGeo, 28);
+    const edgeMat = new THREE.LineBasicMaterial({
+      color: 0xa8c7f0,
+      transparent: true,
+      opacity: 0.68,
+    });
     const hitMeshes: THREE.Mesh[] = [];
     const tileEntries: TileEntry[] = [];
 
@@ -665,16 +682,19 @@ export function MemoryCube3DArena({
         const z = (r - (gridN - 1) / 2) * spacing;
 
         const mat = new THREE.MeshStandardMaterial({
-          color: 0x1a2638,
-          emissive: 0x000000,
-          emissiveIntensity: 0,
-          metalness: 0.35,
-          roughness: 0.22,
+          color: 0x4f688f,
+          emissive: 0x223656,
+          emissiveIntensity: 0.6,
+          metalness: 0.1,
+          roughness: 0.36,
         });
 
         const mesh = new THREE.Mesh(tileGeo, mat);
         mesh.position.set(x, 0.08, z);
         mesh.userData = { tileIdx: index };
+
+        const outline = new THREE.LineSegments(edgeGeo, edgeMat);
+        mesh.add(outline);
 
         boardContent.add(mesh);
         hitMeshes.push(mesh);
@@ -730,7 +750,7 @@ export function MemoryCube3DArena({
   return (
     <section
       aria-label={`${gameTitle} 3D Arena`}
-      className="flex-1 min-h-0 flex flex-col overflow-hidden rounded-[24px] border border-[var(--ios-glass-border)] bg-[#050912] text-white ios-game-stage"
+      className="flex-1 min-h-0 flex flex-col overflow-hidden rounded-[24px] border border-[var(--ios-glass-border)] bg-[#111a2c] text-white ios-game-stage"
     >
       {/* Compact HUD Header */}
       <header className="shrink-0 flex items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5 bg-[#090F1A] border-b border-white/10">

@@ -56,10 +56,10 @@ export function ArenaViewportHud({
             <button
               type="button"
               onClick={onQuitToLobby}
-              aria-label="Exit to Arena Lobby"
+              aria-label="End race and exit to lobby"
               className="min-h-[44px] px-3.5 inline-flex items-center justify-center rounded-full bg-white/12 hover:bg-white/22 text-white text-[12px] font-semibold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
             >
-              Lobby
+              Exit
             </button>
 
             <div className="min-w-0 leading-tight">

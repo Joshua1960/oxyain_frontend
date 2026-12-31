@@ -304,9 +304,14 @@ export function ThreeTournamentArena({
       }
 
       if (currentPhase === "active" || currentPhase === "replay") {
+        soundFX.stopRaceAudio();
         setIsAutoStepping(false);
         matchRef.current = null;
+        recordedFinishStateRef.current = null;
         setMatchUi(null);
+        setReplayStep(0);
+        setEarnedXp(0);
+        xpAwardedThisRunRef.current = false;
         if (activeRoomRef.current) {
           void multiplayerRoomClient.leaveRoom(
             activeRoomRef.current.code,
@@ -648,9 +653,14 @@ export function ThreeTournamentArena({
   }, []);
 
   const handleQuitToLobby = useCallback(() => {
+    soundFX.stopRaceAudio();
     setIsAutoStepping(false);
     matchRef.current = null;
+    recordedFinishStateRef.current = null;
     setMatchUi(null);
+    setReplayStep(0);
+    setEarnedXp(0);
+    xpAwardedThisRunRef.current = false;
     if (activeRoomRef.current) {
       void multiplayerRoomClient.leaveRoom(
         activeRoomRef.current.code,
@@ -986,8 +996,8 @@ export function ThreeTournamentArena({
       className="space-y-6 pb-4"
     >
       {/* Top Row: "3D Games" + Single Player / Multi Player Segmented Switch */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-[1.375rem] sm:text-[2.125rem] font-bold tracking-tight text-[var(--ios-label)] leading-tight">
+      <div className="flex flex-wrap items-center justify-between gap-4 ios-type-free">
+        <h1 className="font-display text-[1.875rem] sm:text-[2.375rem] font-medium tracking-[-0.03em] leading-[1.06] text-[var(--ios-label)]">
           3D Games
         </h1>
 

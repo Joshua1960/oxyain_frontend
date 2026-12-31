@@ -167,7 +167,7 @@ export function DashboardShell({ children, viewportFit = false }: DashboardShell
           type="button"
           onClick={toggleTheme}
           title={isCompact ? "Toggle Light/Dark Appearance" : undefined}
-          className={`ios-touch w-full flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2 rounded-xl bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] px-3 py-2 text-[13px] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer`}
+          className={`ios-touch w-full flex items-center ${isCompact ? "justify-center" : "justify-between"} gap-2 rounded-[8px] border border-[var(--ios-glass-border)] bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] px-3 py-2 text-[13px] font-semibold text-[var(--ios-label)] transition-colors cursor-pointer`}
         >
           <span className="flex items-center gap-2.5 min-w-0">
             {theme === "dark" ? (
@@ -250,7 +250,7 @@ export function DashboardShell({ children, viewportFit = false }: DashboardShell
               aria-label={
                 theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
               }
-              className="ios-touch inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-accent)] transition-transform duration-200 ios-spring active:scale-90 cursor-pointer shrink-0"
+              className="ios-touch min-h-[44px] min-w-[56px] px-3.5 inline-flex items-center justify-center rounded-[8px] bg-[var(--ios-elevated)] hover:bg-[var(--ios-elevated-secondary)] border border-[var(--ios-glass-border)] text-[var(--ios-accent)] transition-transform duration-200 ios-spring active:scale-95 cursor-pointer shrink-0"
             >
               {theme === "dark" ? (
                 <SFMoonIcon className="w-[18px] h-[18px]" />

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { OxyainGame } from "@/lib/oxyain-data";
 import { getLogicMemoryInstructions } from "@/lib/game/instructions";
@@ -57,8 +56,18 @@ export function LogicMemoryGameFlow({
   }, []);
 
   const handleArenaExit = useCallback(() => {
-    router.push(backHref);
+    soundFX.stopRaceAudio();
+    setHasStarted(false);
+    setPaused(false);
+    setShowRules(false);
+    router.replace(backHref);
   }, [backHref, router]);
+
+  useEffect(() => {
+    return () => {
+      soundFX.stopRaceAudio();
+    };
+  }, []);
 
   // Auto-pause when tab/app goes to background (mobile calls or notifications)
   useEffect(() => {
@@ -119,12 +128,13 @@ export function LogicMemoryGameFlow({
       {/* Underlying Game Arena (mounted only after modal dismissal so timers wait) */}
       <div className="flex-1 min-h-0 flex flex-col gap-2">
         <div className="shrink-0 flex items-center justify-between gap-2">
-          <Link
-            href={backHref}
-            className="ios-touch min-h-[44px] shrink-0 inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 text-[0.8125rem] font-semibold text-[var(--ios-label)] hover:border-[var(--ios-accent)]/60 whitespace-nowrap transition-colors"
+          <button
+            type="button"
+            onClick={handleArenaExit}
+            className="ios-touch min-h-[44px] shrink-0 inline-flex items-center justify-center rounded-full bg-[var(--ios-elevated)] border border-[var(--ios-glass-border)] px-3.5 text-[0.8125rem] font-semibold text-[var(--ios-label)] hover:border-[var(--ios-accent)]/60 whitespace-nowrap transition-colors cursor-pointer"
           >
             Exit
-          </Link>
+          </button>
 
           <h1 className="font-display text-[1.0625rem] sm:text-[1.25rem] font-semibold tracking-tight text-[var(--ios-label)] truncate text-center min-w-0">
             {game.title}
@@ -261,7 +271,7 @@ export function LogicMemoryGameFlow({
                   onClick={handleArenaExit}
                   className="oxyain-btn-secondary ios-touch min-h-[44px] px-3 text-[0.875rem] cursor-pointer"
                 >
-                  Exit
+                  End Game
                 </button>
               </div>
             </div>
@@ -300,12 +310,13 @@ export function LogicMemoryGameFlow({
 
               {/* Top Nav Row */}
               <div className="relative z-10 flex items-center justify-between gap-2">
-                <Link
-                  href={backHref}
-                  className="h-9 shrink-0 rounded-full bg-black/15 hover:bg-black/25 border border-black/15 px-3 text-[0.75rem] font-bold text-[#0B0D12] inline-flex items-center justify-center transition-colors"
+                <button
+                  type="button"
+                  onClick={handleArenaExit}
+                  className="h-9 shrink-0 rounded-full bg-black/15 hover:bg-black/25 border border-black/15 px-3 text-[0.75rem] font-bold text-[#0B0D12] inline-flex items-center justify-center transition-colors cursor-pointer"
                 >
                   Back
-                </Link>
+                </button>
 
                 <span className="rounded-full bg-black/12 border border-black/15 px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[#0B0D12] whitespace-nowrap">
                   Logic &amp; Memory

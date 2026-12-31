@@ -207,9 +207,9 @@ export function DashboardView() {
     <div className="space-y-6 sm:space-y-7 pb-6">
       {/* ==================== TOP HEADER + SEARCH ==================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0">
+        <div className="space-y-1 min-w-0 ios-type-free">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="font-display text-[1.375rem] sm:text-[2.125rem] font-medium tracking-[-0.03em] text-[var(--ios-label)] leading-tight truncate">
+            <h1 className="font-display text-[1.875rem] sm:text-[2.375rem] font-medium tracking-[-0.03em] leading-[1.06] text-[var(--ios-label)] truncate">
               {user.isSignedIn ? `Welcome back, ${user.name.split(" ")[0]}` : "Oxyain Hub"}
             </h1>
             {user.isSignedIn && (
